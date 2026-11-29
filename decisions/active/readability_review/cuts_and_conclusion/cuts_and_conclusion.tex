@@ -1,0 +1,734 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx,longtable,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9f}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\mockup}[1]{\fbox{\parbox{0.9\linewidth}{\small mockup: #1}}}
+\newcommand{\moved}[3]{\textcolor{movc}{\note{moved from #1 to #2} #3}}
+\newenvironment{oldeq}{\color{gray}}{\par\note{equation struck}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{Proposed change, cuts, the Conclusion and the abstract}
+\date{26 November 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Each part is one task. Black text stays, green is new, struck grey text
+goes and blue text moves to the place its note names. [Notes in brackets]
+say where a number comes from, as file and line in \lab{thesis/Chapters}.
+Ch.~8 is \lab{5.Experiments.tex}, Ch.~5 is \lab{3.ProblemFormulation.tex}.
+Nothing below is in the thesis yet. The questions are at the end.
+
+Another session is drafting a new Implementation chapter
+(\lab{readability_review/implementation_chapter/}). It moves Table~8.3, the
+warehouse construction, the training and evaluation pipelines and the
+decision-time explanation out of Sections~8.1 and~8.2, and it moves the
+distance label (Section~5.7.2) to the Method. Where a proposal below
+touches the same text it says so with \note{overlap}.
+
+\textbf{Pages saved}\par
+\begin{tabular}{lL{7cm}}
+\toprule
+part & main text saved \\
+\midrule
+1. Section 8.3, overlap cut & about 0.6 \\
+2. Future work shortened & about 0.4 \\
+3. Conclusion answers added & about $-0.5$ \\
+4. Abstract & front matter, not counted \\
+5. Problem Formulation & about 2.5 (3.4 leave the chapter, 0.9 of them go to the Method) \\
+\midrule
+total & about 3 pages \\
+\bottomrule
+\end{tabular}
+
+% =================================================================
+\section{Section 8.3, one place for each point}
+
+The bullets of ``What could have been done differently'' and the list of
+``Threats to validity'' say several things twice. The rule here is that a
+point stands once. A threat says what a weakness means for the results. A
+change that would fix it stands in Future work or is folded into the
+threat, in one or two sentences.
+
+\paragraph{Where each overlapping point goes.}
+\begin{longtable}{L{4.2cm}L{4.6cm}L{6.4cm}}
+\toprule
+point & where it stood & where it goes \\
+\midrule
+\endhead
+More training seeds & bullet, and threat ``one training run'' & folded into one threat on training \\
+Training from random weights & bullet & same threat, one clause \\
+Runs still improving & threat & same threat, one clause \\
+Where agents wait & bullet, and ``Why the learned controllers fall behind'' says it was not traced & one sentence after ``was not traced'', the bullet goes \\
+Deadlines on orders & bullet, a full paragraph on another problem & one sentence in Future work \\
+No storage rule is learned & threat, Future work and Section~5.3 & Future work only \\
+Congestion-aware storage changes two things & threat, and ``The price of avoiding congestion'' & the Discussion paragraph only \\
+Decision times from 16-agent policies & threat, and ``Costs'' in Section~8.2 & ``Costs'' only \note{overlap, the other session moves the decision-time text} \\
+Locks at one-lane workstations & threat with six sentences, three of them already in Section~8.2 & two sentences, the shared reward goes to Future work \\
+\bottomrule
+\end{longtable}
+
+\subsection*{The two paragraphs as they would read}
+
+\textbf{Why the learned controllers fall behind.} \note{only the end of the
+third sentence group changes}
+\ldots{} These waits add to the blocked time, which is 13 to 26 steps per
+pick for the learned controllers and under 2 for Token Passing. Why the
+agents wait this long was not traced.
+\moved{the bullet ``Where agents wait''}{here}{A trace of where they stand
+and what their goal is would show whether they wait before goals that cost
+them, or for another reason.} The first policies also trained and were
+chosen on runs of 2000 steps, while a test lasts 10000. \ldots
+
+\textbf{What could have been done differently.} Longer training episodes
+were the first change, and they helped. \old{Six} \new{Two} more could bring
+the learned controllers closer to Token Passing.
+\begin{itemize}
+  \item \old{\emph{More training seeds.} Each run had one seed. Several
+    training seeds per controller and rule would show whether a run is
+    simply unlucky.} \note{folded into the threat on training}
+  \item \old{\emph{Training from random weights.} Every 16-agent policy
+    started its long run from its first run, so a weak first run could hold
+    its long run back. Runs from random weights on episodes of 16\,000
+    would show how much the start matters.} \note{folded into the threat on
+    training}
+  \item \old{\emph{Where agents wait.} The decentralised agents stand still
+    alone for long stretches. A trace of where they stand and what their
+    goal is would show whether they wait before goals that cost them, or
+    for another reason.} \note{moved to ``Why the learned controllers fall
+    behind''}
+  \item \emph{Starting from Token Passing.} Training the policies first to
+    copy Token Passing's moves, as PRIMAL does with a planner
+    \citep{sartoretti2019primal}, would start them from a fleet that
+    already keeps up.
+  \item \emph{Priority for put-aways.} A put-away waits in the same queue
+    as the picks, oldest first. While it waits its units cannot be picked,
+    so lines that need them wait too. At the main load this costs little,
+    but a fleet that falls behind delays its put-aways most, just when the
+    shelves run short. Handing out put-aways first would test whether that
+    adds to the gap.
+  \item \old{\emph{Deadlines on orders.} Each order could get a deadline,
+    as in the time-constrained routing of \citet{vanKnippenberg2021}. Each
+    of its tasks would then get its own, earlier deadline, the order's
+    deadline minus the time still needed after the task, such as the
+    shipment to the dock. The assignment rule could hand out the task with
+    the least time to spare first, instead of the oldest. The agent could
+    see the time left on its task among its features, which van Knippenberg
+    et al.\ count down in the same way, and pay a small cost for every step
+    past it. The result would then also count the orders that are late.
+    Every task would carry a deadline, which the scope leaves out
+    (Section~\ref{sec:pf:scope}), so the problem itself would change.}
+    \note{one sentence in Future work, Part~2}
+\end{itemize}
+Longer test runs would not have helped. A learned run that falls behind
+falls further behind the longer it runs, so a longer test would only lower
+its served share.
+
+\textbf{Threats to validity.}
+\begin{itemize}
+  \item A shipment is created only once the last unit of its order reaches
+    the workstation. A fleet that falls behind therefore owes shipments that
+    are not counted yet, so its served share reads high. A replay of the
+    order stream of each test seed counts these owed shipments. At 16 agents
+    they lower the pick share of the learned controllers by 0.04 to 0.08,
+    and a run keeps up on at most two fewer of its 20 test seeds. The order
+    of the controllers stays the same, except that centralised and section
+    control become equal under fixed storage. Token Passing loses less than
+    0.01 and keeps up on every test seed, so the main result is not affected.
+  \item No controller remembers earlier steps (Section~\ref{sec:method:model}).
+    The decentralised agent sees least, so it loses most from this, since an
+    agent that leaves its view is forgotten. Leaving memory out may
+    therefore favour the controllers that see more.
+  \item The distance label is divided by one fixed number, 50
+    (Section~\ref{sec:method:model}). In the 64-agent warehouse a trip
+    reaches about 86 steps, so the label can pass 1 and is no longer near
+    the range of the other facts the network reads. \note{overlap, the label
+    moves to the Method in the other session, so this reference may change}
+  \item \old{No storage rule is learned. The three rules are made by hand,
+    so a storage rule that learns from the traffic might gain more than
+    congestion-aware storage does.} \note{said in Future work}
+  \item Stored stock never moves (Section~\ref{sec:pf:scope}). A SKU that
+    turns cold keeps its shelf near the workstations until it is picked
+    empty, so demand storage gains less than a rule that also moves stock
+    would.
+  \item \old{Congestion-aware storage changes two things at once, where new
+    stock goes and which shelf a pick takes. RQ2 cannot say which of the
+    two helped.} \note{said in ``The price of avoiding congestion''}
+  \item RQ2 is tested at the main load only. There Token Passing is rarely
+    blocked, so whether the rule pays for a planner in fuller aisles stays
+    open.
+  \item Every warehouse comes from one generator. The results hold for that
+    family of layouts, not for warehouses of another shape.
+  \item An agent knows its neighbours only by their features, not by which
+    vertex they are (Section~\ref{sec:method:model}). Two places that look
+    the same are treated the same, which lets one policy play every
+    warehouse but hides where in the warehouse an agent stands.
+  \item \old{Several runs were still improving when training stopped
+    (Figure~\ref{fig:exp:learning}). A longer budget could narrow the gap
+    to Token Passing.} \note{folded into the threat on training below}
+  \item The storage values were set by sweeps of Token Passing. They may
+    suit a planner better than a learned controller. The delivery reward,
+    the override penalty and the crowding weight were set without a test.
+  \item Every warehouse gives each agent 16 walkable vertices and each dock
+    two agents. Neither ratio is varied, so whether the result depends on
+    them is open.
+  \item The policies were trained at 16 agents only. A policy trained at 32
+    or 64 agents might keep up there, so the test of scale says how far a
+    policy carries over, not how well a controller can do at that size.
+  \item The checkpoint is chosen on 5 validation seeds, each played for
+    16\,000 steps with no warm-up left out. The test plays 20 other seeds
+    for 10\,000 steps and leaves the first 5000 out. Every chosen policy
+    served more of the work in validation than in the test, by 0.06 to
+    0.26. The checkpoint that did best on 5 seeds may have been lucky on
+    them, and validation also counts the first steps, before a queue has
+    built up.
+  \item No cost is put on work left open when a training episode is cut.
+    The policy only sees it through its value estimate, so a policy whose
+    estimate is poor may care too little about work it leaves late in an
+    episode. Training episodes of 16\,000 steps, longer than a test run,
+    make this smaller. In the test, work left open counts as not served.
+  \item \old{Each controller and rule has one training run. A rule whose
+    policy does better may only have had a better run. Several training
+    runs per rule would be needed to tell the two apart.}
+    \new{Each controller and rule has one training run, started from the
+    policy of its first run, and several runs were still improving when
+    training stopped (Figure~\ref{fig:exp:learning}). So a rule whose policy
+    does better may only have had a better run, and several runs per rule,
+    some from random weights, would be needed to tell the two apart.}
+  \item \old{The decision times at 8, 32, 64 and 128 agents come from
+    policies trained at 16 agents.} \note{said in ``Costs'', Section~8.2,
+    line 696}
+  \item Agents can lock at a workstation on an aisle one lane wide
+    (Section~\ref{sec:method:resolution}). A category with all its
+    workstations on such aisles occurs in 14\,\% of the warehouses at 8
+    agents and 27\,\% at 32 agents, and in 5 of the 20 test warehouses at
+    8 agents. \old{Locks are rare, and under congestion-aware storage up to
+    32 agents those of the section-based and decentralised controllers sit
+    on such warehouses.} Locked seeds serve no less than the rest, so the
+    layout explains little of the gap to Token Passing. \old{The lock
+    measure itself is limited. It sees two neighbouring agents that stand
+    still for 200 steps, not why they stand still, and three agents stuck
+    in a row, or two that stand still for 150 steps, do not count. A shared
+    reward for the decentralised controller, which would give it a reason to
+    back out, is left to future work.} \note{Section~8.2 already says what a
+    lock is and that the count cannot tell its causes apart. The shared
+    reward moves to Future work.}
+\end{itemize}
+
+\note{Decided (Question~3): keep the sentence on where the locks sit, so it is
+not struck. It reads ``Under congestion-aware storage up to 32 agents, the
+locks of the section-based and decentralised controllers sit on such
+warehouses'', and says these are the policies trained at 16 agents, played at
+32.}
+
+% =================================================================
+\section{Future work, short}
+
+Each idea gets two sentences at most. The reason the storage rules are
+hand-made is already in Section~5.3, so Future work does not repeat it.
+
+\textbf{Future work}
+
+\old{The learned controllers are built from three separate parts, an encoder
+that embeds the vertices of each window~\eqref{eq:msgpass}, a communication
+step that combines messages~\eqref{eq:readout}, and a per-edge policy
+head~\eqref{eq:edgescore}. Each could be replaced by an attention-based
+version, the core operation of a Transformer, without changing the problem
+formulation, the action space or the training procedure. The cheapest step
+is a query-key score in the policy head. Next comes attention over the
+received messages, so that an agent can weigh the senders that matter
+most, closer to the implicit information sharing of
+\citet{zhao2025separ}. The largest step is a graph attention encoder. It
+needs the graph structure put back in, for example as a learned bias for
+each directed hop distance, and its cost grows with the square of the
+number of vertices in a window, most of all for the centralised
+controller. To keep the comparison between controllers fair, any such
+change would have to be made for all three learned controllers at once.
+SePar \citep{zhao2025separ} shows the idea works for MAPD, where attention
+lets agents share information within one forward pass instead of through
+messages over a bounded range. No Transformer-based MAPD solver has yet
+been evaluated together with a storage layer that changes with demand.}
+
+\new{Each part of the learned controllers, the encoder, the messages and the
+policy head, could be replaced by attention, the core of a Transformer, if
+all three controllers change together. SePar \citep{zhao2025separ} shows
+that attention lets MAPD agents share what they know within one pass, but
+no such solver has yet been tested with storage that follows demand.}
+
+Giving the agents a memory, such as the LSTM of PRIMAL
+\citep{sartoretti2019primal} and of
+\citet{pham2024optimizingcrowdawaremultiagentpath}, would show how much of
+the decentralised controller's gap comes from forgetting what it saw.
+
+The storage side could learn as well. \old{Here the storage rules are fixed,
+so any change in the gain between controllers comes from the router.
+Learning them was left out because it needs far more training, and with two
+learners at once it is hard to tell where a result comes from.} A learned
+storage policy, trained in turns with one router so that the two learners
+do not chase each other, would test whether the two sides adapt to each
+other. \old{\citet{WaubertdePuiseau2022DynamicSL} train such a policy for
+arriving goods, without a routing controller in the loop. A learned storage
+policy could also read more of what the routers know. Today storage sees one
+number per shelf, how long recent picks from it stood still. Each agent
+already sends its own embedding to its neighbours, and these could be
+averaged per shelf over a storage period and given to the storage policy as
+shelf features. Storage could in turn hand the routers a short vector per
+shelf, with the stock on its way and the room it has reserved, so that both
+sides learn from each other and not only through the stock they move.}
+\new{It could read the agents' own embeddings, averaged per shelf over a
+storage period, and hand the routers the stock on its way to each shelf in
+return.}
+
+\new{Orders could get deadlines, as in the time-constrained routing of
+\citet{vanKnippenberg2021}, so that assignment hands out the task with the
+least time to spare and the result counts late orders, which changes the
+problem itself.} \note{from the deadline bullet of Section~8.3}
+
+\new{A shared reward for the decentralised controller would give an agent a
+reason to back out of a lock.} \note{from the last threat of Section~8.3}
+
+\note{The cite of \citet{WaubertdePuiseau2022DynamicSL} for a learned storage
+policy stays in Section~5.3 and the Background. Saved about 0.4 page after
+the two new sentences.}
+
+% =================================================================
+\section{The Conclusion, answers to the research questions}
+
+\note{Not complete. The results are still changing, so the numbers below are
+checked and the wording rewritten once they are final.}
+Chapter~9 now holds only Future work. The draft below opens the chapter,
+before \lab{\section{Future work}}. It is about half a page. Every number
+comes from Ch.~8 as it stands, with the line in \lab{5.Experiments.tex}.
+From the Problem Formulation on the thesis says ``agent'', so the
+Conclusion does too.
+
+\textbf{Conclusion}
+
+\new{The thesis asked how much demand storage shortens the service time of
+orders, how that gain differs between controllers, and whether closing the
+loop adds to it. For a controller that keeps up, demand storage makes
+orders 14 to 20\,\% faster. How the gain differs between the learned
+controllers could not be measured, because none of them keeps up on every
+seed. Closing the loop added nothing measurable at the main load.}
+\note{14 to 20 \%, line 710. None keeps up, lines 376 to 378.}
+
+\new{\textbf{RQ1.} Demand storage makes Token Passing's orders 18\,\% faster
+at 8 agents and 20\,\% faster at 16, on every seed. The time saved is
+travel and the wait for an agent, because popular stock sits closer to the
+workstations. The learned controllers fall behind at 16 agents, so the gain
+test cannot be applied to them. They were compared on how much of the work
+they serve instead. Under fixed storage the centralised and section-based
+policies serve about the same, 0.78 and 0.76, and the decentralised one
+0.29. Under demand storage the section-based policy serves slightly more
+than the centralised one. So deciding for the whole fleet at once bought no
+served share over deciding per zone.}
+\note{18 and 20 \%, every seed, lines 521 to 525 and Table rq1, lines 551
+and 552. Served shares, Table exp:served, lines 464 to 466. ``cannot be
+told apart'' under fixed storage and 0.056 [0.006, 0.107] under demand
+storage, lines 561 to 566. Last sentence, lines 570 and 571.}
+
+\new{\textbf{RQ2.} Congestion-aware storage makes Token Passing's orders no
+faster than demand storage does. At 16 agents the difference is
+$-0.1$\,\% of the service time under fixed storage, and at every fleet size
+the interval holds zero. Token Passing's picks stand blocked for about 2
+steps, so there is little for the rule to remove. The learned controllers
+trained under congestion-aware storage serve 0.06 to 0.27 more of the work
+than those trained under demand storage. Each rule has its own training
+run, so this rise cannot be put down to the rule alone.}
+\note{$-0.1$ \% [$-2.7$, 2.4], lines 575 to 579. 2 steps, lines 582 and
+583. 0.06 to 0.27, lines 587 to 590 and 841. Training run, lines 590 and
+591.}
+
+\new{\textbf{RQ3.} The gain of demand storage under Token Passing holds as
+the warehouse grows. Orders are 18\,\% faster at 8 agents, 20\,\% at 16,
+18\,\% at 32 and 14\,\% at 64, and every interval lies above zero. The
+policies trained at 16 agents under congestion-aware storage do not carry
+over to the larger warehouses. They serve 0.96 to 0.99 of the work at 8
+agents, 0.78 to 0.81 at 16, 0.28 to 0.63 at 32 and 0.28 to 0.45 at 64.
+None keeps up on any seed at 32 or 64 agents. The centralised controller
+serves the most at both larger sizes. Whether a policy trained at 32 or 64
+agents would keep up there was not tested.}
+\note{Gains, lines 597 and 598 and Table rq1, lines 551 to 554. Served
+shares, lines 604 to 607. Centralised most, line 611. Not tested, lines 608
+and 609.}
+
+\new{\textbf{RQ4.} Messages let the decentralised controller serve more
+under fixed and demand storage, but not under congestion-aware storage.
+Under fixed storage the policy with messages serves 0.63 of the work
+against 0.29 without, and under demand storage 0.69 against 0.53. Under
+congestion-aware storage the two cannot be told apart, 0.78 against 0.80.
+So messages help most where the policy without them serves least. Each of
+these policies is one training run, so the result holds for these
+checkpoints.}
+\note{Lines 636 to 646.}
+
+% =================================================================
+\section{The abstract}
+
+\lab{1.Abstract.tex} is empty. The draft below says ``robot'', as the
+Introduction does. It has about 300 words, with the learned controllers'
+numbers added (version 2). Token Passing is now named as the reference the
+warehouse, orders and tasks are modelled on, and the learned controllers as
+the goal. The numbers come from Ch.~8 (served shares lines 464 to 466 and
+587 to 607, messages lines 636 to 646). The abstract is rewritten at the end,
+once the results are final.
+
+\textbf{Abstract}
+
+\new{In a warehouse where mobile robots fetch the goods, how fast orders are
+served depends on where the stock sits and on how the robots move. This
+thesis builds one model in which storage assignment, task assignment and path
+finding share the same warehouse graph and the same stock, so each changes
+what the others face. A storage rule places arriving stock from time to time,
+and between its updates a controller assigns tasks and moves the robots.
+Fixed storage sends every product to a home shelf. Demand storage puts the
+products ordered most on the shelves with the shortest trips.
+Congestion-aware storage, new in this thesis, also avoids shelves where
+robots stand blocked, which closes the loop. Token Passing, a classic
+planner, is the reference the warehouse, the orders and the tasks are modelled
+on. Three controllers are the goal. They are graph neural networks trained
+with reinforcement learning, and decide for the whole fleet, for one zone or
+for one robot. In simulated warehouses of 8 to 64 robots, demand storage
+makes Token Passing's orders 14 to 20\,\% faster, through shorter trips and
+less waiting for a robot. Closing the loop makes them no faster at the order
+rate studied. At 16 robots the learned controllers fall behind the orders, so
+their gain cannot be measured. Under fixed storage the whole-fleet and zone
+controllers serve 0.78 and 0.76 of the work, and the single-robot controller
+0.29. Congestion-aware storage raises what the learned controllers serve by
+0.06 to 0.27, and messages between nearby robots raise the single-robot
+controller from 0.29 to 0.63 under fixed storage. Each policy was trained
+once, so these differences also hold the luck of one training run. Policies
+trained on 16 robots serve 0.96 to 0.99 of the work at 8 robots and 0.28 to
+0.45 at 64.}
+
+\note{``Less waiting for a robot'' replaces ``mostly through shorter trips'',
+to match Ch.~8 and the Conclusion.}
+
+% =================================================================
+\section{The Problem Formulation, what stays and what goes}
+
+The chapter runs from page 12 to page 35. The table goes through it in
+order, with lines in \lab{3.ProblemFormulation.tex}. \emph{Keep} means it
+says what is decided, what may be seen, what may not be done, what it costs
+or how a run is scored. \emph{Method} means a designed choice.
+\emph{App.~C} means a formal statement the words already carry, moved to
+``Definitions in full''. \emph{Cut} means it repeats a figure, an earlier
+example or another section. Section~5.7.2 is left alone.
+
+\small
+\begin{longtable}{L{1.3cm}L{4.3cm}L{1.4cm}L{6.6cm}r}
+\toprule
+lines & content & place & reason & pages \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+9--31 & opening & keep, one cut & The last sentence points ahead to Section~5.10 and talks about the text. Cut it. & 0.05 \\
+38--74 & 5.1 graph, special positions, distance, well-formed & keep & what the warehouse is and what it guarantees & 0 \\
+87--130 & 5.2 actions, the two collision rules, conflict resolution & keep & what may not be done & 0 \\
+139--231 & 5.3 stock, room, Table~I, pallets, arrivals & keep & Table~I is the example later sections use & 0 \\
+233--258 & 5.3 the three storage rules & keep & they are what the problem compares & 0 \\
+259--262 & 5.3 ``The rules are made by hand'' & Method 6.1 & a design choice with its reason, and Future work says the rest & 0.1 \\
+264--271 & 5.3 tea example and figure & keep & the loop figure of 5.9 builds on it & 0 \\
+273--292, 298--299 & 5.3 what the rule reads, $\hat\rho_t$, $\hat\omega_t$ & keep & what storage may see & 0 \\
+293--296 & 5.3 ``Standing still is the simplest sign'' and the detour & Method 6.1 & why this signal was chosen, and Section~8.3 ``What the congestion measure misses'' says the detour again & 0.1 \\
+301--318 & 5.3 the storage update & keep words, eq.\ to App.~C & the three conditions are in words, the map $F$ adds nothing a reader needs & 0.1 \\
+320--326 & 5.3 update example and figure & keep & the only example of a lost pallet & 0 \\
+335--371 & 5.4 orders, categories, release & keep & what arrives and what the fleet owes & 0 \\
+373--400 & 5.4 tasks, Table of the three kinds & keep & the work to be done & 0 \\
+402--405 & 5.4 ``Nothing happens at either end'' & cut two sentences & Scope says ``No handling or packing'' in the same words & 0.05 \\
+407--434 & 5.4 task definition, $\tau_1$, figure, promised stock & keep & $\tau_1$ is the task example used up to Section~5.7 & 0 \\
+436--449 & 5.4 which shelf a pick takes, words and figure & keep & the words and figure carry the rule & 0 \\
+451--461 & 5.4 pickup rule formally, with the numbers again & App.~C & repeats the example just given in words, see B below & 0.3 \\
+463--471 & 5.4 stock condition, words and eq. & keep & what may not be done & 0 \\
+472--476 & 5.4 the mugs example & cut & the condition is plain in words, see B below & 0.1 \\
+478--480 & 5.4 ``where storage and routing meet'' & cut & Section~5.9 says the forward path in the same words & 0.05 \\
+482--529 & 5.4 put-aways, congestion-aware ranking, $\mathcal{F}$, Table of rules, running out & keep & the second half of a rule and what happens when stock runs out & 0 \\
+535--591 & 5.5 a task's life & keep & stages and service time, both scored later & 0 \\
+598--633 & 5.6 two jobs, what the controllers share, the state & keep & what is decided & 0 \\
+635--658 & 5.6 centralised, the order and the policy & keep, one sentence to Method & ``runs the network once per agent'' is how it is built, and Method 6.4 says it & 0.05 \\
+664--668 & 5.6 reservation table and right of way & Method 6.4 & how the claim mask works, which the Method already half says, see C below & 0.15 \\
+670--697 & 5.6 section-based & keep words, two eqs.\ to App.~C & the words say ``do not overlap and cover every vertex'' and ``the centralised policy with $s_t$ replaced by $s^{(q)}_t$'' & 0.25 \\
+699--712 & 5.6 decentralised & keep & what one agent may see & 0 \\
+714--733 & 5.6 Table of what each controller sees & cut & the three paragraphs and the figure just below say it. Two refs, one in the Method, point to the figure instead & 0.3 \\
+735 & 5.6 figure of the three windows & keep & the one picture of who sees what & 0 \\
+741--766 & 5.7.1 field of view and figure & keep & what may be seen & 0 \\
+769--806 & 5.7.2 distance label & not touched & \note{overlap} moved to the Method by the other session & -- \\
+808--823 & 5.7.3 crowding feature, words and eq. & keep & what every agent may see, and the score averages it & 0 \\
+824--830 & 5.7.3 ``so a policy can weigh the two'', ``every controller reads it'' & Method 6.3 & why it is a network input, next to the distance label & 0.1 \\
+834--839 & 5.7.3 the observation $o_i(t)$ & follows the distance label & \note{overlap} it holds $\eta_i$, so it goes where the other session puts the label & -- \\
+841--867 & 5.7.4 messages & keep & who may hear whom & 0 \\
+874--880 & 5.8 the cycle and why a stochastic game & keep & the words carry the model & 0 \\
+882--915 & 5.8 the tuple and its table & App.~C & a reader can skip them, see A below & 0.45 \\
+917--922 & 5.8 the fixed action list & cut & Method 6.3 ``Only moves that exist'' says it & 0.15 \\
+928--939 & 5.8 the transition rule & keep, one sentence to App.~C & what is random and what every controller shares & 0.03 \\
+942--956 & 5.8 ``differ in three ways'' and the observation function & cut and App.~C & Section~5.6 already gives the three ways, and the cases repeat its three policies & 0.2 \\
+963--978 & 5.8 the training objective $J(\theta)$ & Method 6.7 & how a policy is trained, not what the problem asks. Method 6.7 already points to it & 0.25 \\
+981--989 & 5.8 whose reward judges, reward left open & keep, one cut & the forward reference to Section~6.6 goes & 0.02 \\
+994--1023 & 5.9 the loop, figure & keep, one cut & ``This is not the crowding an agent sees'' repeats 5.3 and 5.7.3 & 0.05 \\
+1025--1029 & 5.9 why $\Delta$ matters & Method 6.1 & why the storage period is set by a sweep, a design reason & 0.1 \\
+1035--1095 & 5.10 keep-up check & keep & how a run passes & 0 \\
+1097--1103 & 5.10 $\Lambda_T$ and the backlog split & App.~C & the counting detail fits ``How the keep-up check counts'' & 0.15 \\
+1110--1151 & 5.10 service time and its split & keep & the score and how it is explained & 0 \\
+1152--1160 & 5.10 mean blocked time $W_T$ & keep words, eq.\ to App.~C & the sentence before it says what it is & 0.1 \\
+1164--1200 & 5.10 causes, orders finished, crowding & keep & what is reported & 0 \\
+1202--1214 & 5.10 decision time $\kappa_T$ & keep words, eq.\ to App.~C & a plain mean, said in words & 0.1 \\
+1216--1262 & 5.10 table of measures, the decision problem & keep & the score & 0 \\
+1286--1289 & 5.11 ``One agent per workstation at a time'' & Method 6.8 & it is how Token Passing works, not a limit of the model & 0.1 \\
+1270--1316 & 5.11 the other scope items & keep & what the model leaves out & 0 \\
+\midrule
+ & \textbf{total} & & 0.8 cut, 1.65 to App.~C, 0.95 to the Method & \textbf{3.4} \\
+\end{longtable}
+\normalsize
+
+Of the 3.4 pages that leave the chapter, about 0.9 land in the Method, and
+some of that is already said there, so the main text gets about 2.5 pages
+shorter. Appendix~C grows by about 1.7 pages.
+
+\subsection*{A. Section 5.8, the learning problem}
+
+The biggest move. The words stay, the formal tuple and its table go to
+Appendix~C, and the objective goes to the Method.
+
+Every timestep follows the same cycle. Each agent looks at what its
+controller's window shows, all agents act at the same time, the warehouse
+moves to its next state, and each agent receives a number saying how good
+that step was. Except under the centralised controller, an agent neither
+sees the whole warehouse nor knows what every other agent will do. A
+partially observable stochastic game is the standard model of this
+situation \citep{hansen2004posg}, so the learning problem is written as
+one. \new{Appendix~C gives its elements in full.}
+
+The state $s_t$ is the one of Who decides, together with the priority order
+that conflict resolution uses. \moved{here}{Appendix C}{Formally, the
+learning problem is $\mathcal{M} = ( \mathcal{A}, \mathcal{S},
+\{\mathcal{U}_i\}, P, \{\mathcal{O}_i\}, \{O_i\}, \{R_i\}, \gamma )$ (eq:posg),
+with the agents $\mathcal{A}$, the state space $\mathcal{S}$, \ldots{} the
+discount $\gamma$. The reward of agent $a_i$ \ldots{} takes the state before
+the step, the joint action and the state after it. Table~\ref{tab:posg}
+pairs each element with where it was defined. [Table tab:posg]}
+
+\old{A stochastic game gives every agent one fixed list of actions, but the
+legal moves depend on where the agent stands. So the list is as long as
+the busiest vertex needs, one wait and one move per outgoing edge, and
+moves that lead nowhere are switched off. Formally, with $d_{\max}$ the
+largest number of outgoing edges at any vertex, the action list is
+$\mathcal{U}_i = \{\mathrm{wait}, \mathrm{move}_1, \dots,
+\mathrm{move}_{d_{\max}}\}$.} \note{Method 6.3 ``Only moves that exist''
+says the same}
+
+The policy says what each agent tries to do. From what the agent sees it
+gives a probability to each legal action, and one action is drawn. The
+drawn actions of all agents form the joint action $u_t$.
+
+The transition rule $P$ says what then happens to the warehouse. It applies
+everything that is not an agent's choice. Conflicts are resolved, the
+shared assignment rule pairs free agents with waiting tasks, the storage
+update is applied, and newly arrived orders are added. The result is the
+next state $s_{t+1}$. Its randomness is the arrival of orders and the dock
+drawn for each shipment and put-away. Moves have no randomness, so the same
+state and joint action always move the agents in the same way.
+\moved{here}{Appendix C}{Formally, $P(s' \mid s_t, u_t)$ is the probability
+that the next state is $s'$.} The assignment rule and conflict resolution
+are the same for every controller, so they are part of $P$, not of any
+policy. The learned policy $\pi_\theta$ is therefore only the routing rule
+$\pi^{\mathrm{route}}$ of a controller.
+
+The controllers share the rest of the game. \old{As Who decides set out,
+they differ in three ways. They differ in what an agent sees, in whether it
+knows the moves chosen before it, and in whose reward judges its action.}
+\note{Section~5.6, lines 625 to 629, says this}
+\moved{here}{Appendix C}{What an agent sees is the observation function.
+Formally, the observation function is $O_i(s_t)$, which is $(s_t, i)$ for
+the centralised controller, $(s^{(q)}_t, i)$ with $\ell_i(t) \in Y_q$ for
+the section-based one and $o_i(t)$ for the decentralised one (eq:obsfunction).
+It is deterministic, so the same state always gives the same observation.}
+
+The three views fit inside each other. The centralised controller sees
+everything the section-based one sees, and that one sees everything a
+decentralised agent sees. Messages and the moves of earlier agents are not
+part of what an agent sees, so they do not change this.
+
+All agents are alike, work toward the same goal and share one set of
+parameters $\theta$. \moved{here}{Method 6.7}{The learning objective is
+therefore stated for the whole team. It is the average reward the fleet
+earns per timestep, added up over the horizon, with rewards further in the
+future counting less. The discount factor $\gamma \in [0,1)$ sets how much
+less, $\max_\theta J(\theta)$ (eq:objective). Here $\pi_\theta$ stands for
+the policy being trained \ldots{} $R_i(t)$ is short for $R_i(s_t, u_t,
+s_{t+1})$, the reward agent $a_i$ earns on the step from $s_t$ to
+$s_{t+1}$.} \new{They are trained for the whole team, on the reward the
+fleet earns together.}
+
+\old{The objective is the same for the three controllers, but they do not
+learn the same thing.} \new{The three controllers still do not learn the
+same thing.} An action is judged by the average reward of the agents that
+chose together with it. So a decentralised agent is not charged for the
+delay it causes others, but a centralised agent is.
+
+The reward $R_i$ itself is left open here. It is only a tool for getting a
+policy that does well on the system-level measures of
+Section~\ref{sec:pf:measures}, so it can be redesigned without changing the
+problem. \old{It is given in Section~\ref{sec:method:rl}.} \note{a forward
+reference out of the Problem Formulation}
+
+\note{Method 6.7 already says ``Every controller is trained on the same
+objective (eq:objective)'', so the equation lands next to that sentence.
+Two labels move with it, eq:posg (cited once, in the Method) and
+eq:obsfunction (cited once, here). About 1.05 pages leave Section~5.8.}
+
+\subsection*{B. Section 5.4, which shelf a pick takes from, and the stock condition}
+
+The words and the figure already carry the pickup rule. The formal version
+repeats the same numbers, so it goes to Appendix~C.
+
+Figure~\ref{fig:pickuprule} shows a line that asks for 4 tea at workstation
+$W_1$. Shelf $A$ is 3 moves away and has 1 tea free. Shelf $C$ is 6 moves
+away and has 5. The line takes the 1 tea on $A$ and the other 3 from $C$, as
+two picks. Agent $a_1$ serves the first and $a_2$ the second.
+\new{Appendix~C gives the rule formally.}
+
+[Figure pickuprule]
+
+\moved{here}{Appendix C}{Formally, take a line for $q$ units of SKU $k$ at
+workstation $g$. List the shelves that hold free units of $k$ as $v_{(1)},
+v_{(2)}, \dots$, nearest to $g$ first, by the distance $d_G(v_{(i)},g)$.
+Each shelf gives what the line still misses, but no more than it has free.
+Shelf $v_{(i)}$ gives $q^{(i)} = \min\bigl(q - \sum_{l<i} q^{(l)},\;
+x_t(k,v_{(i)}) - r_t(k,v_{(i)})\bigr)$ (eq:pickuprule) units, and each shelf
+that gives units gives one pick. This is the pickup rule. In
+Figure~\ref{fig:pickuprule}, $A$ is $v_{(1)}$ and $C$ is $v_{(2)}$, so
+$q^{(1)} = \min(4,1) = 1$ and $q^{(2)} = \min(4-1, 5) = 3$.}
+
+\textbf{The stock condition.} A line only takes free units, so every pick it
+creates meets the \emph{stock condition}. When the pick is created, its
+shelf holds the units it asks for, and they are not promised to another
+pick. Formally, at the step $t$ the pick is created, before its own units
+are promised,
+\begin{equation*}
+  x_{t}(k_j, s_j) - r_{t}(k_j, s_j) \ge q_j .
+\end{equation*}
+The reservation then keeps the units there until the agent arrives.
+\old{$A$ holds tea and coffee but no mugs (Figure~\ref{fig:taskroute}).
+$\tau_1$ asks for tea, so the stock condition holds. Had it asked for mugs
+instead, $x_{5}(\mathrm{mugs},A)=0$ and the condition would fail.} No pick is
+created for stock that is not on the shelf or is already promised.
+
+\old{The stock condition is where storage and routing meet. Where the stock
+sits decides where the agents must go to pick it. So when storage changes,
+the agents' trips change too.} \note{Section~5.9 says the forward path:
+``Placing stock changes which shelves a pick can take from under the stock
+condition, and so changes where the agents have to go.''}
+
+\note{The phrase ``the pickup rule'' is named in Section~5.4 and in
+Ch.~8 (eq:pickuprule, cited once). It keeps its name in the words above
+the figure. About 0.45 page.}
+
+\subsection*{C. Section 5.6, the centralised controller and the summary table}
+
+What may be seen and what may not be done stay. How the network is run and
+how the claim mask compares with prioritised planning go to the Method,
+which already says half of it (Section~6.4, ``The claim mask'').
+
+\ldots{} with the agents drawn in priority order. Any joint choice can be
+written this way, so the controller is still central. One policy that sees
+the whole warehouse chooses every move, and the order only splits that
+choice into steps. \moved{here}{Method 6.4, Centralised}{One decision runs
+the network only once per agent \citep{wen2022mat,fu2022revisiting}.}
+
+An agent may only pick a move that keeps the vertex and swap rules of
+Section~\ref{sec:pf:agents} with the agents before it. So the joint action
+never breaks either rule, and conflict resolution has nothing to change.
+\moved{here}{Method 6.4, The claim mask}{This is the reservation table of
+prioritised planning \citep{silver2005cooperative}, kept for one timestep.
+One thing differs. In prioritised planning an earlier agent has right of
+way. Here it does not. An earlier agent may not move onto an agent that has
+not chosen yet, because that agent may stay. So it must wait or go around,
+and the later agent, which sees that choice, is the one that can step
+aside.}
+
+\ldots{} \textbf{Section-based.} \ldots{} The floor is cut into $p$ zones
+$Y_1,\dots,Y_p$ that do not overlap and together cover every vertex an agent
+can stand on. \moved{here}{Appendix C}{Formally, the zone partition is
+$\mathcal{Y} = \{Y_1,\dots,Y_p\}$ with $\bigcup_q Y_q = V$ and $Y_q \cap
+Y_{q'} = \emptyset$ (eq:partition).} \ldots{} Formally, for every agent that
+stands in zone $Y_q$, the section-based policy is the centralised policy
+with $s_t$ replaced by $s^{(q)}_t$\moved{here}{Appendix C}{, $u_i(t) \sim
+\pi^{\mathrm{sec}}_\theta(\cdot \mid s^{(q)}_t, u^{(q)}_{\prec i}(t), i)$ with
+$\ell_i(t) \in Y_q$ (eq:sectionpolicy), where $u^{(q)}_{\prec i}(t)$ are
+the moves of the earlier agents in the zone}\new{, and only the moves of
+the earlier agents in the zone count}.
+
+\ldots{} \old{Table~\ref{tab:information} sums up the three controllers,
+and} Figure~\ref{fig:controllers-example} shows what each \new{controller}
+\old{one} sees on the same small graph.
+
+\old{[Table tab:information. What each controller decides for, and what its
+routing sees. Centralised, the whole fleet, the whole warehouse and the
+moves of the agents before it. Section-based, the agents in one zone, its
+own zone, a strip just past its edge and the moves of the agents before it
+in the zone. Decentralised, one agent, its own view plus messages if
+switched on.]} \note{The Method cites tab:information once, at
+\lab{4.Implementation.tex}. It would cite the figure instead.}
+
+\note{The text the Method gains is already half there. ``The claim mask''
+says ``the earlier agent could not move onto an agent that had not chosen
+yet'', and ``Centralised'' says the network runs ``once for each agent in
+priority order''. So the move adds about four lines to the Method and takes
+about 0.5 page out of Section~5.6.}
+
+% =================================================================
+\section*{Questions}
+
+\begin{enumerate}[leftmargin=*]
+  \item \new{Decided: yes. Chapter~9 opens with the Conclusion, before Future
+    work. It is not complete, and its wording changes with the results.}
+    Should the Conclusion open Chapter~9 with one short paragraph per
+    research question, before Future work, as drafted in Part~3?
+  \item \new{Decided: give the served shares (already in the RQ1 draft).}
+    In the RQ1 answer, should the Conclusion give the served shares
+    under fixed and demand storage, or only say that the learned gain cannot
+    be measured?
+  \item The threat on one-lane workstations says where the locks sit (``up
+    to 32 agents those of the section-based and decentralised controllers
+    sit on such warehouses''). No other place says this. Keep that sentence
+    or cut it? From my knowlegde we have run the 32 agent with the trained policy from the 16 so this should just be from that trace and it would be fine?
+  \item Memory now appears twice, as a threat (what it does to the results)
+    and in Future work (what to try). Is that one point in two roles, or
+    should one go? Yes
+  \item \new{Decided: name Token Passing as the reference the warehouse,
+    orders and tasks are modelled on, the learned controllers as the goal, and
+    give their served shares (version 2 of the abstract).}
+    Should the abstract name Token Passing and give the 14 to 20\,\% gain,
+    as drafted, or say only ``a classic planner''?
+  \item Should the formal learning problem (the tuple, its table and the
+    observation function) move to Appendix~C, with only the words left in
+    Section~5.8?
+  \item Should the training objective $J(\theta)$ move to the Method, next to
+    ``Every controller is trained on the same objective''? Yes, is it not a method part? Dicuss it and but i lean to do it, since the more we move for the reason of fitting better in another section then it is better 
+  \item Should the table of what each controller sees be cut, since the
+    three paragraphs and the figure of the three windows say the same? Is it not also belonging to method? so yes
+  \item The observation $o_i(t)$ holds the distance label, which the other
+    session moves to the Method. Should $o_i(t)$ move with it, while the
+    crowding feature stays in the Problem Formulation because the score
+    averages it? Does this split make sense i think it is right and is part of method of the problem or implementation
+  \item \new{Decided: yes. The rule moves to the Token Passing section of the
+    Method. One clause stays in the scope list, ``Several drop points per
+    workstation are not modelled'', because that is a limit of the warehouse.}
+    The scope item ``One agent per workstation at a time'' is about Token
+    Passing, which sends only one agent to a workstation at a time. The learned
+    controllers are held back only by the vertex rule.
+\end{enumerate}
+
+\end{document}
