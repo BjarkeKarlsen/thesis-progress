@@ -2253,7 +2253,7 @@ wrong under [A32] are marked.
 - **Rejected.** Making the closed loop the main result, given the 2 % finding.
 - **Gap.** The higher load is TBD. Choose it from the load test (old RQ4, new RQ3) as the highest
   load where every trained controller still keeps up, not from the Token Passing sweep.
-  **Settled by [A131] (2026-11-24):** this rule has no answer, since the learned controllers fall
+  **Settled by [A146] (2026-11-24, then tagged [A131]):** this rule has no answer, since the learned controllers fall
   behind at the main load. The higher load is 0.9 of Token Passing's capacity.
 - **Cost.** Evaluation only. The main setup runs one frozen policy, trained under fixed storage,
   under every storage rule, so no new training.
@@ -2990,9 +2990,9 @@ Training told as it was done, at 16 agents: a first run of 500,000 steps on 2000
 
 **Model change.** None, text only.
 
-### [A131] The higher load of the loop test is 0.9 of Token Passing's capacity (Design change, author approved 2026-11-24, review_introduction.pdf question 3a)
+### [A146] The higher load of the loop test is 0.9 of Token Passing's capacity (Design change, author approved 2026-11-24, review_introduction.pdf question 3a; tagged [A131] until 2026-11-26, renumbered because [A131] also names the embedding-feedback entry; revised by [A148])
 
-**Where.** `E.Load.tex` (`app:load:method`, new display `lambda_high`), `5.Experiments.tex` (`tab:expfactors`, row "load for the loop"). Tagged `% [A131]`.
+**Where.** `E.Load.tex` (`app:load:method`, new display `lambda_high`), `5.Experiments.tex` (`tab:expfactors`, row "load for the loop"). Tagged `% [A131]`, renumbered `% [A146]` on 2026-11-26.
 
 **What.** RQ2 runs congestion-aware and demand storage at the main load and at lambda_high = 0.9 lambda_capacity, for every controller. The learned controllers are judged there by served share.
 
@@ -3003,6 +3003,8 @@ Training told as it was done, at 16 agents: a first run of 500,000 steps on 2000
 **Revises.** [A84] (its Gap: the higher load).
 
 **Open.** The runs at 0.9 of capacity are not done. The evaluation needs the higher load as one more condition for demand and congestion-aware storage under every controller and Token Passing. The Results then need RQ2 at this load.
+
+**Closed by [A148] (2026-11-26).** The higher load is dropped, RQ2 runs at the main load only. Nothing is left to run.
 
 ### [A132] Introduction opens on why picking matters; the scope sentence on RQ4 not being reached is cut (author approved 2026-11-24)
 
@@ -3137,3 +3139,249 @@ Training told as it was done, at 16 agents: a first run of 500,000 steps on 2000
 - Appendix L at 16 agents rebuilt on the long runs (author: "do both", then "yes do the appendix text and figures"). The learned rows of `tab:app:check:16`, `tab:app:result:16`, `tab:app:cost:16`, `tab:app:backlog:16`, `tab:app:stock:16` come from `thesis-progress/results/L_results/long_runs_16/tables.py`. The stall column is counted for the first time ([A118], no task finished for over 36 / 0.18 = 200 steps): Token Passing and centralised 0, section-based 3, 2, 1, decentralised 9, 3, 0, with messages 5, 7, 3. Learned decision times are n/a in the cost table (8 episodes at once on the CPU), pointing to `app:results:scaling`. The opening text is rewritten on the long runs. The figures `fleet16_served.png` (same as `fig:exp:seeds`), `fleet16_val_vs_test.png` (validation is no longer shorter than the test) and `fleet16_runtime.png` (first-run times, 110 and 73 ms) are dropped with their paragraphs.
 
 **Model change.** None, results only.
+
+### [A145] The Problem Formulation says that shelves, workstations, docks and endpoints are dead ends (author approved 2026-11-26, in chat, no review PDF)
+
+**Where.** `3.ProblemFormulation.tex`, the paragraph on positions with a special role, two sentences tagged `% [A145]`.
+
+**What.** "Each of them is a dead end next to an aisle. An agent comes in from the aisle position beside it and leaves the same way." Until now only Appendix D said it (every storage, workstation, dock and parking vertex is a leaf with one edge each way to the aisle vertex beside it, `instances/generator.py`). The Discussion will argue that this layout makes blocking harder than on the MAPF benchmark grids, where a task cell lies in a corridor and can be reached from several sides, so the reader must meet the fact where the warehouse is defined. The comparison itself goes to a new section of Appendix D (figure of our warehouses and benchmark maps as grids, share of task positions with one neighbour), next.
+
+**Model change.** None, text only. The layout was always built this way.
+
+### [A147] Threats, contribution 3 and the stall told apart from the lock (author approved 2026-11-26, rq_alignment.pdf T5)
+
+**Where.** `5.Experiments.tex` (Setup "Stalls", the lock definition in Results, Threats: checkpoint item, one-training-run item, lock item), `2.Introduction.tex` (contribution 3), `L.Results.tex` (16 agents, stall paragraph and one sentence on a 100-step lock threshold), `H.Horizon.tex` (`app:cal:stall`, the stall count). Tagged `% [A147]`.
+
+**What.**
+- Threat on the checkpoint: it said validation ran 2000 steps, true only of the first stage. Now: 5 validation seeds of 16,000 steps with no warm-up, against 20 test seeds of 10,000 steps with 5000 left out, and every chosen policy served 0.06 to 0.26 more in validation (draft said 0.25; the exact largest gap is 0.256, with messages under demand storage). Two possible reasons, stated with "may".
+- Threat on one training run: "Playing one policy under every rule separates the two, and there the rule alone made no difference" deleted. It pointed at the dropped Regime 1 test ([A114]). Now "Several training runs per rule would be needed to tell the two apart." Regime 1 stays out of the thesis.
+- Contribution 3: the clean storage comparison is Token Passing's. A learned controller is trained under each rule on its own, so its difference may also come from the training run.
+- Stalls: "jam for a stretch and then catch up" rewritten (none of the stalled test runs keeps up). The stall length is named, 200 steps at 16 agents. "Jam" names the stall, "stuck" agents in a lock.
+- A lock is not a stall (Results and Appendix L): a stall stops the whole fleet, a lock holds two neighbouring agents. The two mark different seeds (decentralised, fixed: stalls on 9, locks on 9, 3 do both). One sentence in Appendix L on 100 steps (`locks_README.md` step 2c, `thresholds.py`): decentralised 13, 7, 2, centralised and section-based none.
+- Appendix H: 31 of the 240 learned test runs stall, none keeps up (was 33 of 220; 240 = all 12 long runs, 31 with messages under congestion-aware storage at checkpoint_000002, [A149]). The recount TODO is closed.
+
+**Rejected.** Widening `tab:app:locks` to four thresholds; Regime 1 back as a footnote.
+
+**Revises.** The [A99] threat item, the one-run threat of [A142], contribution 3 of [A130], the stall paragraph of [A134].
+
+**Code.** `rq_alignment_2026-11-26/apply/x1.py` (validation against test, stall counts).
+
+**Model change.** None, text only.
+
+### [A148] RQ2 at the main load only, the higher load dropped (Design change, author approved 2026-11-26, rq_alignment.pdf T2)
+
+**Where.** `2.Introduction.tex` (coupling paragraph, RQ2, Expected outcome), `3.ProblemFormulation.tex` (`sec:pf:coupling`, last sentence of the two-paths paragraph), `5.Experiments.tex` (`tab:expfactors` row "load for the loop" removed, mapping paragraph, RQ2 results, `tab:exp:rq1` new column, Discussion "What was expected" and "The price of avoiding congestion", one Threats item), `E.Load.tex` (`app:load:method`, the display $\lambda_{\mathrm{high}}$ removed). Tagged `% [A148]`.
+
+**What.** RQ2 compares congestion-aware with demand storage at the main load only, paired by seed. Token Passing: the gain over demand storage as a percentage of service time under fixed storage (same base as `eq:relgain`, so it is the difference of the two gain columns of `tab:exp:rq1`). At 8 agents the other base (demand storage) gives a small loss, 2.9 % [0.2, 5.5], said in one sentence. Learned controllers: the difference in served share. Mean crowding read alongside. The Expected-outcome sentence on the higher load is deleted, not reworded (it would be changed after the results).
+
+**Why.** Token Passing is the reference the load is built from, and at the main load it keeps up on every seed. The learned controllers already fall behind at the main load. The time left did not allow the runs (Appendix E says so).
+
+**Numbers (20 test seeds).** Token Passing, congestion-aware over demand: 8 agents -2.0 % [-3.9, 0.1] (6 seeds faster), 16 -0.1 % [-2.7, 2.4] (13), 32 -1.2 % [-3.1, 0.7] (8), 64 -1.0 % [-2.6, 0.6] (12). Blocked time per pick at 16 agents 2.03 to 1.89, -0.14 [-0.28, -0.01]. Served share, congestion-aware minus demand: centralised +0.136 [0.119, 0.152], section-based +0.060 [0.036, 0.084], decentralised +0.267 [0.239, 0.295], with messages +0.097 [0.050, 0.145] at checkpoint_000002 (16 seeds; the draft's +0.094 was checkpoint_000003). Crowding with messages 0.198 to 0.157.
+
+**Rejected.** Running the higher load after all; citing Regime 1 as a hint that the learned rise comes from training ([A114] stands).
+
+**Revises.** [A146] (was the second [A131]): closed. The Gap of [A84].
+
+**Open.** What blocked time is made of (chosen waits against overridden moves) waits for the T7 replay.
+
+**Code.** `rq_alignment_2026-11-26/t2/tp.py`, `apply/tp_blocked.py`, `apply/x1.py`.
+
+**Model change.** None, text only. No notation row held $\lambda_{\mathrm{high}}$.
+
+### [A149] RQ1 and RQ4 answered on paired served share; with messages under congestion-aware storage at its chosen checkpoint (author approved 2026-11-26, rq_alignment.pdf T3 and X1)
+
+**Where.** `5.Experiments.tex` (Results opening, "Keeping up", lost stock, the served-share paragraph, `tab:exp:served`, lock text and `tab:exp:locks`, RQ1 storage adaptation, RQ1 the controller, RQ4, Discussion "What was expected", Costs), `L.Results.tex` (16-agent opening, `tab:app:check:16`, `tab:app:result:16`, `tab:app:cost:16`, `tab:app:backlog:16`, `tab:app:stock:16`, `tab:app:lost:16`, `tab:app:locks`, new `tab:app:paired:16`). Tagged `% [A149]`.
+
+**What.**
+- X1: the policy with messages under congestion-aware storage is reported at checkpoint_000002, the [A60] choice at f_up 0.9 ([A111]), as the test of scale already plays it. `tab:exp:served` 0.78 (6), "keep up on 5 to 6 seeds", stalls 1 (was 3), lost stock 0.6 % on 3 seeds (was 2.6 %). Appendix L rows regenerated: `long_runs_16/tables.py` and `lost_units/lost_units.py` now read the `_f09_checkpoint_000002` folder for that run.
+- The learned half of RQ1: the reason is stated once in the Results opening (no condition keeps up on all 20 seeds, so the gain test cannot be applied), then "cannot be measured". Served share is said to measure how much work is finished, not how fast.
+- Paired differences in served share, 95 % t-intervals over 20 seeds, in a new Appendix L table (26 intervals). Chapter 8 keeps only the numbers its text uses. One sentence that the demand-storage interval of centralised against section-based, [0.006, 0.107], only just clears zero and the 26 intervals carry no correction.
+- Bold removed for centralised under fixed storage in `tab:exp:served` (0.78 against 0.76, paired 0.017 [-0.051, 0.085]).
+- RQ4 as differences between two checkpoints: fixed +0.342 [0.247, 0.437], demand +0.152 [0.077, 0.227], congestion-aware -0.018 [-0.058, 0.022].
+- Discussion: whether the centralised controller gains the most could not be tested.
+- Costs: the long stage took 25 to 55 hours per run (lead's correction 2026-11-26, from result.json time_this_iter_s with Colab CPU first parts; total about 518 h).
+
+**Still red.** The lock count of with messages under congestion-aware storage at checkpoint_000002 (`tab:exp:locks`, `tab:app:locks`, the lock sentence in Results). Seeds 200000, 200006 and 200012 reach 200 steps of single stand-still and of two-agent hold, and were never replayed, so it is 0 to 3. Checkpoint_000003 gave 1. Needs three replays (`locks_replay/one.sh`). The figure `fleet16_seeds.png` still reads checkpoint_000003 for that run and its lock crosses come from the checkpoint_000003 replays, so it is redrawn after the replays.
+
+**Rejected.** The paired table in Chapter 8; treating the just-clear demand interval as "cannot be told apart".
+
+**Code.** `rq_alignment_2026-11-26/t3/paired.py`, `t3/ck2.py`, `apply/paired_table.py`, `apply/x1.py`.
+
+**Model change.** None, results and text only.
+
+### [A150] RQ3 says what was run: Token Passing's gain at every size, the 16-agent congestion-aware policies played without new training (author approved 2026-11-26, rq_alignment.pdf T1)
+
+**Where.** `2.Introduction.tex` (fourth factor, new motivation paragraph in Aim and scope, RQ3, Expected outcome of RQ3), `5.Experiments.tex` (`tab:expfactors`, mapping paragraph, Training, RQ3 results, Discussion opening, "What was expected", the carrying-over paragraph), `L.Results.tex` (new subsection `app:results:tests:scale`, `tab:app:scale:share`). Tagged `% [A150]`.
+
+**What.**
+- RQ3: "When the fleet, its warehouse and the order rate grow together from 8 to 64 robots, each size at its own main load, does the gain of demand storage over fixed storage under Token Passing hold? When the learned controllers trained on 16 robots under congestion-aware storage play the other sizes without new training, how much of the arriving work does each serve, and does it keep up?" Throughput per agent dropped from RQ3. Decision time is a cost beside RQ3.
+- Why congestion-aware policies are carried to the other sizes (author): that rule closes the loop, the coupling the thesis studies.
+- The mapping paragraph of 8.1 is one paragraph for T1, T2 and T3: one factor per comparison, the gain test where both keep up, served share where a fleet falls behind.
+- "Does not scale" and "tied to the size they trained at" replaced: the share falls as the fleet grows, for these checkpoints. Centralised serves the most at 32 and 64 agents, every paired interval above zero. The prediction that the decentralised controller falls behind first is kept and checked (holds in part). "Might be expected to carry over best" removed. The "share follows the size of the fleet" sentence left out (author). Discussion opening "14 to 20 %".
+
+**Numbers.** Scale rows (`scaling/perf/rows`, served_counts.py): 32 agents centralised 0.63 [0.60, 0.67], section-based 0.51, decentralised 0.53, with messages 0.28; 64 agents 0.45, 0.35, 0.32, 0.28; no seed keeps up. Centralised minus section-based, decentralised, with messages: 32 agents 0.12 [0.06, 0.18], 0.11 [0.03, 0.19], 0.36 [0.24, 0.47]; 64 agents 0.10 [0.04, 0.15] (draft [0.05, 0.15], exact lower bound 0.0446), 0.13 [0.05, 0.21], 0.17 [0.08, 0.25]. Token Passing 1.00, 20 of 20.
+
+**Revises.** RQ3 of [A142].
+
+**Code.** `rq_alignment_2026-11-26/apply/scale_share.py`.
+
+**Model change.** None, text only.
+
+### [A151] Training appendix filled from the finished 16-agent runs (author approved 2026-11-26, rq_alignment T8)
+
+**Where.** `Appendices/J.Training.tex`, Results. Tagged `% [A151]`. Script `thesis-progress/scripts/images/appendix_training.py` (prints both tables, draws the three PNGs, copied to `thesis/Images`).
+
+**What.**
+- Table J.1 (`tab:app:checkpoint`): only the twelve 16-agent policies. Chosen checkpoint, long-stage steps at it, served share and seeds kept up on validation (of 5) and test (of 20). Mean service time dropped, since only 3 policies keep up on every validation seed.
+- New Figure J.1 (`fig:app:trainingstages`): tasks finished per step in the first and the long stage, rings at the warm-start checkpoint.
+- Figure J.2 (`fig:app:trainingcurves`): keep-up recounted and checkpoint rule at f_up 0.9; with messages under congestion-aware storage now rings checkpoint 2.
+- Figure J.3 (`fig:app:traininghealth`): PPO health redrawn for the 12 long 16-agent runs. One infinite KL (section-based, congestion-aware, long iteration 30) left out and said so.
+- New Table J.2 (`tab:app:hours`): training hours and machine per run. Long stage 25 to 55 h per run, about 518 h in all; 8.2 "Costs" corrected to "25 to 55" (applied with [A149]).
+
+**Why.** No policy is trained at 8 or 32 agents any more ([A142]), so those rows and the 8-agent health figure described nothing. Table J.1 was all TBD though the runs are finished. The checkpoint figure still ringed the 0.8 choice for with messages under congestion-aware storage, while the thesis tests the 0.9 choice ([A111]).
+
+**Found.** `progress.csv` rows written after a restore are in another column order than the header (fake loss jumps), so health and hours are read from RLlib's `result.json`. Checkpoints of the first part of a split run were never validated, so they could not be chosen (true before this change too). Test serves less than validation for every policy, by 0.06 to 0.26.
+
+**Revises.** [A108] and [A109] (the TBD checkpoint table and the 8-agent health figure), [A111] (ring of Figure J.2).
+
+**Model change.** None, text, tables and figures only.
+
+### [A152] Discussion: messages, van Knippenberg et al., Pham and Bera (author approved 2026-11-26, rq_alignment.pdf T4)
+
+**Where.** `5.Experiments.tex`, Discussion ("What was expected", "Relation to earlier work"). Tagged `% [A152]`. ([A151] is the training appendix.)
+
+**What.**
+- Messages helped under fixed and demand storage (the demand interval clears zero, [A149]), not under every rule as predicted, and a difference also holds the luck of the training runs. No guessed reason added.
+- Van Knippenberg et al.: the step costs here are theirs (move 0.1, wait 0.2). The one difference named is that a collision costs 2 and ends their episode, while here conflict resolution turns it into a wait. Dropped: "share part of the reward" (the paper does not say who gets the +10) and "here waiting is the cheaper choice". Over a route a detour is cheaper than the same delay spent waiting, the Method's view, used everywhere.
+- Pham and Bera: reward as in their Eq. 8 (team reward, crowd term), blocking as an extra training target (Eq. 5, 6). Without the crowd reward success drops at every size (32 agents 18 to 9 %, 64 agents 9 to 3 %), and without the GNN too. They trained with at most 8 agents and name this as the reason.
+- "Why the agents wait this long was not traced." stays until the T7 replay.
+
+**Rejected.** The wait-split mock-up (waits for T7); a reason sentence for messages doing nothing under congestion-aware storage.
+
+**Model change.** None, text only.
+
+### [A153] Passing-seed order times, RQ3 load in Appendix E, no bold under congestion-aware storage (author approved 2026-11-26)
+
+**Where.** `5.Experiments.tex` (Results, "Keeping up", and `tab:exp:served`), `E.Load.tex` (opening, main load, Conclusion). Tagged `% [A153]`.
+
+**What.**
+- Order service time on the learned controllers' passing seeds at 16 agents is now 700 to 1710 steps, against 215 to 280 under Token Passing (was 850 to 1250 against 210 to 260). One mean per controller and rule over its passing seeds, keep-up at f_up 0.9, with messages under congestion-aware storage at checkpoint_000002.
+- Appendix E no longer says RQ3 varies the load or uses additional rates. RQ3 plays each fleet at its own main load ([A150]).
+- `tab:exp:served` drops the bold on the centralised controller under congestion-aware storage. Its lead over section-based is not real by the paired interval, 0.020 [-0.033, 0.073] (`tab:app:paired:16`), as already done for fixed storage ([A149]).
+
+**Numbers.** Learned cells with passing seeds: centralised fixed 1242 (4 seeds), congestion 999 (5); section-based fixed 1172 (6), demand 1711 (1), congestion 1243 (6); decentralised congestion 1194 (6); with messages fixed 844 (3), demand 1380 (5), congestion 703 (6). Token Passing 279 fixed, 218 demand, 217 congestion, 20 of 20 each.
+
+**Code.** `rq_alignment_2026-11-26/apply/passing_order_range.py`.
+
+**Model change.** None, text only.
+
+### [A154] RQ3 asks whether a policy carries over to other sizes, with no sizes and no Token Passing in the question (author approved 2026-11-27, rq_alignment.pdf T1)
+
+**Where.** `2.Introduction.tex` (RQ3, the scale paragraph in Aim and scope, Expected outcome of RQ3, Contributions item 3), `5.Experiments.tex` (mapping paragraph). Tagged `% [A154]`.
+
+**What.**
+- RQ3: "When a controller is trained at one warehouse size, can it be used at other sizes, with the fleet and the orders growing in step, and does it still keep up there?" The sizes (8 to 64), the training size (16) and Token Passing are design choices for the Experiments chapter, not part of the question.
+- Token Passing sets the load at each size and shows each larger warehouse can be served. Its gain at every size stays in the results and the Discussion as that check, and is no longer an answer to RQ3. The expected-outcome sentence says so.
+- Training at 8 agents was considered and cut: the 8-agent runs are the shorter earlier runs, so training length would be mixed with size. The 16-agent policies stay, as for RQ1, RQ2 and RQ4.
+- The graph is a contribution, a sentence in contribution 3 (the simulator): the warehouse graph is built at several sizes. Not an aim and not a research question.
+- The benchmark on Ma et al.'s large map (100 to 500 agents) is a validation result of the controllers, not a research goal or a contribution. Not yet written into the thesis.
+- The sentence that the share follows the size of the fleet stays out ([A150]).
+
+**Revises.** RQ3 of [A150]. The results, tables and Appendix L of [A150] are unchanged.
+
+**Model change.** None, text only.
+
+### [A155] Expected outcome of RQ2 predicts the served share too (author approved 2026-11-27, rq_alignment.pdf T2 question 3)
+
+**Where.** `2.Introduction.tex`, Expected outcome, RQ2. Tagged `% [A155]`.
+
+**What.** The second part of RQ2, whether the fleet serves more of the arriving work when the loop is closed, now has its prediction, stated without a condition on which fleets fall behind (author, 2026-11-27, since that would give the result away): it should serve more, because less time is lost to blocked robots, though longer trips may eat part of it. The higher-load sentence of [A148] stays removed. The prediction is the one behind the second RQ2 sentence, written down after the results, and the Discussion says the rise cannot be put down to the rule alone.
+
+**Model change.** None, text only.
+
+### [A156] RQ2 asks for sooner or more, and the storage rules are compared one step at a time (author approved 2026-11-27, rq_alignment.pdf T2)
+
+**Where.** `2.Introduction.tex`, Research question (lead-in to the four questions and RQ2). Tagged `% [A156]`.
+
+**What.**
+- RQ2: "Does closing the loop, so that storage also avoids shelves where robots get blocked, let the fleet finish its orders sooner or serve more of them than demand storage does, at the main load?" The second sentence, "Where a fleet falls behind, does it let the fleet serve more?", is dropped because it assumed the result.
+- One sentence before the list: the three rules are compared one step at a time, RQ1 demand with fixed, RQ2 congestion-aware with demand.
+- Why not fixed against congestion-aware as a question: it mixes the two steps, so a gain could not be traced to the traffic feedback. It stays a reported column of `tab:exp:rq1`.
+- Known limits of RQ2, already in the Discussion and Threats: each learned rule has its own training run, and the main load gives Token Passing little blocking to avoid.
+
+**Revises.** RQ2 of [A148]. The prediction of [A155] stays.
+
+**Model change.** None, text only.
+
+### [A157] The Implementation chapter gains the generator, training, evaluation, and code and data, and loses its repeats (author approved 2026-11-27, implementation_chapter.pdf version 2)
+
+**Where.** `4.Implementation.tex` (chapter opening, 7.1 to 7.4, new 7.5 to 7.8), `5.Experiments.tex` (the warehouses and Training paragraphs of the setup, Costs, the compute table), `D.Warehouses.tex` (D.4). Tagged `% [A157]`.
+
+**What.**
+- 7.5 The warehouse generator, moved from Appendix D with its wording. D keeps a four-sentence summary, the trip distance and the seed paragraph. The aisle-count paragraph of D is dropped, since the warehouse table already gives it.
+- 7.6 Training, with PPO, the runners, checkpoints, the warm start (new in the text, as an implementation choice) and the software (Python 3.10, PyTorch 2.13 with CUDA 12.6, Ray RLlib 2.57). Table of machines moves here from the setup, with the rows for software, code, parallelism and decision time removed. The GPU cell reads Kaggle GPU or none, Colab L4 or T4 or none.
+- 7.7 Evaluation: the split of seeds is stated once in the setup, 7.7 points back. Validation after training, the 10\,000-step test, sampling from the policy, and the shipments replay.
+- 7.8 Code and data: `slap-mapd-coupling` is the code, `thesis-progress` only the scripts. The archive holds the last commit, the chosen checkpoints, settings, rows and scripts, not every checkpoint, traces or the warehouse tables.
+- 7.3 takes the reasons for how decision time grows from 8.2, which keeps the measured numbers. 7.4 leads with replay and says that the layout and orders are the same for every rule and controller.
+
+**Why.** The explanations of how the simulator works belonged in the chapter about it, and the setup should hold only the experimental choices. The author cut what the reader does not need: the list of four checks, the profile numbers, resume and machine moves, the session limits, the software row.
+
+**Not done yet.** The replay paragraph (locks and wait split T7) waits for the T7 replay. A measure found by a second pass is to be merged into the original row. The wait-split sentence in 7.2 waits for it too. The 16-agent warehouse figure in 7.5 is a red placeholder. The hand-in archive and a thesis appendix folder are not built. Training hours (500 or 520, GPU and CPU) is open. The checkpoint interval of three was not tuned.
+
+**Model change.** None, text only.
+
+### [A158] The distance label moves from the Problem Formulation to the Method (author approved 2026-11-27, implementation_chapter.pdf Part 3)
+
+**Where.** `3.ProblemFormulation.tex` (the section on what a decentralised agent sees, the subsection now called "The current target", the observation equation), `4.Implementation.tex` (the distance label paragraph before "Distance as a difference"). Tagged `% [A158]`.
+
+**What.** The label $\eta_i(v,t)=d_G(v,v^\star_i(t))$ with its example and the source (van Knippenberg et al.) is now in the Method, keeping `eq:potential`. The Problem Formulation keeps the current target and says the map is known, so $o_i(t)$ holds $v^\star_i(t)$ in place of $\eta_i(\cdot,t)$.
+
+**Why.** The label is a choice of input for the network, not something the problem fixes. The information is the same, because with the map known the target gives the distance of every vertex in view.
+
+**Model change.** None. The code passes the same columns.
+
+### [A159] Appendix K gains the large warehouse of Ma et al., with Token Passing and the two decentralised controllers (author approved 2026-11-27)
+
+**Where.** `K.Checks.tex`, new section "The large warehouse" (`app:repro:large`, `tab:app:ma2017large`) before Results. Tagged `% [A159]`.
+
+**What.** The large map is rebuilt from the paper's figure (81 by 101 cells, 3200 task endpoints, 632 start cells), 1000 tasks, 50 a step, 5 seeds, 10\,000 steps, 100 to 500 agents. Token Passing finishes all tasks and is 20 to 42 % shorter than the published curve. The gap grows with the fleet and is only partly explained by the start cells (up to about 35 of 90 steps at 100 agents). Start cells cannot explain a gap that grows with the fleet (500 agents start on 500 of 632 cells). A rough count from the map (mean shortest path between task endpoints 58 steps, about 3 paths per task at 500 agents) gives about 170 steps, against 166 here and 284 in the paper, which would need paths of about 95. The cause is not found, the map size (text 81 x 81, figure 81 x 101) or the paper's counting are the candidates. So the map is not a check of Token Passing, and the learned controllers are compared with our Token Passing. Neither learned controller finishes 1000 tasks in 10\,000 steps. The decentralised one takes about 3 times Token Passing's service time, with messages 11 to 14 times, and messages slow it 3 to 4 times at every size. The cause was not traced.
+
+**Rows.** `thesis-progress/results/K_checks/ma2017_large/` (75 rows from Kaggle and the PC).
+
+**Open.** Section-based and centralised at 100 and 200 agents are still running on the Lenovo (bench-large) and join the table afterwards. The red placeholder in the section marks it. The T6 draft (rq_alignment) treats the large map as separate, so it is not in that draft.
+
+**Model change.** None.
+
+### [A160] Section 8.3 says each point once, Future work is shortened, the Conclusion answers the four research questions, the abstract is drafted as a comment (author approved 2026-11-29, cuts_and_conclusion.pdf version 2)
+
+**Where.** `5.Experiments.tex` (Discussion, "Why the learned controllers fall behind", "What could have been done differently", "Threats to validity"), `6.Conclusion.tex` (new section "Answers to the research questions", Future work shortened), `1.Abstract.tex` (draft kept as a comment). Tagged `% [A160]`.
+
+**What.** The bullets "More training seeds", "Training from random weights", "Where agents wait" and "Deadlines on orders" leave the list. The first two fold into the one threat on training, the third into one sentence after "was not traced", the fourth into Future work. The threats on a learned storage rule, on the two changes of congestion-aware storage and on decision times are removed, since Future work, "The price of avoiding congestion" and "Costs" say them. The threat on locks keeps the layout facts and where the locks sit, and the shared reward goes to Future work. The Conclusion gives one paragraph per research question with the numbers of Chapter 8. It is not final. The abstract names Token Passing as the reference and the learned controllers as the goal, and carries their served shares.
+
+**Why.** A point stood in two or three places. The Conclusion was missing, so no section answered the research questions.
+
+**Model change.** None.
+
+### [A161] The Problem Formulation is cut by about three pages, formal statements go to Appendix C and design reasons to the Method (author approved 2026-11-29, cuts_and_conclusion.pdf Part 5)
+
+**Where.** `3.ProblemFormulation.tex` (opening, the storage rules, the storage update, the pickup rule, the stock condition, Who decides, the learning problem, the loop, how a run is scored, scope), `4.Implementation.tex` (where arriving stock goes, choosing together, how the controllers learn, Token Passing, the loop paragraph), `C.ModelDetails.tex` (new subsections under Definitions in full). Tagged `% [A161]`.
+
+**What moved to Appendix C, unchanged.** The storage update `eq:storageupdate`, the pickup rule `eq:pickuprule` with its numbers, the zone partition `eq:partition`, the section-based policy `eq:sectionpolicy`, the tuple `eq:posg` with `tab:posg`, the transition probability, the observation function `eq:obsfunction`, the mean blocked time `eq:waiting`, the mean decision time `eq:runtime`, and the credit for older tasks and the backlog split (into How the keep-up check counts). The Problem Formulation keeps the words and points to Appendix C.
+
+**What moved to the Method, unchanged.** "The rules are made by hand" and why standing still is the sign of crowding (Where arriving stock goes), the paragraph on why the storage period matters (same section), the comparison with the reservation table of prioritised planning (the claim mask), the citations for running the network once per agent (Centralised), the objective `eq:objective` with what $\pi_\theta$ and $R_i(t)$ stand for (How the controllers learn), and the sentence on several drop points per workstation (Token Passing). "One agent per workstation at a time" was already said in the Token Passing section, so the scope list keeps one clause, several drop points per workstation are not modelled.
+
+**What was cut.** The last sentence of the opening, the two sentences "Weight and load are not modelled. Nothing happens at either end of a trip..." (the scope list says them), the mugs example, "where storage and routing meet", the table of what each controller sees (`tab:information`, the figure of the three windows says it, the Method cites the figure), the fixed action list (the Method says it under Only moves that exist), the three ways the controllers differ (said in Who decides), the forward reference to the reward, and the sentence on the crowding an agent sees in the loop section.
+
+**Not done, already done.** The distance label and $o_i(t)$ were moved by [A158], and $o_i(t)$ holds the target and not the label, so nothing moves with it. The reward, the keep-up check and the crowding equation are unchanged.
+
+**Model change.** None, text only.
+
+### [A162] Results are worded as "not detected", not "no effect", and the RQ1 and RQ3 answers name what was tested (author approved 2026-11-29, after the rubric read of the PDF)
+
+**Where.** `5.Experiments.tex` (RQ2 paragraph, the validation threat), `6.Conclusion.tex` (opening, RQ1, RQ2, RQ3), `1.Abstract.tex` (draft comment). Tagged `% [A162]`.
+
+**What.** "Congestion-aware storage makes orders no faster" becomes "the experiment did not detect that it makes them faster", since an interval that holds zero does not show equivalence. The RQ1 answer says that with one training run per condition no advantage of either controller is established. The RQ3 answer says the policies serve less in the larger warehouses and none keeps up on any test seed at 32 or 64 agents. The validation threat says the seeds and the scored window both differ. The abstract says the learned controllers are compared on served share, which says how much gets done and not how fast.
+
+**Why.** The evidence supports statements about these checkpoints and this load, and the wording now says so.
+
+**Model change.** None.
