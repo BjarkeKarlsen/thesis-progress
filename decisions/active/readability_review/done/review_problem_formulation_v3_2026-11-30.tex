@@ -1,0 +1,151 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newenvironment{newtext}{\par\color{newc}}{\par}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\nref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Proposed change, Problem Formulation\\ (version 3, after a critical pass)}
+\date{30 November 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+I went through every cut of version 2 and asked what a reader would be missing
+afterwards. Four cuts would leave the reader worse off, so they are dropped.
+Three more are shortened and not cut. What is left is below. Green is new,
+struck text goes. Nothing is in the thesis yet.
+
+\section*{Dropped, because the reader would lose something}
+\begin{itemize}[nosep]
+  \item \textbf{Well-formed warehouses (old Part 1).} The chapter's sentence is
+    not a copy. It says what the requirement means for this model (any two
+    shelves, workstations, docks or endpoints, without passing through a third).
+    The Background states it for MAPD solvers in general. Cutting it leaves the
+    model's requirement stated only two chapters back.
+  \item \textbf{``The three views fit inside each other'' (old Part 4).} It is the
+    only place that says the views are nested. The Discussion and the threats lean
+    on it (``the decentralised agent sees least''). The figure shows three
+    windows, but not that each contains the next, and not that messages and
+    earlier moves are left out.
+  \item \textbf{The table of the storage rules (old Part 5).} It is the only place
+    where, for each rule, \emph{where stock goes} and \emph{where a line takes it
+    from} sit side by side. Without it the reader pieces the two together from
+    paragraphs about 200 lines apart. The bullets and the paragraph do not need to
+    change.
+  \item \textbf{Moving ``How the two layers close the loop'' (old Part 8).} I had
+    missed that ``A task's life'' ends by leading into the controllers (``the
+    stages follow the two things a controller does''), and that the loop section
+    needs the controllers to say ``a gain that depends on the controller''. Placed
+    last, it pulls the storage rules and the controllers together right before
+    scoring. The opening pointer (Part 2 below) already names the loop, so the
+    reader knows it is coming.
+\end{itemize}
+
+% ================================================================
+\section*{Part 1. The opening: keep the goal, cut the undefined term}
+Version 2 cut both sentences. But without ``a pair is better when orders are
+served faster'' the reader has no goal for the next 1,000 lines. Only the
+second sentence goes, because ``keeps up'' is not defined yet on the first page.
+\begin{quote}
+The thesis compares pairs of a storage rule and a controller. A pair is better
+when customer orders are served faster.
+\old{A pair only counts if its fleet keeps up with the orders.}
+\end{quote}
+\decide{Cut the one sentence.}
+
+\section*{Part 2. A pointer at the start and at the end}
+\begin{newtext}
+\textbf{Before ``Robots carry items\ldots''.} This chapter states the problem,
+apart from any way of solving it. It describes the warehouse, the stock and the
+orders, who decides and what each decision may see, how storage and routing close
+the loop, and how a run is scored.
+
+\textbf{After the limits.} The next chapter, the Method, gives the storage rules
+and the controllers that this problem is solved with.
+\end{newtext}
+\note{The opening also tells the reader that the loop section is coming, which
+is why it can stay late.}
+\decide{Add the two passages.}
+
+\section*{Part 3. The loop section: shorten, do not cut}
+Without a word on the two speeds, the later ``at the next storage update the rule
+uses it'' has nothing to stand on, in the section that carries the main idea.
+\begin{quote}
+\old{The two layers of the warehouse run at different speeds. Routing acts on
+every timestep. Only every $\Delta$ timesteps, at the storage updates, does new
+stock arrive and the storage rule place it, through \nref{eq:storageupdate}.}\\
+\new{Routing acts on every timestep, and storage only at the storage updates,
+every $\Delta$ timesteps.}\\
+The two layers influence each other in both directions, and that is what closes
+the loop.
+\end{quote}
+\decide{Shorten to one sentence.}
+
+\section*{Part 4. The Experiments: one clause, not a pointer alone}
+A reader who opens the Experiments for the gain test should not have to leave the
+chapter to learn what ``keeps up'' means. One clause is enough.
+\begin{quote}
+\old{A fleet keeps up when it finishes tasks about as fast as they arrive. If it
+does not, the queue of unfinished tasks grows for as long as the run lasts, and
+the mean service time of the finished tasks no longer describes the run. Service
+times are therefore compared only when both runs keep up.}
+\new{A fleet keeps up when it finishes tasks about as fast as they arrive
+(Problem Formulation). Service times are compared only when both runs keep up.}
+A fleet that falls behind is judged by its served share, the part of the arriving
+work that it finishes.
+\end{quote}
+\decide{Shorten.}
+
+\section*{Part 5. ``The thesis's own'' (you approved)}
+\begin{quote}
+\old{This rule is the thesis's own, because the classic problem has no traffic.}
+\new{The classic problem has no traffic, so this rule adds it.}
+\end{quote}
+\decide{Apply.}
+
+\section*{Part 6. The warehouse picture, with two fixes}
+The proposal stands (the plain corner of the example, after the paragraph that
+names the roles, with the caption ``The corner of the warehouse used in every
+example of this chapter''). The critical pass found two things it must also do.
+
+\begin{center}
+\includegraphics[width=0.55\linewidth]{pf_instance_corner.png}
+\end{center}
+\begin{itemize}[nosep]
+  \item \textbf{The faded part needs a reason.} The faded positions at the right
+    edge are the cut of the crop. A shading with no reason confuses, and your rule
+    says to give it in the caption. New caption: \new{The corner of the warehouse
+    used in every example of this chapter. The lane at the bottom is one-way, and
+    faded positions lie outside the corner.}
+  \item \textbf{``Not a grid'' loses its picture.} The next paragraph says the
+    model uses a general graph because real warehouses have one-way aisles and
+    blocks of odd shape. The old picture showed that. The corner looks nearly like
+    a grid. So the sentence gets a pointer: \new{Appendix~\ref{app:instances}
+    shows complete warehouses.}
+\end{itemize}
+\decide{Replace the picture, with both fixes.}
+
+\section*{Part 7. List of acronyms}
+Unchanged from version 2. Low risk, and the template has one. SKU, SLAP, DSLAP,
+MAPF, MAPD, CBS, RHCR, MARL, PPO, GNN and GCN, in
+\texttt{Frontmatter/listofacronyms.tex}, marked as used inside the file so the
+text needs no \texttt{\textbackslash ac} commands. The terminology page follows it.
+\decide{Add the list.}
+
+\section*{Tick the whole list}
+$\square$ all \qquad or: $\square$~1 $\square$~2 $\square$~3 $\square$~4
+$\square$~5 $\square$~6 $\square$~7
+\end{document}

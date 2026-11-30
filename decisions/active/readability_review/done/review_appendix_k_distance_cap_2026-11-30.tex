@@ -1,0 +1,193 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\usepackage{float}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newenvironment{newtext}{\par\color{newc}}{\par}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Appendix K, the large warehouse with and without a cap on the distance input}
+\date{30 November 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+This is the text I would add to Appendix K, in the section ``The large warehouse'',
+after the paragraphs on the learned controllers. Green is new, struck text goes.
+Nothing is in the thesis yet. The numbers come from
+\texttt{wait\_cause\_tasks.md} (W-2, W-5, W-6, W-7). The model in the Method and the code
+are not changed. The cap is only an evaluation setting.
+
+\textbf{What stays.} Table~K.4 and its text keep the uncapped rows as they were run.
+The new text puts the capped rows next to them.
+
+% ================================================================
+\section*{Part 1. One sentence in the old text}
+The paragraph on the learned controllers ends with a sentence that says the
+cause was not traced. It has now been traced.
+
+\begin{quote}
+\ldots\ Messages make the decentralised controller slower at every fleet size,
+by 3 to 4 times. \old{Why was not traced.} \new{The next part traces it.} Both
+policies were trained with 16 agents on warehouses of 368 vertices, and this
+map has 6581 open cells.
+\end{quote}
+\decide{Change the sentence.}
+
+% ================================================================
+\section*{Part 2. The new text}
+It goes after the paragraph that ends ``\ldots does not depend on the gap
+between the two'', and before the section ``Results''. It is a subsection of
+the large warehouse.
+
+\begin{newtext}
+\subsection*{What the large warehouse does to the distance input}
+
+The two learned controllers wait far more on the large warehouse than in the
+warehouses they were trained on. In one sequence of 3000 steps the
+decentralised controller chose to wait on 28 to 35 percent of its turns, and the
+controller with messages on 33 to 46 percent. In one test episode in the 16-agent
+warehouse the shares were 6 and 10 percent. Waiting is a choice here. An agent
+that waits is not blocked.
+
+The cause is one number in what an agent sees. Every vertex in the view of an
+agent carries two distance numbers. The first is the distance to the goal
+relative to the agent's own vertex, limited to five steps either way. It says
+which neighbour is closer. The second is the plain distance to the goal divided
+by 50. It says how far the goal is, which the first cannot say beyond five
+steps. In the warehouses of training no goal is more than 39 steps away, so the
+second number stays below 0.8. On the large warehouse about half of the turns of
+a task are more than 50 steps from the goal, and the number reaches 4.
+
+How often the decentralised controller waits follows this distance
+(Table~\ref{tab:app:waitdistance}). Within 50 steps of the goal its chance of waiting is 2 to 7
+percent on both warehouses. Beyond 100 steps it is 92 percent.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean chance that the decentralised controller waits, by steps to the goal.}
+  \label{tab:app:waitdistance}
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    steps to the goal & \shortstack{16 agents,\\own warehouse} & \shortstack{20 agents,\\large} & \shortstack{100 agents,\\large} \\
+    \midrule
+    1 to 5     & 0.05 & 0.02 & 0.02 \\
+    6 to 20    & 0.06 & 0.02 & 0.03 \\
+    21 to 50   & 0.07 & 0.06 & 0.07 \\
+    51 to 100  & none & 0.30 & 0.32 \\
+    101 to 200 & none & 0.92 & 0.92 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To see whether this number alone causes the waiting, only this number was
+changed, and the policies were not trained again. Capping it at 39 steps, the
+largest value of training, changes nothing in the own warehouse and so checks
+that the change does no harm. Adding 2 to it in the own warehouse, with
+nothing else changed, shows what an out-of-range value does. Capping it at 39
+steps on the large warehouse shows what happens when the value stays in range.
+Table~\ref{tab:app:waitprobe} gives the share of turns spent waiting.
+
+\begin{table}[H]
+  \centering
+  \caption{Share of turns spent waiting when only the distance number is changed.}
+  \label{tab:app:waitprobe}
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    & decentralised & with messages \\
+    \midrule
+    own warehouse, 16 agents               & 0.06 & 0.10 \\
+    \quad capped at 39 steps               & 0.06 & 0.10 \\
+    \quad 2 added                          & 0.97 & 0.85 \\
+    large, 20 agents                       & 0.35 & 0.33 \\
+    \quad capped at 39 steps               & 0.05 & 0.12 \\
+    large, 100 agents                      & 0.28 & 0.46 \\
+    \quad capped at 39 steps               & 0.06 & 0.16 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The own warehouse is one test episode (seed 200000) and the large warehouse one
+sequence of 3000 steps (seed 0). Adding 2 makes the same policy wait almost all
+the time. The decentralised controller finishes no task and the one with messages one. Capping the number on the large warehouse
+brings the waiting back to the level of the own warehouse for the decentralised
+controller, and close to it with messages. So most of the waiting comes from this
+input leaving the range of training. The size of the map matters through
+this input. The distance relative to the agent's own vertex was never
+changed, so the agent still knew which way is closer.
+
+The benchmark was then run again with the number capped at 50 steps, so that it
+never exceeds 1. The policies, the seeds and the tasks are the ones of the
+table above. The rerun without a cap on the same code gave the original row of
+the decentralised controller at 100 agents on seed 0 to the last digit, so the
+code did not change the benchmark. Table~\ref{tab:app:ma2017cap} gives the mean
+service time over 5 seeds.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean service time on the large warehouse over 5 seeds, in steps, without and with the cap.}
+  \label{tab:app:ma2017cap}
+  \small
+  \begin{tabular}{rrrrrr}
+    \toprule
+    agents & \shortstack{Token Passing,\\ours} & \shortstack{decentralised,\\no cap} & \shortstack{decentralised,\\cap} & \shortstack{with messages,\\no cap} & \shortstack{with messages,\\cap} \\
+    \midrule
+    100 & 371 & 1267 & 993 & 4280 & 1377 \\
+    200 & 228 &  718 & 606 & 3080 &  817 \\
+    300 & 186 &  568 & 505 & 2429 &  639 \\
+    400 & 170 &  525 & 467 & 1966 &  555 \\
+    500 & 166 &  487 & 463 & 1813 &  505 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With the cap every run finishes all 1000 tasks. Without it the decentralised
+controller left 3 to 6 tasks undone on average and the controller with messages
+26 to 180. The service times without the cap average only the tasks that
+finished, so they understate the delay. The cap helps the controller with
+messages most. It cuts its service time to about a third or less, and its
+distance from Token Passing falls from 11 to 14 times to 3.0 to 3.7 times. The
+decentralised controller gains 5 to 22 percent and stays 2.7 to 2.8 times
+slower than Token Passing at every fleet size.
+
+So the cap removes most of the loss that came from waiting, but not the gap to
+Token Passing. What remains is that the trips are long, 173 to 299 steps
+against 68 to 98 for Token Passing, and that at 100 agents most of a task's
+time is still spent waiting for a free agent. Why the trips are long was not
+traced.
+
+The cap was added when evaluating. The policies were not trained with it, and
+the model of the Method has no cap on this number. Whether it belongs in the
+model is not decided here.
+\end{newtext}
+\decide{Add the subsection to Appendix K as written.}
+
+% ================================================================
+\section*{Questions}
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Cap at 50 in the benchmark and 39 in the probe.} The probe used 39 because it is the
+  largest value of training. The benchmark used 50 so that the number never exceeds 1. Both give the
+  same picture. The text says both. Is that clear enough, or should the benchmark have used 39 too?
+\item \textbf{Layout.} I made it a subsection of the large warehouse, since the section has none now.
+  Should it be its own section of Appendix K?
+\item \textbf{Model.} The text does not say the cap should be part of the model. If you decide it
+  should, that is a change of Section ``How far the target is'' in the Method and of the code (an
+  [Axx] entry), and the rows of the table above would be the new benchmark.
+\item \textbf{Section-based and centralised controllers.} They were not run with the cap. The old
+  paragraph on them stays as it is. They use the same input, so they likely have the same problem.
+  Not tested.
+\item \textbf{Figures.} Tables only here. The first table would also fit as a line plot.
+\end{enumerate}
+
+\end{document}

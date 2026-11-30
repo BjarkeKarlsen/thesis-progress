@@ -1,0 +1,373 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Proposed change, Background and Related Work}
+\date{30 November 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+This starts where the Introduction ends. It covers the Background and the
+Related Work, and answers comments 13 to 21 of \texttt{introduction.md}.
+Black text stays, \new{green} is new and \old{struck} text goes.
+\note{Notes in brackets} say why. Nothing below is in the thesis yet.
+
+Each part ends with a box. Tick it, or tick the whole list at the end.
+You can approve all of it or only some parts. The parts do not depend on
+each other, except that Part~9 (the table) is used by Part~8.
+
+\section*{What the old comments find in the text today}
+The Background was rewritten on 24 November ([A129]). So several comments are
+already met. This is where each one stands.
+
+\begin{itemize}[nosep]
+  \item \textbf{\#13 SLAP too dense, many sources.} Met. The section is now
+    three short paragraphs with four sources. One link to the thesis is
+    still missing (Part~1).
+  \item \textbf{\#14 reads flat.} Not changed. This is a matter of voice, and
+    I do not sweep unrelated text. See question~1.
+  \item \textbf{\#15 citation style.} The text uses \lab{\textbackslash citet}
+    when the author is the subject and \lab{\textbackslash citep} otherwise, so
+    the rule is already followed. The ``ibid.'' comes from the bibliography
+    style, \lab{authoryear-ibid}, set in \texttt{styles/preamble.tex}
+    (Part~10).
+  \item \textbf{\#16 Related Work 4.1 hard to read.} Open (Parts~6 and~9).
+  \item \textbf{\#17 Token Passing told twice.} Mostly met. The description
+    lives in the Method section on Token Passing and Related Work gives only
+    the source. Still open, a reason for Token Passing over a stronger
+    planner (Part~7).
+  \item \textbf{\#18 method names; manager and zones.} Open (Parts~7, 8
+    and~9).
+  \item \textbf{\#19 GNN places and agents told twice.} Open (Part~4 and
+    Part~8).
+  \item \textbf{\#20 same articles again and again.} Partly open (Parts~3
+    and~5).
+  \item \textbf{\#21 research gap headline and place.} Open (Part~9).
+\end{itemize}
+
+% ================================================================
+\section*{Part 1. Background, Storage assignment}
+
+The section keeps its three paragraphs. One sentence is missing that links
+the section to the thesis, so the reader sees why dynamic SLAP is here.
+
+\begin{quote}
+Static SLAP assumes demand does not change. The dynamic storage location
+assignment problem (DSLAP) drops that assumption and decides where goods are
+stored as they arrive \citep{WaubertdePuiseau2022DynamicSL}.
+\new{This is the version the thesis studies, because its storage rule keeps
+choosing shelves while the fleet is at work.}
+\end{quote}
+\note{\#13. A topic link, one clause. The citation count stays at four.}
+\decide{Add the sentence.}
+
+% DO NOT ADD WHAT THIS THESIS DOES THIS IS NOT HOW YOU WRITE A THESIS DO not mention our here 
+
+% ================================================================
+\section*{Part 2. Background, Multi-Agent Path Finding}
+No change. The section defines vertex and swap conflicts, cost, the two
+solver families, CBS in one sentence, prioritised planning and MAPD, and each
+is used later.
+\decide{Leave as it is.}
+
+
+% ================================================================
+\section*{Part 3. Background, Reinforcement learning}
+
+The last recipe paragraph gives a result of one paper that Related Work
+describes again in full. Background keeps the idea and points forward.
+
+\begin{quote}
+A common recipe trains one policy shared by all agents. Agents that are all
+alike then act from the same weights, and the experience of every agent
+trains the same network.
+\old{\citet{vanKnippenberg2021} found that sharing one network this way made
+training faster for MAPF on graphs.}
+\new{Sharing one network this way speeds up training~\citep{vanKnippenberg2021}.}
+\end{quote}
+\note{\#20. The name stays as a citation. The full description (graphs, time
+windows, GCN, Deep Q-learning) is only in Related Work.}
+\decide{Shorten the sentence.}
+
+If it improve the text then yees 
+
+% ================================================================
+\section*{Part 4. Background, Graph neural networks}
+
+The last paragraph of the section explains the two kinds of graph. Related
+Work opens by saying the same thing again. The definition stays here, once.
+
+\begin{quote}
+A GNN can run over two kinds of graph. Over places, the vertices are
+positions on the floor and the edges are moves. Over agents, the vertices
+are agents and an edge joins two agents close enough to talk. The second
+kind is how agents send each other messages.
+\end{quote}
+\note{\#19. Unchanged. The repeat is removed in Part~8.}
+\decide{Keep the paragraph here as the one place that defines it.}
+
+Either remove from there or part 8 
+
+% ================================================================
+\section*{Part 5. Background, Congestion}
+
+Same point as Part~3. The closing paragraph names one paper and what it did.
+Related Work gives that paper a whole paragraph.
+
+\begin{quote}
+Learned routing has answered crowding in two ways. One rewards agents for
+keeping out of crowded areas. The other lets nearby agents tell each other
+about it with messages.
+\old{\citet{pham2024optimizingcrowdawaremultiagentpath} do both.}
+\new{Work that does both is described in Section~\ref{sec:rw:comm-decentral}.}
+\end{quote}
+\note{\#20. Background states the two answers. Related Work names who did them.}
+\decide{Replace the sentence with the pointer.}
+
+Is that better? 
+
+% ================================================================
+\section*{Part 6. Related Work, Storage and integrated warehouse planning}
+
+The three paragraphs hold two kinds of work and a third that is unfinished.
+I propose to say so in one opening sentence, so the reader sees the order,
+and to finish the open check on the two robotic warehouse papers.
+
+\begin{quote}
+\new{The work falls in three groups. Some solves storage together with the
+route of one picker. One learns the storage rule from demand. The last
+studies robotic warehouses in which robots carry shelves to pickers.}
+Earlier storage papers differ in what they let change and what they keep
+fixed. [\ldots{} Silva and Waubert de Puiseau paragraphs stay as they are
+\ldots{}]
+
+\old{Robotic warehouses in which robots carry whole shelves to pickers,
+known from Kiva systems, also link storage and robots.}
+\new{The third group is the robotic mobile fulfilment systems, known from
+Kiva, in which robots carry whole shelves to pickers.}
+\citet{weidinger2018kiva} decide \old{where a robot puts a shelf back after each visit}\new{where to park a rack while orders are
+processed}. They solve it as a scheduling problem and find that the rules of
+picker-to-parts warehouses, such as random and dedicated storage, leave large
+gaps, while rules adapted to Kiva warehouses come close to the best result.
+\citet{merschformann2019rmfs} compare simple decision rules for assigning
+orders, choosing shelves and storing them, in a simulation with realistic
+robot movement. They find that the rules for assigning orders matter a lot
+for throughput, while the storage rules matter little.
+\new{In both, storage follows how racks are used, but neither abstract reads
+the robots' traffic back into the storage decision, and routing is not a
+learned controller.}
+\end{quote}
+\note{\#16. Three groups in one sentence. The result sentences for the third
+group are new and come from the two abstracts, read on 30 November
+(Crossref for Weidinger et al., OpenAlex for Merschformann et al.). I read
+abstracts only, so ``neither reads traffic back'' means the abstracts do not
+say so. This closes the TODO of 18 November.}
+\decide{Add the opening sentence and the reworded start of the third paragraph.}
+Yes
+
+% ================================================================
+\section*{Part 7. Related Work, Lifelong MAPD solvers}
+
+Two changes. The solvers get names, so the reader can remember them. And one
+sentence says which of them this thesis uses and why, so Token Passing is
+not a surprise in the Method.
+
+\begin{quote}
+\citet{ma2017lifelong_mapf} define MAPD and give two solvers. In Token
+Passing, agents take turns [\ldots{}]. Token Passing needs less computation,
+and task swaps finish tasks sooner at the price of some communication
+between agents.
+
+\old{\citet{xu2022lnspbs} give each agent a sequence of tasks.}
+\new{LNS-PBS~\citep{xu2022lnspbs} gives each agent a sequence of tasks.}
+Large Neighbourhood Search keeps improving the sequences, and Priority-Based
+Search plans the paths. [\ldots{}] A faster version drops that promise and
+scales to thousands of agents and tasks in a large warehouse.
+\old{\citet{li2021lifelong} make lifelong MAPF scale to warehouse size in
+another way. They plan only the next few steps and plan again often.}
+\new{Rolling-Horizon Collision Resolution (RHCR)~\citep{li2021lifelong} makes
+lifelong MAPF scale to warehouse size in another way. It plans only the next
+few steps and plans again often.}
+
+\new{This thesis uses Token Passing as its classic planner. It was made for
+MAPD, it promises to finish every task on well-formed instances, it needs no
+training, and it is cheap to run. RHCR and LNS-PBS scale further, so a
+stronger classic planner exists. Section~\ref{sec:method:reference} says what
+this means for the comparison.}
+\end{quote}
+\note{\#17, \#18a. Naming LNS-PBS and RHCR is the standard way these two are
+cited. The last paragraph adds the reason in the section where Token Passing
+is first met. Section~\ref{sec:method:reference} already explains why Token
+Passing and not Token Passing with Task Swaps. It does not yet say why not
+RHCR. CBS is not an alternative, because it is a one-shot solver and not a
+lifelong one.}
+\decide{Add the names and the closing paragraph.}
+
+yes 
+
+% ================================================================
+\section*{Part 8. Related Work, Learning-based routing and graph policies}
+
+\subsection*{8a. Krnjaic and the manager (\#18b)}
+The section says that the manager in \citet{krnjaic2022warehouse_marl} gives
+each worker a zone. The section-based controller of this thesis is the
+same idea without the learned manager. The reader should be told.
+
+\begin{quote}
+[\ldots{}] The learned workers beat the rules the warehouse used to assign
+tasks, and the zones help more as the warehouse grows.
+\new{The section-based controller of this thesis (Section~\ref{sec:method:controllers})
+keeps the zones but fixes them in advance. It has no learned manager.}
+\end{quote}
+\note{The thesis puts the three controllers on one scale of decision size
+(whole fleet, one zone, one agent). A learned manager would add a second
+learning problem, and that is not what is tested. Naming it as missing also
+belongs in the limits of the Discussion.}
+
+Not we should mention this when we are defining the section based and not forward... style... 
+
+\subsection*{8b. Opening of the graph section (\#19)}
+\begin{quote}
+\old{Graph networks have been used for agents in two ways. One runs over the
+places of the floor. The other runs over the agents, so that agents send each
+other messages.}
+\new{Graph networks (Section~\ref{sec:bg:gcn}) have been used over the places
+of the floor and over the agents. Both are described below.}
+\end{quote}
+\note{Two sentences that define the two kinds become one pointer. The
+definition stays in the Background.}
+
+\subsection*{8c. Names (\#18a, \#20)}
+\begin{quote}
+\old{\citet{li2021magat} extend this network with attention, so each robot
+weighs the messages it receives.}
+\new{MAGAT~\citep{li2021magat} extends this network with attention, so each
+robot weighs the messages it receives.}
+\old{\citet{ma2021dhc} train an agent network with Deep Q-learning instead of
+copying a planner.}
+\new{DHC~\citep{ma2021dhc} trains an agent network with Deep Q-learning
+instead of copying a planner.}
+\end{quote}
+PRIMAL, SePar and PICO already carry their names. The paper of
+\citet{li2020gnn_mrpp} and the paper of
+\citet{pham2024optimizingcrowdawaremultiagentpath} are cited by their
+authors, because I do not know a name for them and will not make one up.
+\note{Names for MAGAT and DHC are the ones the papers use. See question~2 for
+the two without a name.}
+\decide{Apply 8a, 8b and 8c.}
+
+If it feel better
+
+% ================================================================
+\section*{Part 9. Related Work, the research gap and a comparison table}
+
+\subsection*{9a. Heading and wording (\#21)}
+\begin{quote}
+\old{Research gap and positioning of this thesis}
+\new{Summary and research gap}
+
+The work above leaves two gaps, one on each side of the line between storage
+and routing. [\ldots{}]
+
+\old{So none of this work closes the loop between the two.}
+\new{So, as far as I could find, no earlier work closes the loop between the
+two.}
+In such a loop, routing fetches stock from wherever storage has put it, and
+storage reacts to the crowding that routing produces.
+\end{quote}
+\note{The heading is shorter. The claim is softened because it is a claim
+about all literature, and the robotic mobile fulfilment papers have not all
+been read in full. I read only the abstracts of the two robotic warehouse papers.}
+
+\subsection*{9b. Table}
+The table below would go after the first paragraph of the section. It puts
+the sections above side by side and shows the gap in one look. Every cell
+is taken from the text of Related Work. The two rows on robotic warehouses
+come from their abstracts.
+
+\medskip
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Work & Chooses storage & Routes robots & Learned & Traffic read back\\
+\midrule
+Silva et al.\ (2020) & yes & one picker, per batch & no & no\\
+Waubert de Puiseau et al.\ (2022) & yes, arriving goods & fixed cost & storage & no\\
+Weidinger et al.\ (2018) & yes, rack parking & robots, scheduled & no & no\\
+Merschformann et al.\ (2019) & yes, rules & simulated robots & no & no\\
+Ma et al.\ (2017) & no & planned & no & no\\
+LNS-PBS, RHCR & no & planned & no & no\\
+PRIMAL, SePar & no & learned & yes & no\\
+Krnjaic et al.\ (2022) & no & learned, zones & yes & no\\
+Graph policies (Part~8) & no & learned & yes & no\\
+\midrule
+\textbf{This thesis} & \textbf{yes} & \textbf{learned, 3 sizes} & \textbf{yes} & \textbf{yes}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{\#16, \#21. The last column holds the gap. Only the last row has a yes
+in it. The caption would read ``Related work by what it decides, learns and
+reads back. Only the last row closes the loop.''}
+
+\subsection*{9c. The last paragraph}
+\begin{quote}
+This thesis closes that loop. It does not bring a new storage solver or a
+new path finding solver. It studies the two together in one warehouse, with
+everything else kept the same.
+\end{quote}
+Stays as it is.
+\decide{Apply 9a and add the table in 9b.}
+
+No table does not help... 
+
+% ================================================================
+\section*{Part 10. Citation style (\#15)}
+
+The compiled text shows ``ibid.'' because \texttt{styles/preamble.tex}
+loads biblatex with \lab{style=authoryear-ibid}. That style replaces a repeated
+citation with ``ibid.''. Author year styles do not do this.
+
+\begin{quote}
+\old{\textbackslash usepackage[style=authoryear-ibid,backend=biber, natbib=true]\{biblatex\}}\\
+\new{\textbackslash usepackage[style=authoryear,backend=biber, natbib=true]\{biblatex\}}
+\end{quote}
+\note{One word in the preamble. It touches every chapter, so I would run the
+build once afterwards and check that the Introduction and Method still read
+well. No text changes.}
+\decide{Change the style.}
+
+Should be only one way be should follow the thesis template from ../ outside of the thesis folder
+
+% ================================================================
+\section*{Questions}
+\begin{enumerate}
+  \item \textbf{Voice (\#14).} The comment asks if the Background reads flat. I
+    find short plain sentences, which is what your style rules ask for. I
+    would not rewrite for rhythm. The file \texttt{GAIDeclaration.tex} is empty.
+    Do you want it filled, or does the university not ask for it?
+  \item \textbf{Names.} Do you know a method name for \citet{li2020gnn_mrpp}
+    or for \citet{pham2024optimizingcrowdawaremultiagentpath}? If not, they
+    stay cited by author.
+  \item \textbf{RHCR.} Part~7 says a stronger planner exists. Do you want that
+    named as a limit in the Discussion too, or is the sentence in Related Work
+    enough?
+\end{enumerate}
+
+\section*{Tick the whole list}
+$\square$ all parts \qquad or parts:
+$\square$~1 $\square$~3 $\square$~5 $\square$~6 $\square$~7 $\square$~8 $\square$~9 $\square$~10
+\end{document}

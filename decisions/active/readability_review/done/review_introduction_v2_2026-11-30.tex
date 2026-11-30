@@ -1,0 +1,409 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newenvironment{newtext}{\par\color{newc}}{\par}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Proposed rewrite, Introduction and its neighbours\\ (version 2)}
+\date{30 November 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Version 1 still carried the design of the study in the Introduction. This
+version cuts it back to what a reader needs at that point, and fixes the
+neighbours that tell the same story. Text in \new{green} is how it would
+read. Nothing is in the thesis yet. Each part ends in a box.
+
+\section*{What I checked before rebuilding}
+I went back over what I said last time. Most of it holds. One claim was too
+strong, one thing was missing, and version 1 had three errors of its own.
+
+\begin{itemize}[nosep]
+  \item \textbf{Holds.} The Problem Formulation opens by retelling the
+    Introduction (the three decisions, ``each is a known problem'', ``usually
+    solved apart''). The goal sentence there (``a pair is better when orders
+    are served faster'') is the objective and belongs in the Problem
+    Formulation.
+  \item \textbf{Too strong.} I said the Experiments and the Conclusion repeat the
+    limits. They do not. The Experiments list about a dozen threats, and
+    only one (stored stock never moves) is also a model limit, and it points to
+    the model list. The Conclusion has no limitations at all. So the limits are
+    in two places, the model list and the threats, and there is no
+    repetition to remove.
+  \item \textbf{Missing.} The style guide wants limitations in the Conclusion.
+    It has Future work only. Part~6 adds a short paragraph that points back.
+  \item \textbf{Wrong in my version 1.} Three corrections. The Introduction
+    still named Token Passing, messages and the arrival rate, so they are cut
+    now. The hypothesis on closeness to Token Passing said learned routing
+    ``often trails a planner'', which Related Work does not show. It now says
+    only what SePar's authors found. And it called that prediction ``the least
+    certain'', which is a hedge written after the results, so that is gone.
+\end{itemize}
+
+\textbf{Decided by you.} The full list of model limits stays at the end of the
+Problem Formulation, and the Introduction gets a short scope.
+
+% ================================================================
+\section*{Part 1. The new Introduction}
+
+\begin{newtext}
+\textbf{\large Chapter Introduction}\par
+
+Order picking is the most labour-intensive and costly activity in almost
+every warehouse, as much as 55\% of its operating
+cost~\citep{dekoster2007picking}. In warehouses where mobile robots fetch the
+goods, such as Kiva systems~\citep{weidinger2018kiva}, how fast orders are
+picked depends on where the stock sits and how the robots move.
+
+Two kinds of decision are behind this, and they depend on each other. The
+storage layer decides where stock-keeping units (SKUs) are kept. The transport
+layer gives pickup and delivery tasks to robots and routes them through shared
+aisles. The first is studied as the Storage Location Assignment Problem
+(SLAP)~\citep{reyes2019slap_review}, including dynamic versions where the
+placement changes over time. The second is studied as Multi-Agent Path Finding
+(MAPF) and Multi-Agent Pickup and Delivery (MAPD)~\citep{ma2017lifelong_mapf},
+where many robots keep carrying out tasks without colliding.
+
+Storage and routing affect each other. Where the stock sits decides where the
+robots must go, and the traffic decides how long a shelf really takes to
+reach. Suppose storage puts every popular SKU on the shelves closest to the
+workstations. On paper this gives the shortest trips. In practice every robot
+now goes to the same few aisles, they block each other, and orders take longer
+than before. So neither layer can be planned well on its own.
+
+Earlier work has mostly treated the two layers apart. Storage work adapts
+where stock goes to demand, or to the picking tour of one picker. Routing work
+takes the pickup places as given. To our knowledge, no earlier work lets the
+traffic of robots that react to each other change where stock is kept
+(Chapter~\ref{sec:related}).
+
+This thesis asks how much it helps to place arriving stock by demand, and
+whether the answer depends on how the robots are controlled. Three storage
+rules are compared. Fixed storage sends every SKU to one home shelf. Demand
+storage gives the shelves with the shortest trips to the SKUs ordered most.
+Congestion-aware storage does the same and also steers stock and picks away
+from shelves where robots are blocked. That last rule closes the loop between
+the two layers, because the movement of the robots then changes where stock
+goes and where it is taken from.
+
+The three controllers differ in how many robots one decision covers. The
+centralised controller decides for the whole fleet, the section-based one for
+one zone of the warehouse and the decentralised one for a single robot. Orders
+are judged by service time, the mean time from when an order is placed until
+it leaves the warehouse.
+
+\section*{Research questions}
+% \label{sec:pd-rq} stays, the Problem Formulation refers to it
+The main research question is: \textbf{how much does demand storage shorten
+the service time of orders, how does that gain differ between the three
+controllers, and does closing the loop add to it?}
+
+It is split into four questions. The three storage rules are compared one step
+at a time. RQ1 compares demand with fixed storage, and RQ2 compares
+congestion-aware with demand storage.
+\begin{description}
+  \item[RQ1:] Does demand storage shorten order service time compared with
+    fixed storage, and does that gain differ between the three controllers?
+  \item[RQ2:] Does closing the loop, so that storage also avoids shelves where
+    robots get blocked, let the fleet finish its orders sooner or serve more of
+    them than demand storage does?
+  \item[RQ3:] Can a controller trained at one warehouse size be used at other
+    sizes, with the fleet and the orders growing in step?
+  \item[RQ4:] Do learned messages between nearby robots let the decentralised
+    controller serve more of the arriving work, and does that depend on the
+    storage rule?
+\end{description}
+
+\section*{Contributions}
+The thesis makes three contributions.
+\begin{enumerate}
+  \item One model in which storage assignment, task assignment and path
+    finding share the same warehouse graph and the same stock, so a decision in
+    one layer changes the problem the others face
+    (Chapter~\ref{sec:problem}).
+  \item Congestion-aware storage, a rule that reads the traffic of the robots.
+    It adds the time robots stand blocked at a shelf to the classic score that
+    puts the most ordered SKUs nearest the workstations~\citep{heskett1963coi}
+    (Section~\ref{sec:method:storage}).
+  \item A simulation environment built on that model, in which the storage rule
+    and the controller can be changed one at a time while the warehouses and
+    the orders stay the same. It builds the warehouse at several sizes, so the
+    same task can be run with a larger fleet and more orders.
+\end{enumerate}
+
+\section*{Scope and outline}
+The study is a simulation of identical robots in a warehouse drawn as a graph.
+The robots carry one task at a time, there are no human workers, every allowed
+move succeeds, and stock that is already stored never moves. Robots that join
+or leave during a run are not studied. Section~\ref{sec:pf:scope} lists all
+the limits.
+
+The rest of the thesis follows this order. The Background gives the ideas it
+builds on, and Related Work places the thesis against earlier work.
+Chapter~\ref{sec:problem} states the model, and Chapter~\ref{sec:method} gives
+the storage rules, the controllers and how they are trained.
+Chapter~\ref{sec:implementation} describes the simulator and
+Chapter~\ref{sec:experiments} the experiments and their results.
+Chapter~\ref{sec:conclusion} answers the research questions.
+\end{newtext}
+
+\textbf{What changed and why.}
+\begin{itemize}[nosep]
+  \item \emph{The aim is two short paragraphs.} Storage rules in one clause
+    each, from blind to demand to traffic, and controllers by how many robots one
+    decision covers. The questions need these terms, so they stay. ``Closing the
+    loop'' is defined in one sentence, because RQ2 and the main question use it.
+  \item \emph{Cut from the Introduction.} Token Passing, that all controllers are
+    graph networks trained with reinforcement learning, that decentralised
+    robots send messages, and the fixed arrival rate. Each is met where it is
+    needed. Token Passing in Related Work, the training in the Method, messages
+    in RQ4 and the Method, and the load in the Experiments (Part~3).
+  \item \emph{Gap, four sentences, with ``to our knowledge''.} The long
+    version in Related Work was removed, so the Introduction carries it.
+  \item \emph{Research questions} have no conditions. ``At a load where the fleet
+    keeps up'' and ``at the main load'' are in the Experiments setup.
+  \item \emph{Contributions.} The Token Passing argument and the training caveat
+    are cut from item~3. ``The thesis's own'' is gone from item~2, and item~1
+    says a decision in one layer changes the problem the others face.
+  \item \emph{Scope} is four lines, the limits that change how to read the
+    results. The full list is in the Problem Formulation, at the end.
+  \item \emph{Cut with the chapter.} Aim and scope, Expected outcome, the old
+    contribution lead-in and the commented-out text.
+  \item \emph{Labels.} \lab{sec:pd-rq} stays, the Problem Formulation refers to
+    it. \lab{sec:project-description}, \lab{sec:pd-aim-and-scope},
+    \lab{sec:pd-contributions} and \lab{sec:pd-expected-outcome} go, and the last
+    is used once, in the Discussion (Part~4).
+\end{itemize}
+\decide{Use the new Introduction.}
+
+% ================================================================
+\section*{Part 2. Problem Formulation, opening and limits}
+
+The opening of the chapter says in four sentences what the Introduction and
+the Background already say. Only the pointer to the Background stays, because
+the chapter is allowed to point back.
+
+\begin{quote}
+Robots carry items between shelves and workstations while customer orders keep
+arriving. Three decisions run the warehouse. Storage assignment chooses the
+shelf for each incoming unit. Task assignment chooses which robot fetches each
+ordered item. Path finding chooses every robot's next move so that no two
+collide. From here on a robot is called an agent.
+
+\old{Each decision is a known problem of its own. Choosing a shelf for arriving
+stock is the dynamic storage location assignment problem, described in
+Section~\ref{sec:bg:storage}, Storage assignment. Assigning tasks and moving
+agents while tasks keep arriving is multi-agent pickup and delivery, described
+in Section~\ref{sec:bg:mapf}, Multi-Agent Path Finding. These are usually
+solved apart. Here they form one problem, because each one changes what the
+others face.}
+\new{The first is the dynamic storage location assignment problem and the
+other two together are multi-agent pickup and delivery (Background). Here they
+form one problem.}
+
+Storage runs on a much slower clock than the other two. [\ldots{} stays,
+including the sentence ``A pair is better when customer orders are served
+faster'' \ldots{}]
+\end{quote}
+\note{The goal sentence stays. It states what is decided and what it costs,
+which is the job of this chapter. The rest of the opening is not repeated.}
+
+The last section changes its title and gains one sentence.
+\begin{quote}
+\old{\textbackslash section\{Scope and assumptions\}}\quad
+\new{\textbackslash section\{Limits of the model\}}\\[2pt]
+\new{The Introduction names the limits that matter most for reading the
+results. This section lists all of them.} We deliberately keep the model
+narrower than a physical warehouse. [\ldots{} the list stays as it is \ldots{}]
+\end{quote}
+\note{The list stays at the end. Its items use words the reader has only after
+the model, for example drop points and endpoints. The label \lab{sec:pf:scope}
+stays, so no reference breaks. ``Limits of the model'' separates it from the
+Experiments' threats to validity, which are about the experiment.}
+\decide{Cut the repeated paragraph and retitle the section.}
+
+% ================================================================
+\section*{Part 3. Experiments setup, a paragraph on the load}
+
+The old Aim and scope explained the load and the keep-up check, but only
+after using the words many times. This paragraph goes in the setup, after
+\emph{Factors}, and defines the words before they are used (comments 3, 5,
+6 and 12i). It uses the reasons the old text gave and the numbers of
+Appendix~E.
+
+\begin{newtext}
+\textbf{The load and the keep-up check.} The load is the rate at which new
+order lines arrive, per step. At a low load the fleet is mostly idle, there
+is little crowding, and storage has little to change. Near the highest load a
+fleet can serve, a small saving in travel turns into a large saving in
+waiting, so a gain there would show how close the fleet runs to its limit and
+not what storage adds. The experiments therefore use a load in between. The
+main load of a fleet is 0.6 of the highest rate at which Token Passing keeps
+up under fixed storage. It is 0.09, 0.18, 0.3 and 0.6 order lines per step for
+8, 16, 32 and 64 agents (Appendix~\ref{app:load}).
+
+A fleet keeps up when it finishes tasks about as fast as they arrive. If it
+does not, the queue of unfinished tasks grows for as long as the run lasts,
+and the mean service time of the finished tasks no longer describes the run.
+Service times are therefore compared only when both runs keep up. A fleet that
+falls behind is judged by its served share, the part of the arriving work that
+it finishes.
+\end{newtext}
+\note{Both paragraphs are the old text, reordered and with the numbers added.
+The first definition of ``keeps up'' stays in the Problem Formulation,
+where its formulas are.}
+\decide{Add this paragraph.}
+
+% ================================================================
+\section*{Part 4. Experiments setup, hypotheses}
+
+\textbf{The hypotheses go to the setup.} They come from Expected outcome,
+with each reason in plain words.
+
+\begin{newtext}
+\textbf{Hypotheses.} For RQ1, demand storage should shorten service time
+under every controller, because popular stock then sits closer to the
+workstations and trips get shorter. The gain may differ between controllers,
+for two opposite reasons. The centralised controller sees where every robot is
+going, and can keep them out of each other's way when storage pulls traffic
+towards the same shelves. That points to the largest gain. But the robots it
+decides for share one reward, so each decision is judged by an average, which
+makes learning noisier and points to a smaller gain. The expectation was the
+first. The learned controllers should keep up at the main load and come close
+to Token Passing. This is not certain, because the authors of SePar found that
+a learned policy in warehouse maps also needs to copy a
+planner~\citep{zhao2025separ}.
+
+For RQ2, closing the loop should change little for a fleet that keeps up, at
+the main load, where the aisles are rarely full. A fleet that falls behind
+loses time to blocked robots, so closing the loop should let it serve more of
+the arriving work, though longer trips to shelves further away may eat part of
+that.
+
+For RQ3, every size gives each robot the same space and aisles of the same
+depth, so a larger fleet does not by itself mean more crowding per robot. The
+test is whether a policy trained on 16 robots carries over. The decentralised
+controller should be the first to fall behind as the fleet grows, because each
+robot decides alone and runs into more conflicts.
+
+For RQ4, messages should help the decentralised controller clear crowding near
+it and finish more tasks, because a robot then hears about crowding beyond what
+it sees. They should do so under every storage rule. The effect may be small.
+In the one earlier test that switches messages off, with 4 agents on a grid,
+success fell from 85\% to 79\%~\citep{pham2024optimizingcrowdawaremultiagentpath}.
+Size is not varied for RQ4, so nothing is predicted for how messages help as
+the warehouse grows.
+\end{newtext}
+
+\begin{itemize}[nosep]
+  \item \emph{Reasons added} for the closeness to Token Passing (comment~12c),
+    for the RQ3 density (comment~12g) and the small effect of messages
+    (comment~12h).
+  \item \emph{Cut:} the sentence ``the larger warehouses should be as easy to
+    serve as the smallest''. It is only a check that each warehouse works, and
+    the Mapping paragraph of the setup already says so (comment~12f).
+  \item \emph{Centralised gain, both sides} (comment~12b). I kept the original
+    expectation as the one the thesis stated. If I had made it two-sided and
+    unpredicted, the Discussion would be checking a hypothesis that changed
+    after the results. See question~2.
+  \item \emph{In the Discussion,} the sentence ``Some predictions of
+    Section~\lab{sec:pd-expected-outcome} held'' becomes ``Some of the
+    hypotheses of Section~\lab{sec:exp:setup} held''.
+\end{itemize}
+\decide{Move the hypotheses to the setup, with the Discussion reference changed.}
+
+% ================================================================
+\section*{Part 5. A terminology list (comment 1)}
+
+The file \texttt{Chapters/2.Wordlist.tex} is a leftover. It lists terms like
+API, Azure and SaaS from another project, and \texttt{main.tex} does not
+include it. I would leave it and add a short new page after the list of
+tables, \texttt{Frontmatter/03terms.tex}. Every definition repeats the
+thesis's own.
+
+\begin{newtext}
+\small
+\begin{tabular}{@{}p{3.2cm}p{11.8cm}@{}}
+\toprule
+Term & Meaning\\
+\midrule
+SKU & One kind of item kept in the warehouse.\\
+Order, order line & An order asks for a set of SKUs. Each SKU of an order is one line.\\
+Pick, put-away & A pick takes stock from a shelf to a workstation. A put-away takes new stock from a dock to a shelf.\\
+Dock, workstation & New stock arrives at a dock. Picked goods are delivered at a workstation.\\
+Storage rule & Decides where arriving stock goes. Fixed, demand or congestion-aware.\\
+Controller & Gives tasks to the robots and routes them. Centralised, section-based or decentralised.\\
+Zone & A block of neighbouring aisles. The section-based controller decides for one zone at a time.\\
+Service time & The time from when an order is placed until it leaves the warehouse.\\
+Gain & How much shorter the mean service time is under a storage rule than under fixed storage.\\
+Load, main load & The rate at which order lines arrive per step. The main load is 0.6 of the highest rate at which Token Passing keeps up under fixed storage.\\
+Keeping up & Finishing tasks about as fast as they arrive.\\
+Served share & The part of the arriving work that a fleet finishes.\\
+Token Passing & A classic planner that does not learn, used as a reference.\\
+\bottomrule
+\end{tabular}
+\end{newtext}
+\note{Written from the Introduction, the Problem Formulation and Appendix~E.
+Short, so it fits one page. Terms with formulas point to Appendix~A.}
+\decide{Add the terminology page.}
+
+% ================================================================
+\section*{Part 6. Conclusion, a short Limitations paragraph}
+
+The Conclusion has answers and Future work, and no limitations. The style guide
+wants them there. The paragraph repeats nothing. It names the five that bear
+most on the answers and points to the two places where all of them are.
+
+\begin{newtext}
+\textbf{Limitations.} The answers hold for these experiments. Each controller
+was trained once under each storage rule, so a difference between two learned
+policies also holds the luck of their training runs. The policies were trained
+at 16 agents only, so the test of scale says how far a policy carries over and
+not how well a controller can do at each size. Every warehouse comes from one
+generator, and the closing of the loop was tested at the main load only. Stored
+stock never moves, so demand storage may gain less than a rule that also moves
+stock. The threats to validity (Chapter~\ref{sec:experiments}) and the limits
+of the model (Section~\ref{sec:pf:scope}) list the rest.
+\end{newtext}
+\note{All five are items of the Experiments' threats list, in fewer words.}
+\decide{Add the paragraph after the answers, before Future work.}
+
+% ================================================================
+\section*{Questions}
+\begin{enumerate}
+  \item \textbf{``Main load''.} Comments 3 and 12d say the name tells a reader
+    nothing. I kept it, now defined at first use (Part~3) and in the list
+    (Part~5), because it appears in four chapters and both appendices. Do you
+    want it renamed everywhere, for example to ``test load''? That is a sweep
+    of the whole thesis.
+  \item \textbf{Centralised hypothesis.} Keep the original expectation with the
+    counter-reason (as written), or make it open?
+  \item \textbf{RQ3 and density.} The text says every size gives each robot
+    the same room, and then expects the decentralised controller to meet ``more
+    conflicts'' as the fleet grows. If density is constant, why more conflicts?
+    I kept the original reason. Do you want it changed, for example to
+    ``because a policy trained at 16 robots meets a size it has not seen''?
+  \item \textbf{RQ2 at a load where every fleet keeps up.} Comment~12e is
+    right that served share cannot differ there. It does for the learned
+    controllers, which fall behind at the main load, and the hypothesis now says
+    so. For Token Passing, the test could only show a difference in service
+    time. No change is proposed.
+\end{enumerate}
+
+\section*{Tick the whole list}
+$\square$ all \qquad or: $\square$~Part 1 \quad $\square$~Part 2 \quad
+$\square$~Part 3 \quad $\square$~Part 4 \quad $\square$~Part 5 \quad $\square$~Part 6
+\end{document}

@@ -1,0 +1,209 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newenvironment{newtext}{\par\color{newc}}{\par}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\nref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Proposed change, Problem Formulation\\ (version 2)}
+\date{30 November 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+This replaces the first review of the chapter. It holds the repeats I found
+when I went through it for the issues we found in the Introduction and
+Background, the question about the warehouse picture, and the three open parts
+of the first review (Parts 7 to 9). Green is new, struck text goes. Nothing is
+in the thesis yet. Each part ends in a box.
+
+\textbf{Two corrections to what I said in the chat.} After reading the passages
+again, the sentence in the learning problem that says an agent does not see the
+whole warehouse stays, because it is the reason the problem is written as a
+partially observable game (Part 4). And the paragraph on tasks stays as it
+is, because it defines the task of this model and is shorter than the
+Background (no part for it).
+
+% ================================================================
+\section*{A. Told again, so cut or point back}
+
+\subsection*{Part 1. Well-formed warehouses}
+The Background defines it. The chapter says it again.
+\begin{quote}
+Every generated warehouse is well-formed \old{in the sense of
+\citet{ma2017lifelong_mapf}. Idle agents have enough places to wait out of the
+way, and an agent can move between any two shelves, workstations, docks or
+endpoints without passing through a third.}\new{(see the Background).} Token
+Passing needs this to promise that every task is finished. It also means that
+every position can reach every other, the condition
+\citet{vanKnippenberg2021} ask for.
+\end{quote}
+\decide{Point back.}
+
+\subsection*{Part 2. The two clocks}
+Said in the opening, in ``How stock changes'' (where $\Delta$ is defined), and
+again at the start of ``How the two layers close the loop''. The third goes.
+\begin{quote}
+\old{The two layers of the warehouse run at different speeds. Routing acts on
+every timestep. Only every $\Delta$ timesteps, at the storage updates, does new
+stock arrive and the storage rule place it, through \nref{eq:storageupdate}.}\\
+\new{The two layers influence each other in both directions, and that is what
+closes the loop.}
+\end{quote}
+\decide{Cut the first paragraph of the section.}
+
+\subsection*{Part 3. What counts as a better pair}
+The opening says it in two sentences. ``The decision problem'' at the end says it
+with the formula.
+\begin{quote}
+The thesis compares pairs of a storage rule and a controller.
+\old{A pair is better when customer orders are served faster. A pair only counts
+if its fleet keeps up with the orders.}
+\new{The last section says how a pair is scored.}
+\end{quote}
+\note{This also takes ``keeps up'' out of the first page, before it is defined.}
+\decide{Cut the two sentences.}
+
+\subsection*{Part 4. What each controller sees}
+After the controllers, the figure of the three windows and the observation
+section, the learning problem says it again.
+\begin{quote}
+\old{The three views fit inside each other. The centralised controller sees
+everything the section-based one sees, and that one sees everything a
+decentralised agent sees. Messages and the moves of earlier agents are not part
+of what an agent sees, so they do not change this.}
+\end{quote}
+\note{The sentence before it, ``Except under the centralised controller an agent
+neither sees the whole warehouse nor knows what every other agent will do'', stays.
+It is the reason for the game model.}
+\decide{Cut the paragraph.}
+
+\subsection*{Part 5. The table of the storage rules}
+The three rules are described in the bullets, in ``Under congestion-aware
+storage'' and in the loop section. The table (``What each storage rule does'')
+sets the same facts side by side and adds none.
+\begin{quote}
+\old{Table~\ref{tab:rules} sets the three rules side by side.} \old{[the table]}
+\end{quote}
+\note{Nothing else refers to \lab{tab:rules}. One against: a table is the quickest
+way to see three rules at once. If you like that, keep it and I will cut the
+second sentence of each bullet instead.}
+\decide{Drop the table.}
+
+\subsection*{Part 6. The keep-up paragraph I added to the Experiments}
+This one is my mistake. The setup paragraph I wrote on the load repeats the
+definition of ``keeping up'' that this chapter has.
+\begin{quote}
+\old{A fleet keeps up when it finishes tasks about as fast as they arrive. If it
+does not, the queue of unfinished tasks grows for as long as the run lasts, and
+the mean service time of the finished tasks no longer describes the run. Service
+times are therefore compared only when both runs keep up.}
+\new{A fleet that keeps up, as defined in the Problem Formulation, is compared on
+service time.} A fleet that falls behind is judged by its served share, the part
+of the arriving work that it finishes.
+\end{quote}
+\decide{Point back.}
+
+% ================================================================
+\section*{B. The warehouse picture}
+The picture on the first page of the chapter is the full generated warehouse. It
+is too early, for three reasons.
+\begin{itemize}[nosep]
+  \item It shows five kinds of symbol (shelves, workstations, docks, endpoints,
+    one-way lanes) about 50 positions before the text has named the roles.
+  \item The caption says ``small'', but it is the largest picture in the chapter.
+  \item Every example that follows uses a different, tiny corner (shelves A, B,
+    C and workstation W1) that first shows up in the storage example. The reader
+    never sees the full picture again.
+\end{itemize}
+
+\textbf{Proposal.} Use the corner of the example, plain, after the paragraph that
+names the roles. The later figures add stock, agents and routes to this corner.
+The full warehouse is not needed here, because Appendix~D already shows the
+generated warehouses at four sizes.
+
+\begin{center}
+\includegraphics[width=0.62\linewidth]{pf_instance_corner.png}
+\end{center}
+\begin{newtext}
+Figure caption: The corner of the warehouse used in every example of this
+chapter. The lane at the bottom is one-way.\\
+Text: \emph{Figure~\ref{fig:instance} shows the corner of one warehouse that the
+examples below use.} The sentence moves from before the roles paragraph to after
+it.
+\end{newtext}
+\note{Drawn from the same warehouse and layout as the existing example figure,
+in the viewer colours. The script is \texttt{scripts/images/instance\_corner.py}.
+Dock, endpoint and the three shelves are the ones the examples use. The empty
+shelf and the faded vertices at the right edge are the crop, as in the example
+figure.}
+\decide{Replace the picture and move it after the roles paragraph.}
+
+% ================================================================
+\section*{C. Still open from the first review}
+
+\subsection*{Part 7. The chapter opens and closes with a pointer}
+\begin{newtext}
+\textbf{Before ``Robots carry items\ldots''.} This chapter states the problem,
+apart from any way of solving it. It describes the warehouse, the stock and the
+orders, who decides and what each decision may see, how storage and routing close
+the loop, and how a run is scored.
+
+\textbf{After the limits.} The next chapter, the Method, gives the storage rules
+and the controllers that this problem is solved with.
+\end{newtext}
+\decide{Add the two passages.}
+
+\subsection*{Part 8. Move ``How the two layers close the loop'' earlier}
+It is section 9 of 11, after about 600 lines of model, and it needs only storage,
+orders and the stock condition.
+\begin{center}\small
+\begin{tabular}{@{}rll@{}}
+\toprule
+ & Now & Proposed\\
+\midrule
+1--5 & environment to a task's life & same\\
+6 & Who decides & \new{How the two layers close the loop}\\
+7 & What a decentralised agent sees & \new{Who decides}\\
+8 & The learning problem & \new{What a decentralised agent sees}\\
+9 & \old{How the two layers close the loop} & \new{The learning problem}\\
+10--11 & How a run is scored, Limits of the model & same\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{All labels stay. One point against: the section says ``a gain that depends on
+the controller'' before the controllers are defined, but the Introduction defined
+them.}
+\decide{Move the section.}
+
+\subsection*{Part 9. ``The thesis's own''}
+\begin{quote}
+\old{This rule is the thesis's own, because the classic problem has no traffic.}
+\new{The classic problem has no traffic, so this rule adds it.}
+\end{quote}
+\decide{Reword.}
+
+\subsection*{Part 10. List of acronyms}
+The AU template has one after the contents. The class loads the package, the
+thesis has no list. I would add \texttt{Frontmatter/listofacronyms.tex} with SKU,
+SLAP, DSLAP, MAPF, MAPD, CBS, RHCR, MARL, PPO, GNN and GCN, marked as used inside
+the file, so the text needs no \texttt{\textbackslash ac} commands. The
+terminology page moves up to follow it.
+\decide{Add the list.}
+
+\section*{Tick the whole list}
+$\square$ all \qquad or: $\square$~1 $\square$~2 $\square$~3 $\square$~4
+$\square$~5 $\square$~6 $\square$~B $\square$~7 $\square$~8 $\square$~9 $\square$~10
+\end{document}

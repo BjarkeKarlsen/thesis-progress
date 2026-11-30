@@ -3385,3 +3385,71 @@ Training told as it was done, at 16 agents: a first run of 500,000 steps on 2000
 **Why.** The evidence supports statements about these checkpoints and this load, and the wording now says so.
 
 **Model change.** None.
+
+### [A163] Background and Related Work rewritten to the style guide, the research gap section removed (author approved 2026-11-30, review_background_related_v2_2026-11-30.pdf)
+
+**Where.** `3.Background.tex`, both chapters. Tagged `% [A163]`.
+
+**What.** Both chapters open with what they cover and close by pointing on. Paragraphs lead with their point. Each paper is described in depth once (van Knippenberg and Pham only in Related Work). LNS-PBS, RHCR, MAGAT and DHC are named. A sentence says why Token Passing is the baseline and that stronger planners exist. The section-based controller is named as the Krnjaic zones without a learned manager. The two robotic warehouse papers have result sentences, read from their abstracts only. The section "Research gap and positioning" and the comparison table are removed.
+
+**Why.** The author found the rewrite better and asked for the gap section to go. The Introduction states the gap briefly.
+
+**Not done.** The bibliography style (`authoryear-ibid` to `authoryear` in `styles/preamble.tex`) is unchanged, and `GAIDeclaration.tex` is still empty. The `sec:rw:gap` label in `styles/xref/` comes from the last sync and is stale until `tools/sync_xrefs.py --build` runs.
+
+**Model change.** None, text only.
+
+### [A164] The Introduction is cut back, Project Description is removed, hypotheses and the load go to the Experiments setup (author approved 2026-11-30, review_introduction_v2_2026-11-30.pdf)
+
+**Where.** `2.Introduction.tex` (rewritten, no chapter Project Description), `3.ProblemFormulation.tex` (opening cut, "Scope and assumptions" retitled "Limits of the model"), `5.Experiments.tex` (new paragraphs "The load and the keep-up check" and "Hypotheses", the Discussion refers to the hypotheses of the setup), `6.Conclusion.tex` (Limitations paragraph), `Frontmatter/03terms.tex` (new terminology page, included in `main.tex` after the list of tables). Tagged `% [A164]`.
+
+**What.** The Introduction holds the motivation, the gap ("to our knowledge"), one aim paragraph, the questions without conditions, three contributions without a citation and a short scope. Token Passing, training, messages and the arrival rate are not named there. The hypotheses keep the old predictions and add a reason to each. The old Expected outcome and Aim and scope are removed. Labels `sec:project-description`, `sec:pd-aim-and-scope` and `sec:pd-expected-outcome` are gone, `sec:pd-rq` and `sec:pd-contributions` stay.
+
+**Why.** The Project Description retold the Introduction, and the design of the study was met before the reader had the ideas for it.
+
+**Follow-up, same day.** The model limits gain the items "Fixed fleet", "No deadlines" and "Permanent assignment" (the last two were loose paragraphs after the list). The threats to validity are sorted into three groups (scoring, controllers and training, what the experiments cover). "Stored stock never moves" is dropped from the Conclusion limitations, where it added nothing to the model list and the threats. The distance label threat is unchanged, the code still divides by 50 without a cap.
+
+Then merged and cut: "Docks without limit" folded into "No handling, packing or dock limit", "No physical model" folded into "Homogeneous agents", "No deadlines" cut to one sentence (the contrast with van Knippenberg is gone). Two threats merged (memory with neighbours known only by features, one generator with the two ratios). The model limits are now 9 items and the threats 12.
+
+**Model change.** None, text only.
+
+### [A165] Citations use the AU template's ieee style, so "ibid." is gone (author, 2026-11-30)
+
+**Where.** `au-thesis.cls`, the biblatex option `style=authoryear-ibid` becomes `style=ieee`, as in the AU template (`au-latex-thesis`). `natbib=true` stays, so `\citet` and `\citep` still work.
+
+**What.** Citations print as numbers, "Ma et al. [4]" for `\citet`. The 12 "ibid." of the author-year style are gone.
+
+**Why.** The author asked to follow the template. One style throughout, as the style guide asks. To go back, set the option to `authoryear` in `au-thesis.cls`.
+
+**Model change.** None.
+
+### [A166] A threat is added, Token Passing chooses its own tasks (author, 2026-11-30)
+
+**Where.** `5.Experiments.tex`, Threats to validity, group "What the experiments cover". Tagged `% [A166]`.
+
+**What.** One item. Token Passing takes the waiting task closest to it, the learned controllers get tasks from the shared assignment rule, so a gap between them mixes routing with task choice.
+
+**Why.** The Method says it, the threats list did not. The comparison with Token Passing is read with this in mind.
+
+**Model change.** None.
+
+### [A167] "Main load" becomes "load", and the result sentences name Token Passing (author, 2026-11-30)
+
+**Where.** All chapters and appendices (about 80 places), `Frontmatter/03terms.tex`, `5.Experiments.tex` (setup paragraph on the load, Discussion opening), `6.Conclusion.tex` (answer opening). Tagged `% [A167]` where the wording changed more than the term.
+
+**What.** "Main load" is now "load". The setup says the load is the rate at which order lines arrive and that the experiments use 0.6 of the highest rate Token Passing keeps up at, as the load of each fleet from here on. The terminology page defines only the load, the rate is in Appendix E. "RQ2 is tested at one load only." The Problem Formulation no longer names the load (the clause is cut). The Discussion and the Conclusion open with "Under Token Passing, the only controller that keeps up on every seed, demand storage makes orders 14 to 20 % faster", and say Token Passing needs no training, so on the new warehouses it is the reference that shows storage has something to win.
+
+**Why.** "Main" suggested the biggest or most important load. The rate is an appendix matter, and the result belongs to the controller that keeps up.
+
+**Model change.** None, wording only.
+
+### [A168] Problem Formulation opens and closes with a pointer, the first picture is the corner of the examples, a list of acronyms is added (author approved 2026-11-30, review_problem_formulation_v3_2026-11-30.pdf and temp_problem_formulation_changes_2026-11-30.pdf)
+
+**Where.** `3.ProblemFormulation.tex`, `5.Experiments.tex` (setup, "keeps up" clause), `Frontmatter/listofacronyms.tex` (new), `main.tex` (front matter order), `thesis/Images/instance_corner.png` (new, script `thesis-progress/scripts/images/instance_corner.py`). Tagged `% [A168]`.
+
+**What.** The chapter opens with what it covers and closes with a pointer to the Method. The sentence "a pair only counts if its fleet keeps up" is cut from the opening. The first figure is the plain corner of the warehouse that every example uses, after the paragraph that names the roles, and the full warehouse picture (`instance_simple.png`) is no longer used, Appendix D shows complete warehouses. The two-clocks paragraph in the loop section is one sentence. "The thesis's own" is reworded. The Experiments define "keeps up" in one clause and point back. The front matter reads contents, acronyms, terminology, figures, tables.
+
+**Kept after a critical pass.** The well-formed sentence, "the three views fit inside each other", the table of the storage rules and the place of "How the two layers close the loop", because the reader would lose something without them.
+
+**Why.** The first picture showed five symbol kinds before the text named them, and was not the warehouse the examples use.
+
+**Model change.** None.

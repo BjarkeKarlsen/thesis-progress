@@ -1,0 +1,486 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newenvironment{newtext}{\par\color{newc}}{\par}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Proposed rewrite, Background and Related Work\\ (version 2, after the style guide)}
+\date{30 November 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Version 1 changed single sentences. This version rewrites both chapters
+against the style guide you pasted. Everything in \new{green} is the
+chapter as it would read. Nothing is in the thesis yet. After each section
+a note says what was cut or moved. Each section ends in a box, so you can
+approve all of it or only some sections.
+
+\textbf{What I applied from the guide.}
+\begin{itemize}[nosep]
+  \item Each chapter opens with what it covers and closes by pointing on.
+  \item Every paragraph starts with its point and says why the reader needs it.
+  \item Related claims are grouped. One citation can carry a group.
+  \item A paper is described in depth once. Elsewhere it gets one clause.
+  \item Methods are named. A paper with no name of its own stays cited by its authors.
+  \item The chapter ends in a table and a cautious statement of the gap.
+  \item One term per idea. The parts of the section-based controller are zones.
+\end{itemize}
+
+\textbf{One conflict to settle.} The guide says to vary sentence length and
+avoid long runs of short sentences. Your thesis rules in \texttt{CLAUDE.md}
+say short sentences, one step each. I followed both as far as they fit. Each
+sentence still carries one step, and I joined short neighbours when they
+state one idea. If you want the stricter short style back, say so and I
+will split them again. I also kept your rules on no dashes and no colons or
+semicolons joining clauses.
+
+\textbf{Facts.} Only what the current text already says, plus the two
+abstracts read today (Part~6). No new claims about papers I have not read.
+
+% ================================================================
+\section*{Chapter: Background}
+
+\begin{newtext}
+\textbf{\large Chapter Background}\par
+This chapter gives the ideas that the rest of the thesis builds on. They are
+storage assignment, path finding for many agents, reinforcement learning and
+graph neural networks. It ends with congestion, the effect that ties storage
+and routing together. Each idea is defined once here, and later chapters
+refer back to it. The next chapter then turns to the work that has used
+these ideas.
+\end{newtext}
+
+\subsection*{B1. Storage assignment}
+\begin{newtext}
+Where a warehouse keeps each stock-keeping unit (SKU) decides how far its
+robots must travel later. This is the Storage Location Assignment Problem
+(SLAP). A good answer makes picking cheap, which usually means a short
+expected travel distance or picking time~\citep{reyes2019slap_review}. In the
+classic static form the problem is solved once, before operations start,
+against a demand that is fixed or averaged over a long
+period~\citep{dekoster2007picking}.
+
+In practice warehouses seldom solve it in full. They follow a simple rule
+instead, and two are widely used~\citep{dekoster2007picking}. Dedicated
+storage gives every SKU one fixed home. Class-based storage sorts SKUs by how
+often they are picked and puts the busiest classes nearest the place where
+orders are packed. A well known way to rank them is the cube-per-order index
+of \citet{heskett1963coi}, the room an SKU needs divided by how often it is
+picked, so that small and popular SKUs come first.
+
+Both rules assume that demand stays put. The dynamic storage location
+assignment problem (DSLAP) drops that assumption and decides where goods go
+as they arrive~\citep{WaubertdePuiseau2022DynamicSL}. This is the version the
+thesis studies, because its storage rule keeps choosing shelves while the
+fleet is at work.
+\end{newtext}
+\note{Merged the second and third paragraphs' openings into a clear order
+(problem, rules, why dynamic). One new link sentence to the thesis. Same
+four sources.}
+\decide{Use B1.}
+
+\subsection*{B2. Multi-Agent Path Finding}
+\begin{newtext}
+Several agents sharing a floor must avoid each other, and Multi-Agent Path
+Finding (MAPF) is the problem of doing so. Each agent has a start and a goal.
+The floor is a graph, whose vertices are the places an agent can stand and
+whose edges are the moves between them. Time runs in steps, and in each step
+every agent either waits or moves along one edge~\citep{stern2019mapf}.
+
+Two kinds of collision are most often ruled out~\citep{stern2019mapf}. In a
+vertex conflict two agents stand on the same vertex in the same step. In a
+swap conflict two agents trade places along one edge in the same step. Two
+agents at opposite ends of a narrow aisle, each heading for the other end,
+show why this matters. One must wait or step aside, or they meet in the
+middle.
+
+A solution is judged by its cost, usually the sum of all path lengths or the
+time until the last agent arrives~\citep{stern2019mapf}. Finding the cheapest
+solution is NP-hard for both costs~\citep{ma2022graph_based_mapf_review}, so
+large problems are solved by methods that are fast but not always optimal.
+These come in two broad kinds~\citep{ma2022graph_based_mapf_review}. Coupled
+methods plan for all agents together, so every combination of the agents'
+places is a state and the number of states grows exponentially with the
+number of agents. Decoupled methods plan one agent at a time and treat the
+paths already planned as moving obstacles. This is fast, but it promises
+neither the cheapest paths nor a path for every agent. Conflict-Based Search
+(CBS) sits between the two, because it plans each agent alone and plans again
+only for the agents whose paths clash~\citep{sharon2015cbs}.
+
+The simplest decoupled scheme is prioritised
+planning~\citep{silver2005cooperative}. The agents plan one at a time in a
+fixed order, and each books the vertices it will use in a shared table that
+every later agent plans around. An agent late in the order can therefore find
+its way blocked by the bookings before it.
+
+MAPF has one fixed set of starts and goals, but a warehouse does not stop.
+Multi-Agent Pickup and Delivery (MAPD) keeps the problem running. Tasks keep
+arriving, each with a pickup place and a delivery place, and each is given to
+one agent, which moves to the pickup and then to the
+delivery~\citep{ma2017lifelong_mapf}. A lifelong solver is judged by how long
+tasks take and how many it finishes per
+step~\citep{ma2017lifelong_mapf,li2021lifelong}. Some MAPD solvers can only
+promise to finish every task on \emph{well-formed} instances. In these, idle
+agents have enough places to wait out of the way, and no place where a task
+starts or ends blocks the path between two others~\citep{ma2017lifelong_mapf}.
+\end{newtext}
+\note{Same content. Paragraph openings now give the point (why agents must
+avoid each other, why the cost has two kinds of method). The solver families,
+CBS and prioritised planning are grouped under one claim. Nothing cut.}
+\decide{Use B2.}
+
+\subsection*{B3. Reinforcement learning}
+\begin{newtext}
+In reinforcement learning an agent learns by trying. In each step it sees part
+of the situation, chooses an action and receives a reward. Over many runs it
+learns a policy, a rule from what it sees to what it does, that collects the
+most reward over time.
+
+Proximal Policy Optimization (PPO)~\citep{schulman2017ppo} is one common
+method. It is an actor-critic method. The actor is the policy that picks
+actions. The critic estimates, during training only, how good a situation is,
+and the actor learns from how much better or worse an action turned out than
+the critic expected. Deep Q-learning has no critic. It learns the value of
+each action directly and acts on the best one.
+
+Learning is slow when the reward comes only at the end of a task. A common
+fix adds a small extra reward on the way, for example for every step that
+brings an agent closer to its goal. This can teach the wrong thing, such as
+circling near the goal to collect the reward again and again.
+\citet{ng1999policy} show which extra rewards are safe. If the extra reward is
+the change in a potential, a score of how good a situation is, the best policy
+stays the same, and the distance to the goal can serve as such a potential.
+\citet{devlin2012dynamic} show that the same holds when the potential changes
+over time.
+
+Warehouses have many agents, so the setting is Multi-Agent Reinforcement
+Learning (MARL). Several agents act at the same time in a shared environment,
+and what is best for one depends on what the others do. When each agent sees
+only part of the state, the standard model is a partially observable
+stochastic game~\citep{hansen2004posg}.
+
+A common recipe trains one policy shared by all agents. Agents that are all
+alike then act from the same weights, and the experience of every agent trains
+the same network. This speeds up training~\citep{vanKnippenberg2021}. Agents
+may also choose their actions one after another, each seeing the choices
+before it. Any joint choice can be built this way, while the network runs only
+once per agent~\citep{wen2022mat,fu2022revisiting}.
+\end{newtext}
+\note{Only change is in the last two paragraphs. The result of van Knippenberg
+et al.\ is cut to a clause, because Related Work describes that paper in
+full (Part~R4). The opening of the MARL paragraph now says why it is needed.}
+\decide{Use B3.}
+
+\subsection*{B4. Graph neural networks}
+\begin{newtext}
+A warehouse floor is a graph, so a network that works on graphs suits it. A
+Graph Neural Network (GNN) learns about a graph by repeatedly combining each
+vertex's features with those of its neighbours. \citet{gilmer2017mpnn}
+describe this in general as message passing. In each round every vertex sends
+a message to its neighbours and updates its own state from the messages it
+receives. After one round a vertex knows about its neighbours, and after two
+rounds about their neighbours too. If each vertex records whether an agent
+stands on it, an agent at a junction sees in the first round which of the next
+positions are taken, and in the second the positions one step further on.
+
+A graph convolutional network (GCN)~\citep{kipf2017gcn} is one simple kind of
+message passing. Each vertex takes a weighted average of its neighbours'
+states and passes it through one small learned layer. That layer is the same
+at every vertex, so the number of learned weights does not depend on the size
+of the graph. The same network can then be applied to graphs of any size and
+shape, although the memory it needs still grows with the graph, because every
+vertex holds its own state.
+
+A GNN can run over two kinds of graph. Over places, the vertices are positions
+on the floor and the edges are moves. Over agents, the vertices are agents and
+an edge joins two agents close enough to talk, which is how agents send each
+other messages. Related Work uses these two names.
+\end{newtext}
+\note{Opening says why a GNN is here. The places and agents definition stays
+here, once, with one clause saying that Related Work uses the names.}
+\decide{Use B4.}
+
+\subsection*{B5. Congestion}
+\begin{newtext}
+Congestion is the effect that links storage to routing, so it needs its own
+description. It happens when several agents need the same piece of floor, a
+vertex, an edge or an aisle, at the same time. The cost of using that piece
+then depends on who else is there, so one agent's route or wait changes the
+cost for every other agent. An agent does not take that cost into account
+unless something shows it. In the MAPF model a move costs the same in an empty
+aisle and a full one, and crowding shows only as the waits and detours that
+the collision rules force.
+
+No one decides to cause congestion. It grows out of many choices that each
+look sensible alone, such as single route choices or a storage placement that
+looks good by itself. Together they overload a shared resource. This is the
+pattern of the tragedy of the commons, where agents that each look after their
+own return together wear down a resource they all need~\citep{hardin1968commons}.
+Warehouses show it too. Robots that share one learned policy make the same
+choices, run into each other and deadlock~\citep{krnjaic2022warehouse_marl}.
+
+Learned routing has answered crowding in two ways. One rewards agents for
+keeping out of crowded areas. The other lets nearby agents tell each other
+about it with messages. Work that does both is described in
+Section~\ref{sec:rw:comm-decentral}.
+\end{newtext}
+\note{Opening says why this section exists. The sentence that named one
+paper and what it did is replaced by a pointer.}
+\decide{Use B5.}
+
+% ================================================================
+\section*{Chapter: Related Work}
+
+\begin{newtext}
+\textbf{\large Chapter Related Work}\par
+The Background explained the ideas. This chapter describes the systems closest
+to this thesis, what each found and what it leaves fixed. It is organised by
+theme. It starts with storage and robotic warehouses, then planned routing,
+then learned routing, and then graph policies and messages. It ends with a
+table of all of them and the gap this thesis fills. The next chapter builds
+the model that closes that gap.
+\end{newtext}
+
+\subsection*{R1. Storage and integrated warehouse planning}
+\begin{newtext}
+Earlier storage papers differ in what they let change and what they keep
+fixed. The work falls in three groups. Some solves storage together with the
+route of one picker. One learns the storage rule from demand. The last studies
+robotic warehouses in which robots carry shelves to pickers.
+
+\citet{silva2020integrating} solve storage locations and picking routes as one
+problem. Even small instances are hard to solve exactly, so they use a
+variable neighbourhood search, which improves on common storage policies.
+Their routes, though, are tours for a single picker, planned once per batch of
+orders. They are not robots that react to each other, and no robot's route
+changes the cost another one faces.
+
+\citet{WaubertdePuiseau2022DynamicSL} learn where arriving goods go with deep
+reinforcement learning, trained on a year of one warehouse's data. The learned
+rule cuts transport cost by 6.3\% against the warehouse's own ABC rule. It
+reacts to demand, not to measured traffic, so its storage follows \emph{what}
+is ordered and not \emph{how crowded} it is to fetch it.
+
+The third group is the robotic mobile fulfilment systems, known from Kiva, in
+which robots carry whole shelves to pickers. \citet{weidinger2018kiva} decide
+where to park a rack while orders are processed. They solve it as a
+scheduling problem and find that the rules of picker-to-parts warehouses, such
+as random and dedicated storage, leave large gaps, while rules adapted to Kiva
+warehouses come close to the best result. \citet{merschformann2019rmfs}
+compare simple decision rules for assigning orders, choosing shelves and
+storing them, in a simulation with realistic robot movement. Rules for
+assigning orders matter a lot for throughput, and the storage rules matter
+little. In both, storage follows how racks are used, but neither abstract
+reads the robots' traffic back into the storage decision, and routing is not a
+learned controller.
+\end{newtext}
+\note{Opening names the three groups. The two sentences that said the same
+thing for Silva and Waubert de Puiseau (``in these papers routing is either
+planned once or fixed'') are cut, because the table says it. Result sentences
+for the two robotic papers come from the abstracts (Part~6). The TODO of 18
+November is closed.}
+\decide{Use R1.}
+
+\subsection*{R2. Lifelong MAPD solvers}
+\begin{newtext}
+Planned solvers take their tasks as given and plan the paths.
+\citet{ma2017lifelong_mapf} define MAPD and give two solvers. In Token
+Passing, agents take turns with a shared token that holds every agent's
+planned path. Each agent picks its own task and plans around the paths already
+in the token. In Token Passing with Task Swaps an agent may also take over a
+task from another agent that would reach it later. Both finish every task on
+well-formed instances. Token Passing needs less computation, and task swaps
+finish tasks sooner at the price of some communication between agents.
+
+Two later methods scale further. LNS-PBS~\citep{xu2022lnspbs} gives each agent
+a sequence of tasks. Large Neighbourhood Search keeps improving the sequences
+and Priority-Based Search plans the paths. It finishes every task on
+well-formed instances and does better than the centralised method of
+\citet{ma2017lifelong_mapf}, and a faster version drops that promise and
+scales to thousands of agents and tasks in a large warehouse.
+Rolling-Horizon Collision Resolution (RHCR)~\citep{li2021lifelong} scales to
+warehouse size in another way. It plans only the next few steps and plans
+again often.
+
+In all of these, tasks come from outside the planner, so where a pickup
+happens is fixed before planning starts. This thesis uses Token Passing as its
+classic planner. It was made for MAPD, it promises to finish every task on
+well-formed instances, it needs no training and it is cheap to run. LNS-PBS
+and RHCR scale further, so a stronger classic planner exists.
+Section~\ref{sec:method:reference} says what that means for the comparison.
+\end{newtext}
+\note{Opening says what these solvers have in common. Names added. The closing
+paragraph says which one is used and why, so Token Passing is not met first in
+the Method.}
+\decide{Use R2.}
+
+\subsection*{R3. Learning-based routing}
+\begin{newtext}
+Learned routing replaces the planner with a policy trained by reinforcement
+learning, often with help from a planner to copy.
+
+PRIMAL~\citep{sartoretti2019primal} trains one decentralised policy for MAPF
+on grids. Each agent sees a $10\times 10$ window around itself. It learns by
+reinforcement and by copying a centralised planner, ODrM*. Once trained, the
+policy runs on any number of agents, and it was tested with up to 1024.
+SePar~\citep{zhao2025separ} solves MAPD in warehouses. Its agents decide one
+after another with a Transformer, so each knows what the agents before it
+chose without sending messages. It beats earlier learned methods, although its
+authors find that in warehouse maps it also needs to learn by copying a
+planner.
+
+\citet{krnjaic2022warehouse_marl} train robots and human pickers to work
+together in a warehouse, up to 24 workers. Each worker learns which location
+to go to next, and a path search moves it there. A manager gives each worker a
+zone, because one policy choosing for every worker at once would face a choice
+that grows exponentially with the fleet. The learned workers beat the rules
+the warehouse used to assign tasks, and the zones help more as the warehouse
+grows. The section-based controller of this thesis
+(Section~\ref{sec:method:controllers}) keeps the zones but fixes them in
+advance. It has no learned manager.
+
+\citet{lau2022mapd_mapf_marl} survey MAPF, MARL and their warehouse uses.
+Storage is not part of their survey. In their own warehouse experiments each
+new item to fetch is drawn at random, so no part of the system decides where
+it is.
+\end{newtext}
+\note{Opening says what learned routing is. Names for PRIMAL and SePar were
+already there. The sentence on the manager is new (\#18b).}
+\decide{Use R3.}
+
+\subsection*{R4. Graph policies and messages between agents}
+\begin{newtext}
+Graph networks (Section~\ref{sec:bg:gcn}) have been used over the places of
+the floor and over the agents. Both are described below.
+
+\textbf{A GNN over places.} \citet{vanKnippenberg2021} solve MAPF on directed
+graphs that are not grids, with time windows on when each task may start and
+end. Each agent sees the part of the graph within a set depth of its position,
+every vertex labelled with its distance to the agent's goal. A GCN turns that
+view into the agent's action, trained with Deep Q-learning, and the number of
+GCN layers varied between their experiments. They assume every vertex can
+reach every other, and their pickup places are fixed by the problem instance.
+
+\textbf{A GNN over agents.} Four methods let agents send each other messages.
+\citet{li2020gnn_mrpp} pair an image network, which reads each robot's local
+view, with a GNN that passes what it found between nearby robots. They train it
+by copying an expert planner, and it comes close to that planner while running
+on larger maps and teams than it was trained on. MAGAT~\citep{li2021magat}
+extends this network with attention, so each robot weighs the messages it
+receives, and it also does well on problems 100 times larger than those it was
+trained on. DHC~\citep{ma2021dhc} trains an agent network with Deep Q-learning
+instead of copying a planner. Agents share what they see through graph
+convolution, and each is guided by several possible shortest paths to its goal.
+PICO~\citep{li2022pico} learns what agents send each other. Each agent's
+network has a separate message output, computed from its own observation and
+trained together with the policy. PICO adds a second learned part, a priority
+for each agent, copied from a classic planner. The priorities decide who talks
+to whom, and agents with high priority become the centres of groups that
+collect their members' messages and send them back out.
+
+\citet{pham2024optimizingcrowdawaremultiagentpath} are the closest to this
+thesis, because they use messages and reward agents for avoiding crowds. They
+work on grids. Each agent reads its own window with an image network, and a
+GNN passes messages between agents in view of each other. They report a higher
+success rate than earlier learned methods in most settings, with those
+methods' numbers taken from the earlier papers because they could not run
+them. In one $80\times 80$ test they switch each part off in turn. With 4
+agents, success falls from 85\% to 79\% without messages and to 75\% without
+the crowd reward.
+\end{newtext}
+\note{The two-sentence opening that repeated the Background is a pointer.
+Subsections become bold run-in headings. Methods are grouped, with one
+sentence at the start and Pham et al.\ given its reason for coming last. Names
+MAGAT and DHC added. The paper of Li et al.\ (2020) and the paper of Pham et
+al.\ have no name I can confirm, so they stay cited by authors.}
+\decide{Use R4.}
+
+\subsection*{R5. Summary and research gap}
+\begin{newtext}
+The work above leaves two gaps, one on each side of the line between storage
+and routing. Storage work adapts where stock goes to demand or to one batch of
+picking routes, but it does not adapt to the traffic of robots that react to
+each other. Routing work, planned or learned, takes the pickup places as
+given, and nothing else in the warehouse changes them. The table puts the
+works side by side. Only the last row decides storage, learns the routing and
+reads the traffic back.
+
+\medskip
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Work & Chooses storage & Routes robots & Learned & Traffic read back\\
+\midrule
+Silva et al.\ (2020) & yes & one picker, per batch & no & no\\
+Waubert de Puiseau et al.\ (2022) & yes, arriving goods & fixed cost & storage & no\\
+Weidinger et al.\ (2018) & yes, rack parking & robots, scheduled & no & no\\
+Merschformann et al.\ (2019) & yes, rules & simulated robots & no & no\\
+Ma et al.\ (2017) & no & planned & no & no\\
+LNS-PBS, RHCR & no & planned & no & no\\
+PRIMAL, SePar & no & learned & yes & no\\
+Krnjaic et al.\ (2022) & no & learned, zones & yes & no\\
+Graph policies (R4) & no & learned & yes & no\\
+\midrule
+\textbf{This thesis} & \textbf{yes} & \textbf{learned, 3 sizes} & \textbf{yes} & \textbf{yes}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+To our knowledge, no earlier work closes the loop between the two. In such a
+loop, routing fetches stock from wherever storage has put it, and storage
+reacts to the crowding that routing produces. This thesis closes that loop. It
+does not bring a new storage solver or a new path finding solver. It studies
+the two together in one warehouse, with everything else kept the same.
+Section~\ref{sec:pd-contributions} lists what it contributes.
+\end{newtext}
+\note{Heading shortened. The gap is stated first, then the table, then the
+softened claim. The closing sentence points on. The table caption would read
+``Related work by what it decides, learns and reads back.'' The two robotic
+rows rest on abstracts only.}
+\decide{Use R5 with the table.}
+
+% ================================================================
+\section*{Outside the two chapters}
+
+\textbf{Citation style.} In \texttt{styles/preamble.tex}, change
+\old{\texttt{style=authoryear-ibid}} to \new{\texttt{style=authoryear}}. The
+text already uses narrative citations when the author is the subject and
+parenthetical ones otherwise. Touches every chapter, so I would rebuild once
+and check.
+\decide{Change the style.}
+
+\textbf{AI disclosure.} The guide's last checklist line asks that AI
+assistance follows your university's rules. \texttt{GAIDeclaration.tex} is
+empty. I have not drafted it, because what to declare is yours to decide.
+
+\section*{Questions}
+\begin{enumerate}
+  \item Sentence style. Keep this mix of short and longer sentences, or split
+    back to one step per sentence as in your thesis rules?
+  \item Do you know a method name for \citet{li2020gnn_mrpp} or for
+    \citet{pham2024optimizingcrowdawaremultiagentpath}?
+  \item Do you want the stronger planner (RHCR, LNS-PBS) named as a limit in
+    the Discussion too?
+  \item Shall I fill \texttt{GAIDeclaration.tex}? If so, I need what you want
+    to declare.
+\end{enumerate}
+
+\section*{Tick the whole list}
+$\square$ all \qquad or:
+$\square$~B1 $\square$~B2 $\square$~B3 $\square$~B4 $\square$~B5
+$\square$~R1 $\square$~R2 $\square$~R3 $\square$~R4 $\square$~R5
+$\square$~citation style
+\end{document}

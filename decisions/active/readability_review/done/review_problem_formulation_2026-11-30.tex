@@ -1,0 +1,179 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newenvironment{newtext}{\par\color{newc}}{\par}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\decide}[1]{\par\smallskip\noindent\fbox{\parbox{0.96\linewidth}{\small\textbf{Your call.} #1\\[2pt]
+$\square$ yes \quad $\square$ no \quad $\square$ change: \hrulefill}}\par}
+\title{Review of the Problem Formulation, and the layout of the AU template}
+\date{30 November 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+I read the Problem Formulation against your style guide. It has been through
+several readability passes (A87, A105, A106, A133, A161), and the opening and
+the limits were changed today. So it is in much better shape than the
+Introduction was, and the list of changes is short. Green is new, struck text
+goes. Nothing is in the thesis yet.
+
+\textbf{What I read.} All of it except two stretches that I only skimmed, the
+formulas of the observation (field of view, target, crowding) and the measures
+section. Those two are model definitions, and the Method does not repeat them.
+
+\textbf{What already follows the guide.} The chapter states the problem apart
+from the method. It says what is decided, what may be seen, what is not
+allowed and what it costs (Sections ``Who decides'', ``What a decentralised
+agent sees'' and ``How a run is scored''). Every hard step has a small
+example on the numbers of the storage table. Borrowed ideas carry their source.
+There are no forward references to the Method.
+
+% ================================================================
+\section*{Part 1. The chapter opens and closes with a pointer}
+Your guide wants each chapter to open with what it covers and close by
+pointing on. The Problem Formulation opens straight with the three decisions
+and ends on the last limit.
+
+\begin{newtext}
+\textbf{At the start, before ``Robots carry items\ldots''.} This chapter states
+the problem, apart from any way of solving it. It describes the warehouse, the
+stock and the orders, who decides and what each decision may see, how storage
+and routing close the loop, and how a run is scored.
+
+\textbf{At the end, after the limits.} The next chapter, the Method, gives the
+storage rules and the controllers that this problem is solved with.
+\end{newtext}
+\decide{Add the two passages.}
+
+% ================================================================
+\section*{Part 2. Move ``How the two layers close the loop'' earlier}
+The idea the whole thesis rests on, that storage and routing shape each other,
+has its section as number 8 of 10, after the controllers, the observation and
+the learning problem. A reader meets it after about 600 lines of model. Its
+content is a property of the warehouse (it needs the storage, the orders, the
+stock condition and the pickup rule), not of the learning problem.
+
+\begin{center}\small
+\begin{tabular}{@{}rll@{}}
+\toprule
+ & Now & Proposed\\
+\midrule
+1 & The environment & same\\
+2 & Agents and collisions & same\\
+3 & Where the items are & same\\
+4 & Orders and tasks & same\\
+5 & A task's life & same\\
+6 & Who decides & \new{How the two layers close the loop}\\
+7 & What a decentralised agent sees & \new{Who decides}\\
+8 & The learning problem & \new{What a decentralised agent sees}\\
+9 & \old{How the two layers close the loop} & \new{The learning problem}\\
+10 & How a run is scored & same\\
+11 & Limits of the model & same\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{One change inside the moved section.} It ends with
+\begin{quote}
+The loop is closed only in RQ2, \old{which tests it at the main load.}
+\new{.}
+\end{quote}
+so it reads ``The loop is closed only in RQ2.'' ``Main load'' is defined in
+the Experiments, which come after this chapter, so the term cannot be used
+here (it is split over two lines in the source, so a search missed it).
+
+\note{All labels stay, so no reference breaks. One point against the move. The
+section says ``a gain that depends on the controller'', and the controllers
+are defined in the next section. The Introduction already defined them, so I
+think this is fine. The other option is to leave the order as it is.}
+\decide{Move the section and cut the clause.}
+
+% ================================================================
+\section*{Part 3. ``The thesis's own''}
+In the paragraph on the three storage rules:
+\begin{quote}
+Congestion-aware storage [\ldots{}] so the rule acts on every order line and
+not only when stock arrives. \old{This rule is the thesis's own, because the
+classic problem has no traffic.}
+\new{The classic problem has no traffic, so this rule adds it.}
+\end{quote}
+\note{Your note on the Method says no ``the thesis's own'' label. This one slipped
+into the Problem Formulation. The new sentence gives the reason and says what
+is new without the label. Your \texttt{CLAUDE.md} says to say plainly when a
+part is new, and this still does.}
+\decide{Reword.}
+
+% ================================================================
+\section*{Part 4. The layout of the AU template}
+You asked to follow \texttt{au-latex-thesis}. I compared it with the thesis.
+
+\textbf{Already the same.} The thesis class \texttt{au-thesis.cls} is a copy of
+the template's, with four changes that are marked in the file. Author-year
+citations, the bibliography file, figures from \texttt{Images/} and capitalised
+cross-references. The title page, the front matter order (copyright, abstract,
+acknowledgements, contents, figures, tables), the chapter style and the
+bibliography come from it.
+
+\textbf{Different on purpose.} The chapters are subfiles, so each builds alone.
+The appendices are separate documents, because the submission needs separate
+appendix PDFs. The template puts them after the references with
+\texttt{\textbackslash appendix}. Both are kept.
+
+\textbf{Different by omission.} The template has a \emph{List of acronyms}, a
+page after the contents, built with the \texttt{acronym} package. The thesis
+loads the package (with \texttt{printonlyused}) but has no list. The terminology
+page I added is in the same place in spirit, but it comes after the list of
+tables.
+
+\begin{newtext}
+\textbf{Proposal.} Add \texttt{listofacronyms.tex} after the contents, as the
+template does, with the acronyms the text defines.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+SKU & stock-keeping unit\\
+SLAP & Storage Location Assignment Problem\\
+DSLAP & dynamic storage location assignment problem\\
+MAPF & Multi-Agent Path Finding\\
+MAPD & Multi-Agent Pickup and Delivery\\
+CBS & Conflict-Based Search\\
+RHCR & Rolling-Horizon Collision Resolution\\
+MARL & Multi-Agent Reinforcement Learning\\
+PPO & Proximal Policy Optimization\\
+GNN & Graph Neural Network\\
+GCN & graph convolutional network\\
+\end{tabular}
+\end{center}
+The terminology page moves up to follow it, so the front matter reads contents,
+acronyms, terminology, figures, tables.
+\end{newtext}
+\note{The text does not use the \texttt{\textbackslash ac} commands, so with
+\texttt{printonlyused} the list would be empty. I would mark every entry as used
+inside the file, and leave the text as it is. Changing every first use to
+\texttt{\textbackslash ac} is a sweep through all chapters, and I would not do it.}
+\decide{Add the acronym list and move the terminology page.}
+
+\section*{Questions}
+\begin{enumerate}
+  \item Part 2 is the only change that moves a whole section. Do you want it, or
+    is the order you have now the one you want to keep?
+  \item The Problem Formulation is still about 1,150 lines. The guide asks for
+    one job per chapter, and this chapter does one. If you want it shorter, the
+    candidates are the stretch on promised stock and the stretch on running out.
+    I did not propose cutting them, because both are used by the stock condition.
+\end{enumerate}
+
+\section*{Tick the whole list}
+$\square$ all \qquad or: $\square$~Part 1 \quad $\square$~Part 2 \quad
+$\square$~Part 3 \quad $\square$~Part 4
+\end{document}
