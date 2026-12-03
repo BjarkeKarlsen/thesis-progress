@@ -20,7 +20,10 @@ for name, d in ARMS.items():
         hits = sorted(glob.glob(f"{BASE}/{d}/{rule}_long*/evaluation_served_horizon10000_warmup5000/test.jsonl"))
         if not hits:
             print(f"{name} | {rule} | not evaluated yet | | "); continue
-        p = hits[-1]; s, nz, n = share(p)
+        p = hits[-1]
+        if d == "decentralised_comm" and rule == "congestion":  # X1, rq_alignment 2026-11-26
+            p = p.replace("warmup5000/test", "warmup5000_f09_checkpoint_000002/test")
+        s, nz, n = share(p)
         print(f"{name} | {rule} | {100*s:.1f}% | {nz}/{n} | {p.split('fleet_16/')[1].split('/evaluation')[0]}")
 tp = [json.loads(l) for f in glob.glob(os.path.expanduser("~/Documents/thesis/thesis-progress/results/G_storage/fleet_16/**/*.jsonl"), recursive=True) for l in open(f)]
 tp = [r for r in tp if "unplaced_units" in r]

@@ -33,10 +33,13 @@ LONG = {"centralised": {"fixed": "fixed_long_part2", "demand": "demand_long_part
 NAMES = {"centralised": "centralised", "section": "section-based",
          "decentralised": "decentralised", "decentralised_comm": "with messages"}
 STALL = 36 / 0.18
+# X1 (rq_alignment 2026-11-26): with messages under congestion-aware storage is reported at
+# checkpoint_000002, the choice of the [A60] rule at f_up 0.9 ([A111]), not checkpoint_000003.
+FOLDER = {("decentralised_comm", "congestion"): SERVED + "_f09_checkpoint_000002"}
 
 
 def rows(arm, rule):
-    path = os.path.join(EVAL, arm, LONG[arm][rule], SERVED, "test.jsonl")
+    path = os.path.join(EVAL, arm, LONG[arm][rule], FOLDER.get((arm, rule), SERVED), "test.jsonl")
     found = [json.loads(line) for line in open(path)]
     found = [r for r in found if r.get("role", "chosen") == "chosen" and r["storage_mode"] == rule]
     assert len(found) == 20, (arm, rule, len(found))

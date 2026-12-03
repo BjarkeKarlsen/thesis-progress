@@ -1,0 +1,29 @@
+% [A164] Terminology, written from the Introduction, the Problem Formulation and Appendix E.
+\chapter{Terminology}\label{chap:terms}
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}X@{}}
+\toprule
+Term & Meaning\\
+\midrule
+SKU & One kind of item kept in the warehouse.\\ % [A176]
+Unit & One piece of a SKU, such as one pack of tea.\\
+Capacity, size & The capacity of a shelf is its space, counted in the same unit for every shelf. The size of a unit is the capacity it takes.\\
+Pallet, refill & A batch of new stock, the same number of units $Q$ of one SKU, that arrives to replace what was sold.\\
+Storage period, storage update & New stock arrives every $\Delta$ steps, called the storage period. Each arrival is a storage update, where the storage rule places the stock.\\
+Task & One trip an agent carries out. A pick, a put-away or a shipment.\\
+Product & The units of all order lines of one order, collected at its workstation.\\ % [A176]
+Shipment & A task that carries the product of a finished order from its workstation to a dock.\\
+Reserved stock, free stock & Reserved stock is promised to a pick that has not yet picked it up. Free stock is what is on a shelf and not reserved.\\
+Order, order line & An order asks for a set of SKUs. Each SKU of an order is one line.\\
+Pick, put-away & A pick takes stock from a shelf to a workstation. A put-away takes new stock from a dock to a shelf.\\
+Dock, workstation & New stock arrives at a dock. Picked goods are delivered at a workstation.\\
+Storage rule & Decides where arriving stock goes. Fixed, demand or congestion-aware.\\
+Controller & Routes the robots. Centralised, section-based or decentralised.\\ % [A176]
+Zone & A block of neighbouring aisles. The section-based controller decides for one zone at a time.\\
+Service time & The time from when an order is placed until it leaves the warehouse.\\
+Gain & How much shorter the mean service time is under a storage rule than under fixed storage.\\
+Load & The rate at which order lines arrive, per step.\\
+Keeping up & Finishing tasks about as fast as they arrive.\\
+Served share & The part of the arriving work that a fleet finishes.\\
+Token Passing & A classic planner that does not learn, used as a reference.\\
+\bottomrule
+\end{tabularx}

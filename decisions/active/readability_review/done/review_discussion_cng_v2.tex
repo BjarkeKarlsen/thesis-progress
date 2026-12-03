@@ -1,0 +1,119 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\title{Proposed change, the Discussion of the congestion-aware rule}
+\date{2 December 2026, version 2}
+\begin{document}\sloppy
+\maketitle
+
+\section*{What this version is}
+It follows your answers. The Discussion of the congestion-aware rule becomes one
+group under the lead paragraph ``The congestion-aware rule'', and it ends with a
+paragraph on what the rule is for. It is in
+\lab{thesis/Chapters/5.Experiments.tex}, replacing lines 877 to 897 (the two
+paragraphs ``The price of avoiding congestion'' and ``What the congestion measure
+misses''). Nothing here is in the thesis yet. Every number is from the Results
+already in the thesis, and I added no run.
+
+\textbf{Why paragraphs and not a subsection.} The Discussion has only paragraphs,
+and a subsection here would swallow ``Relation to earlier work'' and ``Threats to
+validity'' that follow. So the group is five paragraphs, the first named after the
+rule.
+
+\section*{Proposed Discussion}
+
+\textbf{The congestion-aware rule.} \new{Demand storage puts the most ordered
+stock close to the workstations. The intuition behind congestion-aware storage is
+that demand storage crowds a few aisles, and that a rule which reads where agents
+stand still could place stock away from them. This is the loop between storage and
+the agents that the main question of this study asks about.}
+
+\new{The test did not show that crowding for Token Passing. Under demand storage
+its blocked time hardly moved, so the crowding the rule is built against did not
+appear.}
+\old{Congestion-aware storage pays only where agents get blocked. Token Passing is
+rarely blocked. The rule trims its blocked time by a fraction of a step, and its
+orders are no faster.}
+\new{Congestion-aware storage can pay only where agents get blocked, and Token
+Passing is rarely blocked. The rule trims its blocked time by a fraction of a
+step, and its orders are no faster. At 16 agents the gain over demand storage is
+$-0.1$\,\% of the service time [$-2.7$, 2.4]. The experiment therefore did not
+detect that closing the loop adds to demand storage for this controller.}
+
+\new{For the learned controllers the answer is open.} The learned controllers
+trained under the rule serve 0.06 to 0.27 more of the work than those trained
+under demand storage.
+
+\textbf{Why the rise is not proof.} \old{That rise does not show that the rule
+cleared the aisles. Each rule has its own training run, so a better run looks the
+same as a better rule. The rule also changes two things at once, where new stock
+goes and which shelf a pick takes. Its signal, the time picks stand blocked, holds
+both waits an agent chose and moves the conflict resolution overrode, so a policy
+that waits less also looks less crowded to the rule.}
+\new{That rise does not show that the rule cleared the aisles, for three reasons.
+First, each rule has its own training run, so a better run looks the same as a
+better rule. Second, the rule changes two things at once, where new stock goes
+and which shelf a pick takes, so the gain cannot be put down to one of them.
+Third, its signal, the time picks stand blocked, holds both waits an agent chose
+and moves the conflict resolution overrode, so a policy that waits less also
+looks less crowded to the rule.} Crowding fell only for the two decentralised
+controllers, from 0.18 to 0.14 without messages and from 0.20 to 0.16 with them.
+For the centralised and the section-based controllers it stayed about the same.
+
+\textbf{What the congestion measure misses.} Congestion-aware storage counts only
+the steps a pick stands still. A pick that goes round a crowded aisle takes
+longer, but it never stands still, so the rule does not see that crowding.
+Counting the steps a trip takes beyond its shortest path would catch detours too.
+That measure needs the shortest trip of every pick, and it was not tested.
+\new{The steps are also charged to the shelf in a rough way. The whole trip of a
+pick counts for the shelf it came from, from its assignment to its delivery. The
+part after the pickup goes from the shelf to the workstation, so it depends on the
+workstation and not on the shelf, and a queue at a workstation is charged to the
+shelf the pick came from. The rule also reads the picks of the past few storage
+periods. It does not know the state of the aisles after those picks, so the
+crowding it reads may be gone when the new stock arrives.}
+
+\textbf{How the rule could be tested better.} \new{Four changes would make the
+answer clearer. Congestion could be used in the placement only and in the ranking
+only, which would show which part does the work. Several training runs for each
+rule would show how much of a gain is luck. A learned controller that keeps up
+would show whether the rule pays where the fleet is not already behind. And a
+measure that counts the agents standing on the vertices around each shelf at
+every step, averaged over a storage period, would read the crowding at the shelf
+itself, whoever passes, and needs no trip to be charged to a shelf. None of these
+was tested.}
+
+\textbf{Why the rule matters.} \new{The rule is the one that closes the loop between
+storage and the agents, which is what the main question of this study asks about. For Token Passing the experiment did not detect that closing
+the loop adds to demand storage, and for the learned controllers the answer is
+open. The rule is therefore reported as a design that was tested and not as a gain
+that was shown. Its policies are also the ones the test of scale carries to the
+other warehouse sizes.}
+
+\note{(1) The first paragraph and the last two are new, and the second and third
+hold the old text with its reasons numbered. (2) ``Did not detect'' follows the
+wording of the RQ2 result, and ``open'' follows the old last sentence. (3) The
+last paragraph answers your second point. Its claims are in the thesis already:
+the main question is about closing the loop, the RQ2 wording, and the scale test
+using the congestion-aware policies (Experiments, line 360). (4) I wrote nothing
+about which measure or which test is better, because none was run. (5) The old
+last sentence of ``The price of avoiding congestion'', ``Whether the rule pays for
+a learned controller that keeps up stays open'', is now said twice, in the lead
+and in the last paragraph, and the second says what it means for the thesis. If
+that feels like repetition, I cut it from the lead.}
+
+\section*{Questions}
+\begin{enumerate}
+\item The lead paragraph and the last paragraph both say that the answer for the
+learned controllers is open. I think the first states the result and the second
+what it means, so they differ. Do you agree, or should I cut one?
+\end{enumerate}
+\end{document}

@@ -1,0 +1,55 @@
+% Backup version B of the network figure, drawn as layers of neurons. Not used in the thesis.
+% Same shapes as architecture_network.tex (9 inputs, width 32, one output per head).
+% Build: latexmk -pdf architecture_network_neurons.tex
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\definecolor{ink}{HTML}{43505C}
+\definecolor{muted}{HTML}{5A6673}
+\definecolor{linF}{HTML}{CFE3F7}
+\definecolor{reluF}{HTML}{D7F0D8}
+\definecolor{aggF}{HTML}{F6E7C1}
+\definecolor{valF}{HTML}{F7D6D6}
+\tikzset{
+  n/.style={circle, draw=ink, line width=0.6pt, minimum size=0.42cm, inner sep=0pt},
+  w/.style={draw=ink!45, line width=0.35pt},
+  lbl/.style={font=\footnotesize, text=ink, align=center},
+  size/.style={font=\scriptsize, text=muted, align=center},
+}
+\newcommand{\layer}[4]{% name, x, colour, count (5 neurons + dots)
+  \foreach \i in {1,...,5} { \node[n, fill=#3] (#1\i) at (#2, {1.2-0.6*\i}) {}; }
+  \node[size] at (#2,-2.15) {$\vdots$};
+}
+\begin{document}
+\begin{tikzpicture}
+  % encoder as one stack of layers, repeated twice
+  \layer{a}{0}{white}{}   \layer{b}{2.2}{linF}{}   \layer{c}{4.4}{linF}{}   \layer{d}{6.6}{white}{}
+  \foreach \i in {1,...,5} \foreach \j in {1,...,5} { \draw[w] (a\i) -- (b\j); \draw[w] (b\i) -- (c\j); }
+  \foreach \i in {1,...,5} \draw[w] (c\i) -- (d\i);
+  \node[lbl] at (0,2.0) {vertex features\\ 9};
+  \node[lbl] at (2.2,2.2) {Linear $\phi_r$\\ ReLU\\ 32};
+  \node[lbl] at (4.4,2.2) {mean, Linear $\psi_r$\\ ReLU\\ 32};
+  \node[lbl] at (6.6,2.0) {vertex vector\\ 32};
+  \node[draw=ink, dashed, rounded corners=4pt, fit=(b1)(c5), inner sep=0.35cm] (rep) {};
+  \node[lbl, anchor=south east] at (rep.north east) {$\times 2$};
+  % readout
+  \node[n, fill=aggF] (z1) at (9.0,0.6) {}; \node[n, fill=aggF] (z2) at (9.0,0) {}; \node[n, fill=aggF] (z3) at (9.0,-0.6) {};
+  \node[size] at (9.0,-1.1) {$\vdots$};
+  \node[lbl] at (9.0,1.35) {readout $z_i$\\ 33 or 65};
+  \foreach \i in {1,...,5} \foreach \j in {1,2,3} \draw[w] (d\i) -- (z\j);
+  % heads
+  \foreach \k/\y/\t/\col in {1/1.9/move score/reluF, 2/0/wait score/reluF, 3/-1.9/value/valF}
+    {
+      \node[n, fill=linF] (h\k a) at (11.4,\y+0.3) {}; \node[n, fill=linF] (h\k b) at (11.4,\y) {}; \node[n, fill=linF] (h\k c) at (11.4,\y-0.3) {};
+      \node[n, fill=\col] (o\k) at (13.4,\y) {};
+      \foreach \j in {1,2,3} \foreach \m in {a,b,c} \draw[w] (z\j) -- (h\k\m);
+      \foreach \m in {a,b,c} \draw[w] (h\k\m) -- (o\k);
+      \node[lbl, anchor=west] at (13.7,\y) {\t};
+    }
+  \node[lbl] at (11.4,2.9) {Linear 32\\ ReLU};
+  \node[lbl] at (13.4,2.9) {Linear 1};
+\end{tikzpicture}
+\end{document}

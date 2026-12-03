@@ -1,7 +1,8 @@
+% [A179] Superseded by architecture_network.tex (the version in the thesis). The feature count is now 9, as in the code.
 % The full network (Appendix C, next to the equations of sec:method:model), one
 % figure for all three routers. The parts only some routers have are marked in
 % the input and the readout. Layer shapes follow models/gnn_encoder.py and
-% models/base_model.py. d is the width of a vertex embedding, 8 features before
+% models/base_model.py. d is the width of a vertex embedding, 9 features before
 % the first round and w after it. L and w are TBD (tab:modelparams), so they stay
 % symbols here.
 % Build:  latexmk -pdf architecture_detail.tex, then copy the pdf to Images/.
@@ -50,7 +51,7 @@
   \node[layer, above=0.5cm of in] (phi) {$\phi_r$: Linear$(2d, w)$ + ReLU on each pair $(h_v, h_w)$,\\
     mean over the neighbours $w$ of $v$};
   \node[layer, above=0.35cm of phi] (psi) {$\psi_r$: Linear$(d + w, w)$ + ReLU on $(h_v, m_v)$};
-  \draw[flow] (in) -- node[right, lbl] {$h^{(0)}_v = f(v,t)$, $d = 8$} (phi);
+  \draw[flow] (in) -- node[right, lbl] {$h^{(0)}_v = f(v,t)$, $d = 9$} (phi);
   \draw[flow] (phi) -- (psi);
   \draw[flow] (psi.east) -- ++(0.6,0) |- node[pos=0.25, right, lbl] {$\times L$,\\ $d = w$} (phi.east);
 

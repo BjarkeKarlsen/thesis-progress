@@ -1,0 +1,277 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9f}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\cite}[1]{[\lab{#1}]}
+\title{Proposed change, the section Tasks of the Problem Formulation}
+\date{2 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new and \old{struck} text goes.
+\note{Notes in brackets} say why and name the comment of
+\lab{introduction1.md} they answer, for example (\#13). Nothing below is in the
+thesis yet. The section is in \lab{thesis/Chapters/3.ProblemFormulation.tex},
+lines 282 to 417. The review counts it as Section 4.5. The questions are at
+the end.
+
+The rules used are the ones of \lab{CLAUDE.md} (short sentences, the idea
+before the symbol, no dashes, no colons or semicolons joining clauses, one
+name per idea) and of \lab{style.md} (a topic sentence first, a choice with
+its reason and the alternative it replaced, no overclaiming). Where the two
+differ on sentence length I kept the rule of \lab{CLAUDE.md}.
+
+\section*{Checked against the code first}
+\begin{itemize}[nosep]
+\item The warehouse, not the storage rule and not an agent, creates every
+pick. It does so every step, in \lab{multi_agent_env.py}, from the free
+units $x_t - r_t$. (\#19, \#15d)
+\item Waiting order lines sit in one list. New lines are added at the end and
+the list is walked from the front, so the oldest line gets new stock first.
+The thesis never says it. (\#21)
+\item The holders of a SKU are sorted by distance, plus the standing-still
+estimate under congestion-aware storage only, and ties go to the lower vertex
+id. So ``a storage rule may rank the shelves in another order'' is true, and
+\old{another order} can be said exactly. (\#17)
+\item Every pick is one shelf and one workstation, and a shortage becomes a
+further pick from the next shelf, as the text says. (\#15d, \#16)
+\end{itemize}
+
+\section*{Proposed section}
+
+\subsection*{Opening}
+Orders and stock meet in tasks. A task moves \old{goods}\new{units} between two
+places, and one agent carries it.
+\new{The warehouse creates every task. The agent only carries it out and
+never chooses what to carry or from which shelf.}  %GOOD
+\note{Says who decides, once, at the top (\#19, \#15d).}
+%Maybe keep goods as wher you state both in one senctence.
+
+\subsection*{Orders}
+\old{An order is released when it comes in. Agents bring its goods to a
+workstation,} \new{When an order comes in, the warehouse starts to fill it.
+Agents bring its units to one workstation,} the goods-to-person setting of
+\cite{krnjaic2022warehouse_marl}. All order lines of an order go to the same
+workstation, which holds the units until the last order line is there. \new{A
+workstation stands for the packing of the order. Packing is not modelled, so
+the order is ready when all its units have arrived, that is, when its slowest
+order line arrives.} \old{So an order is ready only when its slowest order line
+arrives.} Then one agent carries the whole order to a dock, where it leaves the
+warehouse. An order is complete when it leaves.
+\note{``An order is released'' was not a sentence of its own, and ``released''
+belongs to tasks (\#13a). The reason for one workstation is that packing is
+abstracted away (\#13b). The one workstation itself comes from the order
+picking one workstation in Items and orders.}
+%Does agent bring unit to one workstation? it also brings it to a shelf is it clear here what we talk about and why?
+
+\subsection*{What a task is}
+\old{The agents move the goods in trips, and each trip is a task.}
+\new{Agents move units in trips, and each trip is a \emph{task}.} One agent
+serves a task. It moves to where the task picks up, takes the \old{goods}\new{units}
+and moves to where the task delivers. This is the task of multi-agent pickup
+and delivery of \cite{ma2017lifelong_mapf}.
+
+\old{Goods flow through the warehouse in three ways, so there are three kinds
+of task.}
+\new{Units move through the warehouse in three ways, so there are three kinds
+of task.} Stock comes in, and a \emph{put-away} carries one pallet from a dock
+to the shelf the storage rule chose. Orders are filled, and a \emph{pick}
+carries units of one order line from a shelf to the order's workstation.
+Finished orders go out, and a \emph{shipment} carries a whole order from its
+workstation to a dock. The table sums them up.
+\note{One word for the thing that moves, ``unit'', and ``goods'' only inside
+``goods-to-person'' (\#12). The back reference to Stock on the shelves stays.}
+% Does it move units or a order line from the storage system is it but for a agent it is just a unit... 
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Kind} & \textbf{Picks up at} \new{$s_j$} & \textbf{Delivers to}
+\new{$g_j$} & \textbf{Carries} & \textbf{Created} \\
+\midrule
+Put-away & a dock & a shelf & \old{one pallet of one SKU}\new{$Q$ units of one SKU} & \old{at the storage update}\new{by the warehouse at a storage update} \\
+Pick & a shelf & a workstation & \old{units of one order line, from one shelf}\new{units of one order line} & \old{when its order came in}\new{by the warehouse when stock is free} \\ % REmove from a shelf already defined in pick up at. table does not need s_j and g_j 
+Shipment & a workstation & a dock & \old{the whole order}\new{all units of one order} & \old{when the last pick is delivered}\new{by the warehouse when the last pick is delivered} \\
+\bottomrule
+\end{tabularx} %Agaion the by the warehouse is just a weird thing to add do not add i. Is it the storage rule or what are we refering the created tab? 
+\end{center}
+\note{The symbols sit in the headers so the reader can tie $s_j$ and $g_j$ to
+the table (\#15a). ``Created'' answers who creates tasks (\#19). A pick is
+created when free units exist, which can be later than its order (\#21). I did
+not add a sentence per task kind, because the paragraph above already gives the
+flow.}
+
+\new{An agent carries any number of units in one trip. A real vehicle has a
+capacity, so this is a simplification. It keeps every task one trip, as in
+MAPD.}
+\old{An agent can carry any amount, so every task is one trip, as in MAPD.}
+The dock of a shipment or a put-away is drawn at random, because which dock a
+truck uses has nothing to do with where the stock is.
+\note{Names the assumption and the alternative (\#14).}
+
+\textit{Figure of the task route, task definition (5 things) and the example
+$\tau_1$ stay as they are. In the text after the equation only ``Table gives
+$s_j$ and $g_j$'' stays, since the symbols are now in the table.}
+
+\subsection*{Promised stock}
+A unit is promised to a pick when the pick is created, and it leaves the shelf
+when the agent picks it up. Between the two it is \emph{reserved}. It is still
+on the shelf and still takes up room, but no other pick can take it. Without
+this, two picks could be sent for the same last unit. Write $r_t(k,v)$ for the
+units of SKU $k$ on shelf $v$ promised to picks not yet picked up, so
+$x_t - r_t$ is the stock still free to promise. \new{The warehouse keeps this
+count, not the agents.}
+\new{Do not mix $r_t$ up with $x^{\mathrm{in}}_t$. The units of $x^{\mathrm{in}}_t$
+are on their way to a shelf and not on it yet. The units of $r_t$ are on a
+shelf and already promised.}
+\note{Answers ``is it not the same as $x^{\mathrm{in}}$?'' (\#15c) and ``who
+keeps it?'' (\#15d). It also takes over the one useful sentence of the
+put-away paragraph that is cut below, ``units on their way to a shelf are not
+free'' (\#20).}
+% Do not add we should just be more clear with the definition of promised good and incoming goods, problem is more lack of defining incoming goos
+
+\subsection*{Which shelf a pick takes from}
+An order line may find its SKU on several shelves. \new{The warehouse, not the
+agent, chooses the shelf.} It takes the units from the shelf nearest the
+workstation first. If that shelf has enough free units, the order line becomes
+one pick. If not, the order line takes what that shelf has free and the rest
+from the next nearest shelf. \new{A pick has one shelf, so a shortage on that
+shelf becomes a second pick from the next one.} Each shelf it takes from gives
+a pick of its own, and any free agent can take each of them. So two agents can
+serve one order line at the same time.
+% Here should we just state the warehouse and not say the agent does not. With defining on then the opsiontion is not true therfore dont need to argue for warehouse then not not agent. 
+% A pick has one shelf? not a good sentence, os what we are trying to state is that a pick task can only take from one shelf, since it is the warehouse defining what to take and from where. 
+\new{One agent could serve both picks in one trip with two stops. A task in
+MAPD has one pickup and one delivery, so this is left out. It is a limit of the
+model and is listed under the limits of the model.}% so this should be in limitation or where does it fit?  
+
+\note{(\#16a). I kept your guess that this costs congestion-aware storage
+more out of the text, because nothing tests it. The last sentence needs a line
+in the limits section. Question 3.}
+The figure and its example stay (4 tea at $W_1$, shelf $A$ with 1 tea, shelf
+$C$ with 5, picks served by $a_1$ and $a_2$).
+
+\subsection*{The pickup rule}
+% Does the shelf give it or is it the task or the storage rule that defines this? The wording becomes hard to know what controls what here. 
+% Does the d_G become readable should it not just be the nearst first is a simple rule whereas do we need to defined all of it? 
+This is the \emph{pickup rule}. \new{Each shelf gives what the order line still
+needs, but no more than it has free.} Formally, take an order line for $q$
+units of SKU $k$ at workstation $g$.
+\old{List the shelves that hold free units of $k$ as $v_{(1)}, v_{(2)}, \dots$,
+nearest to $g$ first, by the distance $d_G(v_{(i)},g)$.}
+\new{Let $v_1,\dots,v_n$ be the shelves that hold free units of $k$, with the
+nearest to $g$ first, so $d_G(v_1,g) \le \dots \le d_G(v_n,g)$.}
+\new{Shelf $v_i$ still needs to cover $q$ minus what the earlier shelves give.
+It can give what it has free. It gives the smaller of the two:}
+\begin{align*}
+\new{\text{needed}_i} &\new{= q - \textstyle\sum_{l<i} h_l,} && \new{\text{what is still missing}}\\ % Nope
+\new{\text{free}_i} &\new{= x_t(k,v_i) - r_t(k,v_i),} && \new{\text{what the shelf can give}}\\ % Nope
+\new{h_i} &\new{= \min(\text{needed}_i,\ \text{free}_i).} && \new{\text{units taken from shelf } v_i} & Nope
+\end{align*}
+
+% WE can make it readable without making it trash. So we should focus on the reability and my question was more to understand it. 
+% We cannot use q(i) that is too complicated. Can we use a simplier or just state that the storage rules has some letter and then we can repeat the
+% when they are not in the same "type" of math. Does that make sense? So if we define it it a group of storage for some symbol, stochacasting game is another math problem and so on. 
+\old{$q^{(i)} = \min\bigl(q - \sum_{l<i} q^{(l)},\; x_t(k,v_{(i)}) - r_t(k,v_{(i)})\bigr)$}
+Each shelf with $h_i > 0$ gives one pick of $h_i$ units. With the numbers of
+the figure, $A$ is $v_1$ and $C$ is $v_2$, so $h_1 = \min(4,1) = 1$ and
+$h_2 = \min(4-1,\,5) = 3$.
+\new{For the first shelf the sum is empty, so $h_1$ is the smaller of $q$ and
+what it has free.}
+\old{A storage rule may list the shelves in another order, as Section
+``The storage rule'' describes.}
+\new{The order of the shelves is the ranking of the shelves. Here it is the
+distance, and a storage rule may change it.}
+\note{The explanation in words comes before the formula (\#16c). $q^{(i)}$ is
+renamed because $q$ was used for three things, and the letter $u$ of the
+review is taken by the action in the notation table, so I used $h$ for the units
+handed over. Question 2. $v_1,\dots,v_n$ replaces $v_{(i)}$ (\#16b). The last
+sentence names what the storage rule may change (\#17). The code ranks by the
+distance plus the standing-still estimate under congestion-aware storage and
+breaks ties by vertex id. That is told in the storage rule, which points back
+to this rule, because the Problem Formulation points back only. Question 4.}
+
+\subsection*{The stock condition}
+\textit{Moved up and made short, directly after the pickup rule.}
+\new{Every pick this gives meets the \emph{stock condition}.} When the pick is
+created, its shelf holds the units it asks for, and they are not promised to
+another pick. Formally, at the step $t$ the pick is created, before its own
+units are promised,
+\[ x_t(k_j,s_j) - r_t(k_j,s_j) \ge q_j . \]
+\old{An order line only takes free units, so every pick it creates meets the
+stock condition.}
+The reservation then keeps the units there until the agent arrives.
+\old{No pick is created for stock that is not on the shelf or is already
+promised.}
+\new{The warehouse creates a pick only for units that are on a shelf and not
+promised.}
+\note{The condition follows from the rule, since each shelf gives at most what
+it has free (\#18). It stays because the equation label is used later, but it
+now reads as a consequence. If the label is not needed, the whole paragraph can
+go. Question 5.}
+% Good 
+\subsection*{The put-away paragraph}
+\old{A put-away has no stock condition, because it takes nothing from a shelf.
+What it needs is room on its shelf, and the storage update set that room aside
+when it chose the shelf. Neither has a shipment, because its units are already
+at the workstation. Units on their way to a shelf are not free, so no pick can
+take them.}
+\note{Cut. It repeats what Stock on the shelves says about a pallet on its way,
+and it is not needed to understand a pick (\#20). The one useful sentence moved
+to Promised stock.}
+% Good
+\subsection*{Running out}
+Picking uses stock up, and new stock only comes every $\Delta$ timesteps. So a
+SKU can run out. An order line that finds too few free units takes what there
+is and waits for the rest.
+\old{The rest becomes a pick when stock arrives. An order line whose units are
+still on their way waits for the put-away to be delivered.}
+\new{The warehouse keeps the waiting order line and tries the pickup rule on it
+again every step. A pick is created only when free units exist. This is after
+the put-away is delivered, because units on their way are not free. The oldest
+waiting order line is served first.}
+A pick made from an order line that waited keeps the release time of its order,
+so the wait for stock counts in the service time. It counts as waiting for an
+agent from the step it is created.
+\old{Until then its order line is one of the order lines waiting for stock, so
+the backlog $N_t$ never counts it twice.}
+\note{The mechanism was missing (\#21). No task exists while the line waits,
+because the warehouse holds the line. The first in, first out order is what the
+code does (checked above). I cut the backlog sentence, because $N_t$ is not
+defined yet at this point (\#22). The place where $N_t$ is defined should say
+that waiting order lines count once. Question 6.}
+
+% good 
+\section*{What I did not touch}
+The paragraph on \emph{A task's life} (comments \#23 to \#26) and the earlier
+sections (\#1 to \#11) are not in this review. The comments \#12 and \#14
+touch the same words in Stock on the shelves. I changed only the Tasks section
+here.
+
+\section*{Questions}
+\begin{enumerate}
+\item Do you want the order of the paragraphs kept, or the stock condition moved
+up to follow the pickup rule at once, as proposed? (\#18)
+\item The letter for the units a shelf hands over. $u$ is taken by the action.
+I propose $h_i$. Is that fine, or do you prefer another letter? I have not yet
+checked $h$ against the whole notation table.
+\item The multi-stop limit needs a line under the limits of the model. Do you
+want me to add it in the same change?
+\item The ranking is only named here, and the storage rule gives it its form
+later and points back. Is that how you want it, given that the chapter points
+back only?
+\item Keep the stock condition as a labelled equation, or cut it? I cannot
+see where the label is used outside this section without a search.
+\item The first in, first out rule is what the code does. Should it be a
+statement of the model, as proposed, or left to the Method?
+\end{enumerate}
+\end{document}

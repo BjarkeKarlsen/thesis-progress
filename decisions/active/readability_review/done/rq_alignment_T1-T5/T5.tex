@@ -1,0 +1,244 @@
+% T5, drafted 2026-11-26. Threats p. 64 and p. 65, contribution 3, lock and stall names.
+\section{T5, threats, contribution and the names of the stop measures}
+
+Four fixes. Two threats to validity describe runs the thesis no longer
+reports, contribution 3 promises more than the learned controllers give,
+and the lock and the stall both use 200 steps at 16 agents while they
+measure different things.
+
+% -----------------------------------------------------------------
+\subsection{T5.1 The checkpoint threat}
+
+\textbf{Where.} \lab{thesis/Chapters/5.Experiments.tex}, Threats to
+validity, the item tagged \lab{[A99]} (line 830).
+
+\begin{itemize}
+  \item \old{The checkpoint is chosen on runs of 2000 steps and tested on
+    10000. Every learned policy did better in validation than in the test.}
+    \new{The checkpoint is chosen on 5 validation seeds, each played for
+    16\,000 steps with no warm-up left out. The test plays 20 other seeds
+    for 10\,000 steps and leaves the first 5000 out. Every chosen policy
+    served more of the work in validation than in the test, by 0.06 to
+    0.25. The checkpoint that did best on 5 seeds may have been lucky on
+    them, and validation also counts the first steps, before a queue has
+    built up.}
+\end{itemize}
+
+\note{The old item is true only of the first stage (500\,000 steps on
+2000-step episodes). The reported 16-agent policies are the long runs.
+\lab{evaluate_run.py validate_checkpoint} validates ``under the rule and
+the episode length the run trained with''. Every long run's
+\lab{evaluation.json} under \lab{~/thesis_runs/evaluation/fleet_16/<arm>/<run>/evaluation_served_horizon10000_warmup5000/}
+records validation horizon 16000, warm-up 0, seeds 100000 to 100004, and
+test horizon 10000, warm-up 5000. This matches 8.1 Training, the
+Discussion (``chosen on runs of the same length'') and Appendix J
+(``Validation plays the episode length the run trained on'', \lab{[A109]}).
+GAPS \lab{[A144]} already dropped \lab{fleet16_val_vs_test.png} because
+``validation is no longer shorter than the test''. The item was added in
+thesis commit \lab{4334a90} (2026-11-23), before the long runs replaced the
+first runs in the tables.}
+
+\note{The second sentence still holds for the long runs. Chosen
+checkpoint, mean served share over its 5 validation seeds against the 20
+test seeds (both recounted with \lab{served_counts.recount}). The test
+column equals Table 8.4 and \lab{tab:app:check:16}.}
+
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{fixed} & \multicolumn{2}{c}{demand} & \multicolumn{2}{c}{cong.-aware}\\
+controller & val. & test & val. & test & val. & test\\
+\midrule
+centralised   & 0.85 & 0.78 & 0.74 & 0.68 & 0.87 & 0.81\\
+section-based & 0.96 & 0.76 & 0.90 & 0.74 & 0.95 & 0.79\\
+decentralised & 0.36 & 0.29 & 0.62 & 0.53 & 0.91 & 0.80\\
+with messages & 0.79 & 0.63 & 0.94 & 0.69 & 0.95 & 0.78\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Why validation is higher was not tested. The two reasons in the new
+text are the two differences between validation and test, the choice
+among about 13 checkpoints on the same 5 seeds and the window measured.
+Neither is shown to be the cause, so the text says ``may''.}
+
+% -----------------------------------------------------------------
+\subsection{T5.2 One policy under every rule}
+
+\textbf{Where.} \lab{thesis/Chapters/5.Experiments.tex}, Threats to
+validity, the item after the work-left-open item (line 837).
+
+\begin{itemize}
+  \item Each controller and rule has one training run. A rule whose policy
+    does better may only have had a better run. \old{Playing one policy
+    under every rule separates the two, and there the rule alone made no
+    difference.} \new{Several training runs per rule would be needed to
+    tell the two apart.}
+\end{itemize}
+
+\note{The test did exist, and it was dropped. It is ``Regime 1'', the
+policy trained under fixed storage played under congestion-aware storage,
+once \lab{app:results:regime1} with \lab{tab:app:regime1:16} in Appendix L.
+GAPS \lab{[A114]} (approved 2026-11-23, \lab{review_training_setup.pdf} v3)
+removed it from the thesis, and its rows and text are kept in
+\lab{thesis-progress/results/dropped/regime1_fixed_trained/} (README, and
+\lab{text/experiments_rule_alone_sentence.tex}). What it showed, at 16
+agents on 20 seeds, in tasks per step: centralised 0.143 under fixed and
+0.143 under congestion-aware storage, decentralised 0.025 and 0.028, the
+95\,\% interval holding zero both times. The section-based and messages
+rows were never filled at 20 seeds. Demand storage was not played. The
+policies were the old 500\,000-step ones, not the long runs reported now.
+\lab{[A114]} gives the reason it went, ``one training run per rule could
+not separate rule from training anyway''. The threat sentence arrived in
+the same commit, \lab{4334a90}, and still points at the dropped test. So
+the last sentence goes. The green sentence is optional.}
+
+% -----------------------------------------------------------------
+\subsection{T5.3 Contribution 3}
+
+\textbf{Where.} \lab{thesis/Chapters/2.Introduction.tex}, Section
+\lab{sec:pd-contributions}, item 3 (line 206).
+
+\begin{enumerate}\setcounter{enumi}{2}
+\item A simulator built on that model\old{. Between two runs of one fleet
+  size only the storage rule or only the controller changes. A difference
+  between fixed and demand storage can then be traced to storage itself
+  and not to a different setup.}\new{, in which the storage rule and the
+  controller can be changed one at a time while the warehouses and the
+  orders stay the same. Token Passing needs no training, so between its
+  runs under fixed and demand storage only the storage rule changes, and
+  a difference can be traced to storage itself. A learned controller is
+  trained under each rule on its own, so its difference may also come
+  from a better or a worse training run.}
+\end{enumerate}
+
+\note{8.1 Training (\lab{[A114]}): ``Each storage rule has its own policy,
+trained under the rule it is tested with'', and Warm-up and pairs
+(\lab{[A142]}): ``A pair is then the same test seed played by two
+policies.'' So the old sentence holds for Token Passing only. The new
+wording keeps the claim where it is true and matches the corrected threat
+of T5.2. ``Robot'' is not needed in the item, so the Chapter 2 word rule is
+kept.}
+
+% -----------------------------------------------------------------
+\subsection{T5.4 Lock and stall}
+
+\textbf{What was checked.} The stall length is not a flat 200 steps. It is
+the time in which 36 order lines arrive at the main load, 400, 200, 120 and
+60 steps at 8, 16, 32 and 64 agents (\lab{H.Horizon.tex},
+\lab{app:cal:stall}, \lab{[A118]}). So 8.1 is right that it grows with the
+time between tasks, and L.1.2 is right only because it sits in the 16-agent
+section. The lock threshold is 200 steps at every fleet size
+(\lab{[A136]}). The two share the number 200 only at 16 agents, by chance.
+
+\note{The two measures mark different seeds. Recomputed from the long-run
+test rows (\lab{longest_completion_gap} over 200) and the lock replays
+(\lab{locks_README.md}, step 2b). Under fixed storage the decentralised
+controller stalls on 200005, 200008 to 200011, 200014 to 200017, and locks
+on 200002 to 200004, 200007, 200009 to 200011, 200013, 200018. Only 200009,
+200010 and 200011 do both. The section-based controller stalls on 3, 2 and
+1 seeds and never locks. With messages it is 5, 7, 3 stalls against 2, 0, 1
+locks. In all, 33 of the 240 learned test runs stall and none of them keeps
+up.}
+
+\paragraph{Chapter 8, Setup, ``Stalls''} (\lab{5.Experiments.tex},
+line 295).
+
+A fleet can also jam for a stretch and then catch up. Its throughput
+recovers, so it passes the check, and its service time carries the jam.
+The jam is counted on its own as a stall. A stall is a stretch after the
+warm-up in which no agent finishes a task for longer than a set length
+(Appendix~\ref{app:cal:stall}). A light load leaves longer quiet
+stretches, so the length grows with the time between tasks\new{. It is
+the time in which 36 order lines arrive, 200 steps at 16 agents}. It looks
+at the whole fleet and not at one agent, \dots
+
+\paragraph{Chapter 8, Results, the lock definition} (\lab{5.Experiments.tex},
+line 451, after ``\dots fixed before the learned runs were counted.'').
+
+\new{A lock is not a stall. A stall needs the whole fleet to stop
+finishing tasks, while a lock needs only two agents side by side, and the
+rest of the fleet may keep working. The lock threshold is 200 steps at
+every fleet size, while the stall length follows the load.}
+
+\paragraph{Chapter 8, Threats, the lock item} (line 850). The word
+``jam'' already names a stall in 8.1, so the lock item stops using it.
+
+The lock measure itself is limited. It sees two neighbouring agents that
+stand still for 200 steps, not why they stand still, and \old{a jam of
+three agents or a stop of 150 steps does not count}\new{three agents stuck
+in a row, or two that stand still for 150 steps, do not count}.
+
+\paragraph{Appendix L, 16 agents} (\lab{L.Results.tex}, line 143).
+
+\old{A run stalls when no task finishes for more than 200 steps
+(Appendix~\ref{app:horizon}).}\new{A run stalls when no agent finishes a
+task for longer than the stall length, 200 steps at 16 agents
+(Appendix~\ref{app:cal:stall}). A stall stops the whole fleet. It is not
+a lock, which holds two neighbouring agents (Table~\ref{tab:app:locks}).}
+Token Passing never stalls, and neither does the centralised controller.
+The others stall only where they fall behind. The decentralised controller
+stalls on 9 seeds under fixed storage, and the one with messages on 3 to 7
+seeds under every rule. \new{The two measures mark different seeds. Under
+fixed storage the decentralised controller stalls on 9 seeds and locks on
+9, and only 3 seeds do both. The section-based controller stalls on 1 to 3
+seeds under each rule and never locks.}
+
+\paragraph{Appendix H, the stall length} (\lab{H.Horizon.tex}, line 155).
+The count still names the 11 long runs home on 2026-11-23. All 12 are
+evaluated now.
+
+At 16 agents 33 of the \old{220}\new{240} test runs of the learned
+controllers stall, and none of them keeps up.
+\note{Recounted 2026-11-26 from the test rows of the 12 long runs listed in
+\lab{results/L_results/long_runs_16/tables.py}. The TODO comment on the recount goes with it.}
+
+\paragraph{Optional, Appendix L, after the lock table} (\lab{L.Results.tex},
+after the paragraph ending ``\dots its longest lock lasts 1859 steps.'').
+
+\new{A lower threshold counts more seeds but keeps the order of the
+controllers. At 100 steps the decentralised controller locks on 13, 7 and 2
+of the 20 seeds at 16 agents, under fixed, demand and congestion-aware
+storage, and the one with messages on 5, 5 and 3. The centralised and
+section-based controllers still lock on none. At 50 steps the section-based
+controller locks on 4 and 2 seeds under fixed and demand storage, and the
+decentralised controller on 11 seeds at 8 agents, where no seed comes near
+200 steps.}
+
+\note{Numbers from \lab{thesis-progress/results/L_results/scaling/perf/locks_README.md},
+``Step 2c'' (2026-11-26, 215 replays on the Lenovo, 0 mismatches, counted
+with \lab{~/thesis_runs/locks_replay/thresholds.py}, not \lab{collect.py},
+whose counts at 50 and 100 are wrong). At 16 agents, seeds that lock at 50,
+100 and 200 steps: decentralised fixed 18, 13, 9, demand 13, 7, 1,
+congestion-aware 10, 2, 0. With messages fixed 13, 5, 2, demand 8, 5, 0,
+congestion-aware 6, 3, 1. Section-based fixed 4, 0, 0, demand 2, 0, 0,
+congestion-aware 0. Centralised 0 throughout. Token Passing's pair
+stand-still was never replayed. Its longest single stand-still bounds it,
+20 to 30 steps at 8 and 16 agents. The README gives two sets for that bound
+(23, 30, 55, 64 in step 1b and 20, 25, 43, 74 in step 2c). Chapter 8 uses
+74, the step 2c set. The author keeps 200.}
+
+% -----------------------------------------------------------------
+\subsection*{Questions for T5}
+\begin{enumerate}
+  \item Threat on the checkpoint: keep the corrected item (16\,000-step
+    validation, a gap of 0.06 to 0.25 in served share), or delete it?
+  \item Threat on one training run: delete only the last sentence, or also
+    add ``Several training runs per rule would be needed to tell the two
+    apart''?
+  \item Should the dropped Regime 1 test stay out of the thesis entirely,
+    as \lab{[A114]} decided, or come back as a first-stage footnote?
+  \item Contribution 3: is it right to name Token Passing as the one clean
+    storage comparison and say a learned controller's difference may come
+    from its training run?
+  \item 8.1 says a fleet can stall ``and then catch up'', but none of the
+    33 stalled test runs keeps up. Keep the sentence, or say a stall marks
+    a run that falls behind?
+  \item Add the sentences that a lock is not a stall to Chapter 8 and
+    Appendix L, with the different-seeds sentence in Appendix L only?
+  \item Keep ``jam'' for the stall only, and say ``stuck'' for agents in a
+    lock?
+  \item Fix the count in Appendix H from 220 to 240 runs with this task?
+  \item Add the optional 50 and 100-step sentence to Appendix L, widen
+    \lab{tab:app:locks} to four thresholds instead, or leave both out?
+\end{enumerate}

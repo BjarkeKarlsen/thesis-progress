@@ -1,0 +1,401 @@
+\section{T6, the benchmark check}
+
+This part has four pieces. First the inventory of the benchmark rows and what
+is missing for one complete shared set. Then the proposed new section of
+Appendix K, the new section of Appendix D and the paragraph for Section 8.3.
+The benchmark gets no research question in Chapter 2. Its own question sits in
+its Appendix K section.
+
+\note{Rows read on 2026-11-26. PC: \lab{~/thesis_runs/bench_learned/decentralised.jsonl},
+\lab{decentralised_comm.jsonl} (with the split; \lab{decentralised_comm_nosplit.jsonl}
+is the same runs without it, identical in every field it has),
+\lab{centralised.jsonl} (a copy of the Lenovo file, byte for byte the same).
+Lenovo only: \lab{/root/bench_learned/section.jsonl}, read over ssh, not copied
+to the PC yet. Every row carries the Token Passing run on its own sequence
+(field \lab{tp}). The Token Passing part is the same in all four files, and
+the same as the 30 matching rows of the Token Passing check
+(\lab{thesis-progress/results/K_checks/ma2017/ma2017.jsonl}), makespan and
+service time, 30 of 30.}
+
+% ------------------------------------------------------------------
+\subsection{What exists, and what the shared set still lacks}
+
+The grid is 4 learned controllers and Token Passing, at 10, 30 and 50 agents,
+one task every 5 steps (0.2 a step) and every 2 steps (0.5 a step), seeds 0
+to 4. That is 30 runs per controller, and all 120 learned runs exist. Each
+learned controller plays the checkpoint its 16-agent test under
+congestion-aware storage uses (checked against the evaluation logs).
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llllcc}
+\toprule
+controller & policy, checkpoint & code & split & runs & all 500 done \\
+\midrule
+decentralised & \lab{congestion_long}, 10 & PC, 9ada3ff & yes & 30 & 30 \\
+with messages & \lab{congestion_long_part2}, 2 & PC, 9ada3ff & yes & 30 & 30 \\
+centralised & \lab{congestion_long}, 13 & Lenovo, before \#219 & \textbf{no} & 30 & 30 \\
+section-based & \lab{congestion_long_part2}, 11 & Lenovo, 9ada3ff & yes & 30 & \textbf{27} \\
+Token Passing & in every row & as the row & yes & 30 & 30 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Code ``PC'' is \lab{~/worktrees/bench-learned}, Lenovo is
+\lab{/root/code/bench_learned} (centralised) and \lab{/root/code/bench_learned2}
+(section-based). Token Passing is never overridden, its blocked time is all
+chosen waits.}
+
+The full numbers are in the proposed Appendix K table below. The gaps:
+
+\begin{enumerate}[nosep]
+\item \textbf{Centralised has no blocked split.} Its batch ran on the code
+  before PR \#219. The claim mask should keep a centralised agent from ever
+  being overridden, but the section-based controller has the same mask and is
+  still overridden 0.1 to 0.8 steps per task, so 0 cannot be assumed.
+  \emph{Closes with}: the 30 centralised runs again from
+  \lab{/root/code/bench_learned2} (or the PC worktree), checkpoint 13,
+  \lab{--horizon 10000 --with-tp}, same grid. Every existing field should come
+  out the same, as the rerun with messages did. The first batch took about
+  155 minutes of run time summed (28, 48 and 78 minutes at 10, 30 and 50
+  agents), so about one hour at 3 at a time.
+\item \textbf{Three section-based runs did not finish.} At 50 agents, one task
+  every 5 steps, seeds 1 (499 of 500) and 2 (498), and one task every 2 steps,
+  seed 2 (499). They stopped at the 10000-step limit, so they have no makespan,
+  and their service, travel and blocked means cover the finished tasks only.
+  Seed 3 finished both rates, but late (makespan 8344 and 7792 against about
+  2650 and 1800 for the others), so one task was held up for thousands of
+  steps there too. \emph{Closes with}, if wanted: the same three runs with a
+  higher limit, for example \lab{--horizon 30000}. A run is fixed by its seed
+  (the rerun with messages repeated every row), so the first 10000 steps
+  repeat and only the end is added. Otherwise they stay in the table as
+  unfinished, which the draft below does.
+\item \textbf{The harness check covers two controllers.} The one-episode
+  check (\lab{scripts/ma2017_equivalence.py}, test seed 200000, 300 steps) was
+  run for centralised and decentralised only. \emph{Closes with}: the same
+  command for with messages (\lab{decentralised_comm/congestion_long_part2},
+  checkpoint 2) and section-based (\lab{section/congestion_long_part2},
+  checkpoint 11), a few minutes each. It runs the warehouse's own zones, so the
+  three column bands of the grid stay unchecked by it.
+\item \textbf{Records.} The section-based rows live only on the Lenovo. The
+  benchmark code is uncommitted on \lab{feat/benchmark-learned} in
+  \lab{~/worktrees/bench-learned}, and the rows hold no commit. \emph{Closes
+  with}: copy the four row files to
+  \lab{thesis-progress/results/K_checks/ma2017_learned/} (small) and commit the
+  code, so the appendix can name it.
+\item \textbf{Not part of the set, optional.} Token Passing with the
+  oldest-first rule (no code yet). Fleets of 20 and 40 and the rates of 1 to
+  10 tasks a step (Table K.x has them for Token Passing only). The large map
+  runs separately.
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\subsection{Appendix K, a new section after ``Token Passing against a published result''}
+
+\new{\textbf{The learned controllers on the same map}} \lab{app:repro:malearned}
+
+\new{The learned policies can also play the small warehouse of
+\citet{ma2017lifelong_mapf}, without new training. The question is whether
+the policies trained with 16 agents in the generated warehouses finish the
+task stream of that map, and how long their tasks take next to Token Passing
+on the same task sequences. The map has no stock and no orders, so storage
+plays no part and no research question rests on this check. It shows how far
+the policies carry over to a map of another shape, as the test of scale does
+for larger warehouses.}
+
+\new{Each learned controller plays the policy that was tested under
+congestion-aware storage at 16 agents. Its network, its window, its messages,
+conflict resolution and the assignment rule stay as trained. Only the map, the
+task stream and the number of agents change. The section-based controller
+splits the map into three bands of columns, as many zones as it trained
+with. A run stops when the last task is finished, or after 10000 steps.}
+
+\new{The runs use 10, 30 and 50 agents, with one task every 5 steps and one
+every 2 steps, on seeds 0 to 4. These are the two lowest rates of
+Table~\ref{tab:app:ma2017}. At both, Token Passing with 30 or 50 agents serves
+a task in 35 to 41 steps, so a slower controller shows as a longer service
+time and not as a queue that every controller shares. The starting cells and
+the 500 tasks come from the seed, as in the Token Passing check. Every
+controller therefore meets the same starts and the same tasks, and Token
+Passing gives exactly the runs of Table~\ref{tab:app:ma2017}.}
+
+\new{Every task cell is given the role of a shelf. In the warehouse model a
+pick starts at a shelf and a put-away ends at one, so a task from one shelf to
+another is a task the policies know. A first version gave each task cell the
+roles of a shelf and a workstation at once. No policy had met a position with
+two roles, and the centralised agents then never stepped onto their pickups,
+so those runs were set aside. Token Passing reads no roles, so its runs are
+the same either way.}
+
+\new{The two sides hand out tasks differently. The learned controllers keep
+the rule of the thesis, which gives the oldest waiting task to the nearest
+free agent. Token Passing lets a free agent take the task nearest to it. When
+many tasks wait, the nearest one is usually close, so part of a gap in service
+time can come from the rule and not from the moves.}
+
+\new{A check guards the code that carries a policy to the map. One episode of
+a 16-agent test warehouse, seed 200000, was played for 300 steps twice, once
+through the normal evaluation and once through the code of this check. For the
+centralised and the decentralised controller every measure came out the
+same.}
+\mockup{the same check for the controller with messages and the
+section-based controller (gap 3), then ``For all four learned controllers''.}
+
+\new{The tables here also give the makespan, the step at which the last task
+is finished. The main experiments leave it out, because a lifelong run never
+finishes its tasks (Section~\ref{sec:pf:measures}). This stream has 500 tasks,
+so it does finish, and Ma et al.\ report the makespan, so it is kept to
+compare with them. It says little about single tasks. With one task every 5
+steps the last task joins at step 2495, so a fleet that keeps moving finishes
+soon after, however long each task took. With 10 agents the decentralised
+controller finishes 4\,\% after Token Passing, while its tasks take 2.5 times
+as long.}
+
+\begingroup\color{newc}
+\begin{center}
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    & runs & \multicolumn{2}{c}{service time} & wait for & & & of it & \\
+    controller & finished & mean & range & an agent & travel & blocked & overridden & makespan \\
+\midrule
+\multicolumn{9}{l}{\emph{10 agents, one task every 5 steps}}\\
+Token Passing & 5 & 34.8 & 34 to 35 & 1.4 & 32.5 & 0.9 & 0.0 & 2536 \\
+decentralised & 5 & 88.0 & 49 to 147 & 40.5 & 42.3 & 5.2 & 3.6 & 2633 \\
+with messages & 5 & 53.0 & 41 to 88 & 10.1 & 39.2 & 3.7 & 1.5 & 2601 \\
+centralised & 5 & 761.3 & 713 to 800 & 682.8 & 72.3 & 6.1 & $\cdot$ & 4018 \\
+section-based & 5 & 1475.3 & 1414 to 1559 & 1368.3 & 104.3 & 2.8 & 0.1 & 5496 \\
+\midrule
+\multicolumn{9}{l}{\emph{10 agents, one task every 2 steps}}\\
+Token Passing & 5 & 87.7 & 81 to 94 & 65.3 & 21.4 & 1.0 & 0.0 & 1163 \\
+decentralised & 5 & 815.5 & 760 to 900 & 763.9 & 45.8 & 5.8 & 4.1 & 2620 \\
+with messages & 5 & 715.9 & 654 to 772 & 667.9 & 43.4 & 4.6 & 2.0 & 2442 \\
+centralised & 5 & 1445.6 & 1403 to 1516 & 1369.1 & 70.7 & 5.9 & $\cdot$ & 3892 \\
+section-based & 5 & 2221.5 & 2193 to 2248 & 2114.4 & 104.3 & 2.8 & 0.1 & 5495 \\
+\midrule
+\multicolumn{9}{l}{\emph{30 agents, one task every 5 steps}}\\
+Token Passing & 5 & 34.9 & 34 to 36 & 1.4 & 32.6 & 1.0 & 0.0 & 2538 \\
+decentralised & 5 & 30.6 & 29 to 32 & 0.0 & 28.0 & 2.5 & 1.5 & 2532 \\
+with messages & 5 & 34.0 & 33 to 36 & 0.0 & 31.4 & 2.6 & 0.8 & 2545 \\
+centralised & 5 & 54.7 & 53 to 56 & 0.0 & 48.8 & 6.0 & $\cdot$ & 2565 \\
+section-based & 5 & 85.7 & 84 to 88 & 0.0 & 83.0 & 2.7 & 0.1 & 2664 \\
+\midrule
+\multicolumn{9}{l}{\emph{30 agents, one task every 2 steps}}\\
+Token Passing & 5 & 40.6 & 40 to 41 & 4.1 & 34.6 & 1.9 & 0.0 & 1060 \\
+decentralised & 5 & 693.4 & 426 to 958 & 553.6 & 110.7 & 29.1 & 21.6 & 2484 \\
+with messages & 5 & 341.8 & 186 to 449 & 243.5 & 78.9 & 19.3 & 12.2 & 1808 \\
+centralised & 5 & 447.7 & 415 to 487 & 341.2 & 92.3 & 14.2 & $\cdot$ & 1903 \\
+section-based & 5 & 625.6 & 604 to 656 & 498.6 & 122.1 & 5.0 & 0.3 & 2393 \\
+\midrule
+\multicolumn{9}{l}{\emph{50 agents, one task every 5 steps}}\\
+Token Passing & 5 & 34.7 & 34 to 35 & 1.4 & 32.4 & 0.9 & 0.0 & 2540 \\
+decentralised & 5 & 29.7 & 29 to 31 & 0.0 & 27.3 & 2.4 & 1.4 & 2537 \\
+with messages & 5 & 34.1 & 33 to 35 & 0.0 & 31.4 & 2.7 & 1.0 & 2542 \\
+centralised & 5 & 64.1 & 63 to 65 & 0.0 & 53.1 & 10.9 & $\cdot$ & 2619 \\
+section-based & 3 & 112.3\textsuperscript{a} & 86 to 135 & 0.0 & 106.8 & 5.5 & 0.4 & 2650 to 8344\textsuperscript{b} \\
+\midrule
+\multicolumn{9}{l}{\emph{50 agents, one task every 2 steps}}\\
+Token Passing & 5 & 40.8 & 40 to 42 & 4.1 & 34.8 & 2.0 & 0.0 & 1053 \\
+decentralised & 5 & 752.5 & 318 to 1642 & 464.0 & 199.5 & 89.0 & 66.3 & 3290 \\
+with messages & 5 & 198.6 & 45 to 476 & 98.3 & 76.7 & 23.6 & 15.7 & 1525 \\
+centralised & 5 & 400.0 & 331 to 449 & 237.2 & 130.4 & 32.5 & $\cdot$ & 1901 \\
+section-based & 4 & 436.6\textsuperscript{a} & 367 to 563 & 253.1 & 172.8 & 10.7 & 0.8 & 1792 to 7792\textsuperscript{b} \\
+    \bottomrule
+  \end{tabular}
+
+  \raggedright\footnotesize
+  Times are steps per task, means over seeds 0 to 4. The range is the
+  lowest and highest seed mean. \textsuperscript{a}Over the finished tasks,
+  since two runs at one task every 5 steps and one at every 2 steps stopped at
+  10000 steps with one or two tasks left. \textsuperscript{b}The finished
+  runs only. $\cdot$ Not logged.
+
+
+  \centering Table K.y \lab{tab:app:malearned}. Learned controllers and Token Passing on the small warehouse of Ma et al., on the same task sequences.
+\end{center}
+\endgroup
+\mockup{the overridden column for the centralised controller, from the rerun
+on the code with the split (gap 1). The footnote ``$\cdot$ Not logged'' then
+goes.}
+
+\note{Generated from the rows by \lab{/tmp/claude-1000/t6/tab.py}. Service
+time is Ma et al.'s count, from a task joining to its delivery, over the
+finished tasks. Wait for an agent, travel and blocked are the study's split
+(\lab{_to_run_metrics}) and add up to the service time. Blocked includes the
+overridden steps, the chosen waits are the difference. Caption 19 words.}
+
+\begingroup\color{newc}
+\begin{center}\small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{one task every 5 steps} & \multicolumn{3}{c}{one task every 2 steps} \\
+    agents & 10 & 30 & 50 & 10 & 30 & 50 \\
+    \midrule
+    service time & 38.5 & 38.7 & 40.0 & 132.8 & 44.0 & 43.7 \\
+    makespan & 2532 & 2546 & 2540 & 1309 & 1069 & 1083 \\
+    \bottomrule
+  \end{tabular}
+
+  Table K.z \lab{tab:app:malearned:published}. Token Passing as Ma et al.\ report it for the same settings, their Table 1.
+\end{center}
+\endgroup
+\note{From \lab{MA2017_TP} in \lab{benchmarks/ma2017.py}, Table 1 of the
+AAMAS 2017 version. Kept apart from Table \lab{tab:app:malearned} because
+their task sequences and starts are not ours, so their runs are not paired
+with ours. Our Token Passing comparison with them is Table
+\lab{tab:app:ma2017}.}
+
+\new{Every run of the decentralised controllers, with and without messages,
+and of the centralised controller finished all 500 tasks. The section-based
+controller left one or two tasks unfinished in 3 of its 30 runs, all with 50
+agents.}
+
+\new{At the lower rate with 30 or 50 agents, both decentralised controllers
+keep pace with Token Passing. Without messages a task takes about 30 steps,
+with messages 34 and with Token Passing 35, and their trips are no longer than
+Token Passing's. The centralised controller takes 55 to 64 steps and the
+section-based one 86 to 112. Their agents travel further, 49 to 107 steps per
+task against 33.}
+
+\new{At the higher rate every learned controller falls behind. With 30 or 50
+agents Token Passing serves a task in 41 steps and the learned controllers in
+199 to 753. Their trips are 2 to 6 times as long, and tasks queue for a free
+agent. Messages help most here, 342 steps against 693 at 30 agents and 199
+against 753 at 50. The seeds differ widely. With messages and 50 agents three
+seeds serve a task in 45 to 48 steps and two in 375 and 476. For both
+decentralised controllers two thirds to three quarters of the blocked time are
+moves that conflict resolution refused.}
+
+\new{With 10 agents no learned controller keeps up at either rate. Token
+Passing serves a task in 35 and 88 steps, the learned controllers in 53 to
+2222, and most of that is the wait for a free agent. The centralised and
+section-based agents travel more than twice as far as Token Passing's.}
+
+\new{The policies never met a grid in training, so a result mixes the map with
+how far a policy carries over. The map, the task stream, the room per agent
+(Appendix~\ref{app:instances}) and the assignment rule all differ from the
+warehouses of the experiments. The check therefore cannot say which of them
+makes those warehouses harder for the learned controllers.}
+
+\note{Checked against the rows. Lower rate, 30 and 50 agents: decentralised
+30.6 and 29.7, with messages 34.0 and 34.1, Token Passing 34.9 and 34.7;
+travel 28.0, 27.3, 31.4, 31.4 against 32.6, 32.4; centralised 54.7, 64.1
+(travel 48.8, 53.1); section-based 85.7, 112.3 (travel 83.0, 106.8). Higher
+rate, 30 and 50 agents: travel 76.7 to 199.5 against 34.6 and 34.8, ratio 2.2
+to 5.7. Overridden share of blocked: decentralised 0.74 and 0.74, with
+messages 0.63 and 0.67. 10 agents: centralised and section-based travel 70.7
+to 104.3 against 32.5 and 21.4. Not put in the text: at 10 agents and one task
+every 2 steps Token Passing's trips are shorter than at the lower rate (21
+against 33), likely because the nearest of many waiting tasks is close. It
+fits the assignment-rule point but is an inference.}
+
+% ------------------------------------------------------------------
+\subsection{Appendix D, a new section (from review part 2, with the density check)}
+
+\new{\textbf{Our warehouses next to the MAPF benchmark maps}}
+
+\new{The MAPF benchmark maps are grids. An open cell joins every open cell
+beside it, so an agent can enter it from up to four sides.
+Figure~\ref{fig:app:benchmarkgrids} draws the small warehouse of
+\citet{ma2017lifelong_mapf}, a corner of a warehouse map of the MovingAI
+benchmark \citep{stern2019mapf} and our 16-agent warehouse in the same way. A
+grey line joins two cells an agent can move between.}
+
+\new{On the benchmark maps a task cell lies in a corridor, and other agents
+pass through it. In ours every shelf, workstation, dock and endpoint is a dead
+end beside an aisle, with a single neighbour.
+Table~\ref{tab:app:benchmarkgrids} counts this. The MovingAI map names no task
+cells, so the cells beside a rack are counted there.}
+
+\new{The small benchmark map also gives a small fleet more room. Each of its
+635 open cells is a position an agent may stand on, which gives 63 positions
+per agent with 10 agents, 21 with 30 and 13 with 50. Our warehouses have 23
+positions per agent at every size, the 16 aisle positions and the 7 shelves,
+workstations, docks and endpoints. So 30 agents on the benchmark map are about
+as crowded as our fleets.}
+
+\begin{center}
+\includegraphics[width=\linewidth]{../../../../scripts/Images/benchmark_grids.png}
+
+\small Figure D.x. \new{Three warehouses drawn as grids. On the two benchmark
+maps a task cell lies in a corridor, in ours it is a dead end.}
+\end{center}
+
+\begin{center}\small
+\color{newc}
+\begin{tabular}{lrrr}
+\toprule
+map & task cells & share with one neighbour & mean neighbours \\
+\midrule
+\citet{ma2017lifelong_mapf}, $21\times35$ & 200 & 0.00 & 3.0 \\
+MovingAI \lab{warehouse-10-20-10-2-1}, whole map & 2776 & 0.00 & 2.1 \\
+ours, 8 to 64 agents & 56 to 448 & 1.00 & 1.0 \\
+\bottomrule
+\end{tabular}
+
+Table D.x. Task cells and their neighbours on each map.
+\end{center}
+
+\note{Density, which count is like for like. Ma's 635 open cells are every
+vertex of its graph (checked, \lab{episode_graph(10, 0)} has 635 vertices, 200
+task cells, 152 start cells). Every one of them is also a cell an agent can
+pass through, since task cells and start cells lie in corridors. Ours at 16
+agents has $|V| = 368$, 23 per agent, of which 256 (16 per agent) are aisle
+vertices and 112 (7 per agent) are leaves (Appendix D, Table
+\lab{tab:instances}; the figure script counts the same, 184, 368 and 1472 cells
+at 8, 16 and 64 agents). So the review's 23 counts the same thing as Ma's 635
+(all positions an agent may stand on). Table 8.2's 16 counts pass-through
+positions only. Counted that way Ma's map still has 635, so the like-for-like
+pair is then 16 against 63, 21 and 13. Either way 30 agents is the closest
+match. I propose all positions (23), since a task cell holds an agent while it
+works. Figure not copied to \lab{thesis/Images} yet. Counts of the table from
+\lab{scripts/images/benchmark_grids.py}, Ma and ours rechecked today.}
+
+% ------------------------------------------------------------------
+\subsection{Section 8.3, a new paragraph}
+Placed after ``Relation to earlier work''.
+
+\new{\textbf{A benchmark map.} The learned policies carry over to an open
+benchmark map at a low rate of tasks, and not at a higher one. Played without
+new training on the small warehouse of \citet{ma2017lifelong_mapf}
+(Appendix~\ref{app:repro:malearned}), with 30 or 50 agents and one task every
+5 steps, the decentralised controller served a task in about 30 steps, with
+messages in 34, and Token Passing in 35. The centralised and section-based
+controllers took 55 to 112 steps. With one task every 2 steps every learned
+controller fell behind, at 199 to 753 steps against 41, and with 10 agents
+none kept up. The map, the task stream, the room per agent and the assignment
+rule all differ from the warehouses of this thesis. The check therefore does
+not tell which of them makes those warehouses harder for the learned
+controllers.}
+
+\note{Left out on purpose: makespan (it hides task times 2.5 times Token
+Passing's with 10 agents), any claim that dead ends caused the gap, and any
+comparison of blocked steps per task here with blocked steps per pick in the
+warehouse. The numbers hold on the verified rows and do not need the
+centralised split.}
+
+% ------------------------------------------------------------------
+\subsection*{Questions for T6}
+\begin{enumerate}
+\item Rerun the 30 centralised runs on the code with the blocked split, about
+  one hour on the Lenovo after its current queue?
+\item The three section-based runs that stopped at 10000 steps with tasks
+  left: keep them as unfinished, or rerun those three with a 30000-step limit
+  so they get a makespan?
+\item Run the one-episode harness check also for the controller with messages
+  and the section-based one, a few minutes each?
+\item Is Token Passing with our oldest-first rule worth adding? It would
+  separate the rule from the moves, and needs a small code change and 30 short
+  runs.
+\item Is 10, 30 and 50 agents at one task every 5 and every 2 steps the
+  complete set, without fleets of 20 and 40 or higher rates?
+\item Is the reason for the two rates the one to print, that Token Passing
+  with 30 or 50 agents keeps up at both?
+\item Appendix D density: count all positions (23 per agent, as Ma's 635 open
+  cells) or aisle positions only (16 per agent)?
+\item Should the Section 8.3 paragraph go after ``Relation to earlier work''?
+\item Copy the four row files into
+  \lab{thesis-progress/results/K_checks/ma2017_learned/} and commit the
+  benchmark code, so the appendix can name the commit?
+\end{enumerate}

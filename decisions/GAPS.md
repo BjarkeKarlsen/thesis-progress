@@ -3453,3 +3453,158 @@ Then merged and cut: "Docks without limit" folded into "No handling, packing or 
 **Why.** The first picture showed five symbol kinds before the text named them, and was not the warehouse the examples use.
 
 **Model change.** None.
+
+### [A169] Problem Formulation: twelve checks, the decision problem restated, keep-up counts move to the Experiments (author approved 2026-11-30, problem_formulation_checks.pdf)
+
+**Where.** `3.ProblemFormulation.tex`, `5.Experiments.tex` (The load and the keep-up check, The gain test, Scoring a condition), `4.Implementation.tex` (where arriving stock goes), `Appendices/A.Notation.tex`. Tagged `% [A169]`.
+
+**What.**
+- The opening says what is decided and what it costs, not that the thesis compares pairs. $\Pi$ is the three controllers, Token Passing is not in it. The decision problem no longer has the keep-up check among its conditions, a run that does not keep up is reported by its served share.
+- The keep-up counts, the served share, the threshold and `eq:throughput` move unchanged to the Experiments. The Problem Formulation keeps the idea and the backlog. "The thesis does not search for the best pair" moves to The gain test.
+- The warm-up $T_{\mathrm{warm}}$ and the measured window are defined once, and $\mathcal{Z}^{\mathrm{done}}_T$ is the orders released in the window (code: `evaluator.py`, [A66]).
+- $P_{\mathrm{ord},t}$ depends on $t$ in which SKUs are popular, and the average number of orders per step is the load.
+- A decentralised agent's action is judged by the credit group, stated once with the aim of the team reward (matches `eq:credit`).
+- The field of view carries who stands where (the Method's vertex feature).
+- Traffic reaches stock under every rule (slow put-aways, full shelves), only the path through the rule's choice of shelf is the one congestion-aware storage adds.
+- A pick counts as waiting from the step it is created, so the backlog never counts it twice. The task stages are those of the tasks that exist at $t$.
+- Chosen and forced waits both count as blocked time, with the reason, and the mean blocked time is reported split into the two (code: PR #219).
+- The Method says what a shelf's standing still measures, the whole trip of the pick.
+- The arrival rule is "a periodic-review rule that orders whole batches of $Q$", the label (R,nQ) is gone until Axsäter is checked.
+
+**Checked, no change.** M6: arrivals depend only on the orders, and a lost pallet changes no later arrival (`refill_amounts`).
+
+**Why.** The review of the Problem Formulation (problem_formulation.md) found twelve points, checked against the chapters and the code in problem_formulation_checks.pdf.
+
+**Model change.** The measured window in `eq:meanservice` is stated (the code already did it). Nothing else changes the model.
+
+### [A170] Problem Formulation is rebuilt in five parts, and the formal definitions of Appendix C come back (author approved 2026-12-01, review_pf_environment_storage.pdf version 4)
+
+**Where.** `3.ProblemFormulation.tex`, `C.ModelDetails.tex`, `03terms.tex`, and one-line reference fixes in `4.Implementation.tex`, `5.Experiments.tex`, appendices D, F, G and L. Figure `arrival_storage.png` and `shelf_loop.png` redrawn (`shelf_loop.py`). Tagged `% [A170]`.
+
+**New order.** The environment and Agents and collisions, Items and orders (new, `sec:pf:orders`), Stock on the shelves (`sec:pf:stock`, was Where the items are), Tasks (`sec:pf:tasks`, the second half of Orders and tasks) and A task's life, Who decides (the storage rule first, `sec:pf:storagerule`, then the controller). The old label `sec:pf:storage` is gone. The reason is that the old sections needed each other, and the storage rule was told in three places.
+
+**Moved.** The order stream and the SKU and unit definitions to Items and orders. The three rules, what they read, the storage update, the congestion-aware pickup ranking and the table of rules to The storage rule. "Stock stays until picked" stays with the stock.
+
+**Partly reverses [A161].** These return from Appendix C, unchanged in their equations: `eq:storageupdate`, `eq:pickuprule` with its numbers, `eq:partition`, `eq:sectionpolicy`, `eq:posg` with `tab:posg`, the transition probability and `eq:obsfunction`. `eq:waiting`, `eq:runtime` and the keep-up examples stay in Appendix C.
+
+**Wording.** Lattice for grid, $n=|V|$, $u_i(t)\in\mathcal{U}(\ell_i(t))$ defined in a sentence, reasons added for the edge cost, well-formed, the storage period, room taken, the reorder rule, the last period, standing still and the lost pallet, "popular" replaced by "most ordered", every bare "line" is "order line", terminology page extended. Two forward references remain, both to The storage rule.
+
+**Equations in symbols (added 2026-12-01).** The three equations that held words are rewritten with symbols. The order estimate `eq:estimates` sums $\nu^{\mathrm{line}}_s(k)$ over the last period. The arrivals `eq:arrivals` follow from the new count `eq:counted`, $\chi_t(k)$. The storage update `eq:storageupdate` returns $\varphi_t(k,v)$ and its first two conditions are `eq:updateroom` and `eq:updatearrived`, with $x^{\mathrm{in}}_t$ for stock on its way. New rows in the Notation table. The observation space is $\Omega_i$. $P_{\mathrm{ord},t}$ is dropped.
+
+**Model change.** None, text only.
+
+### [A171] Tasks section rewritten for readability (author approved 2026-12-02, review_tasks_v3.pdf)
+
+**Where.** `3.ProblemFormulation.tex`, the Tasks section, the paragraph on stock on its way in Stock on the shelves, one symbol change in The storage rule, and the item "Goods to person only" in the limits. Tagged `% [A171]`.
+
+**Changed.** The warehouse is defined once (the part of the model that holds orders and stock and applies the fixed rules) and creates every task. "Goods" and "units" are stated together once. The task table says a pallet, units of one SKU and all units of one order. The pickup rule is told in words first and its equation uses $w_i$ and $v_i$ in place of $q^{(i)}$ and $v_{(i)}$, with the label `eq:pickuprule` kept. The sentence that a storage rule may rank the shelves differently is gone from the pickup rule, and The storage rule says it where it gives the congestion-aware ranking. The put-away paragraph and the backlog sentence in Running out are cut. Running out says the warehouse keeps the waiting order line, retries every step, and serves the oldest first (what `multi_agent_env.py` does). Stock on its way is defined. The multi-stop limit is in the limits.
+
+**Model change.** None, text only.
+
+### [A172] A task's life rewritten for readability (author approved 2026-12-02, review_life_v2.pdf)
+
+**Where.** `3.ProblemFormulation.tex`, the section A task's life and the subsection The current target. Figure `lifecycle.png` redrawn (`lifecycle.py`). Tagged `% [A172]`.
+
+**Changed.** The opening sentence with the times 5, 9 and 14 is cut, because the figure shows them. The three times are told in words, then named once before the stage equation, which keeps its $j$ and $t$. The pickup time points to the task definition and stays, since the target and the reward use it. The long names of the time stamps stay. The figure names the stages in words only (the sets are in `eq:lifecycle`), takes yellow for waiting, green for active (one bar from assignment to delivery) and grey for done, and "done" has its own bar. The paragraph on a free agent in the way moves to The current target, where it sets the idle agent's target. It defines an endpoint and a free one (no agent on it or sent to it, no unfinished task needs it, as `multi_agent_env.py` does with `idle_parking`) and says Token Passing parks by its own rule.
+
+**Model change.** None, text only.
+
+### [A173] Who decides, the storage rule, rewritten for readability (author approved 2026-12-02, review_decides_v3.pdf, with critical fixes)
+
+**Where.** `3.ProblemFormulation.tex` (Who decides, The storage rule), both Notation tables, the limits of the model. Figure `arrival_storage.png` redrawn (`shelf_loop.py`, panel (c) gets the pick route to B). Tagged `% [A173]`.
+
+**Changed.** The controller is introduced before the table of decisions. The table has capitals, a line between the rows and a two-sentence "decides" cell. The reason for having a rule that reacts is stated (the most ordered SKUs shift with the season, fast sellers belong where a trip is short). A storage rule is the pair $F=(F^{\mathrm{place}},F^{\mathrm{rank}})$, defined at its first mention, and $F^{\mathrm{place}}$ is the map of `eq:storageupdate`. The order count is $\lambda_s(k)$ (was $\nu^{\mathrm{line}}_s(k)$, too close to the vertex $v$), with a note in the Notation row that it is the count behind the load $\lambda_{\mathrm{task}}$. Who reads what comes first in "What a storage rule reads". $\hat\omega$ says which trips count (assignment to delivery, a workstation queue included). The storage update names its five inputs and says what the arrow and $\varphi_t$ are. There are two conditions, not three, because the third followed from the others. The equations and their labels are unchanged. The claim "shows only what reading congestion adds" is replaced by the fact that placement and ranking change together, and the limits say so. The rules table has three short columns. Demand storage's queueing in the same aisles is worded as the thought behind the next rule, not as a fact, because the Discussion finds no sign that adaptation crowds the aisles.
+
+**Model change.** None, text only. $F$ in `eq:storageupdate` is written $F^{\mathrm{place}}$.
+
+### [A174] The Discussion of the congestion-aware rule (author approved 2026-12-02, review_discussion_cng_v2.pdf)
+
+**Where.** `5.Experiments.tex`, the Discussion. The two paragraphs "The price of avoiding congestion" and "What the congestion measure misses" become five, tagged `% [A174]`.
+
+**Changed.** The group starts from the intuition behind the rule (demand storage crowds a few aisles) and says that the test did not show that crowding for Token Passing. The rise of the learned controllers is open, and three numbered reasons say why it is not proof (own training run, placement and ranking change together, a signal that holds chosen waits and overridden moves). The measure paragraph adds how a trip is charged to the shelf (the whole trip, a workstation queue included) and that the reading may be out of date. A new paragraph names four better tests, none run, and a last paragraph, "Why the rule matters", says that it closes the loop the main question asks about and that its policies carry the scale test. Every number is from the Results already in the thesis.
+
+**Model change.** None, text only. No new run.
+
+### [A175] Items and orders, Stock on the shelves and the new Replenishment (author approved 2026-12-02, review_stock.pdf)
+
+**Where.** `3.ProblemFormulation.tex`, the Terminology page, and the word "room" in the Method, the Experiments and Appendices A, B, E, G, K and the Background. New label `sec:pf:replenish`. Tagged `% [A175]`.
+
+**Changed.** An order is a multiset of order lines with $k_i$ the SKU and $q_i$ the number of units. The reason for categories is said where they are introduced, and the storage rule's paragraph keeps one sentence. An agent must move to a shelf, so stock decides how far agents travel. "Capacity" replaces "room" for the space of a shelf, and the size of a unit $b_k$ replaces "the room one unit takes". Where "room" meant slack (Appendix E lines 106 and 109, Experiments line 107, Appendix G lines 127 and 347) it stays. Stock on the shelves splits in two, and everything from "How stock changes" on is the new section Replenishment. A pallet takes $Q\,b_k$ of capacity. Counting a pallet only on arrival is named as the alternative to counting it on its way. The reorder gets its reason, and a fixed amount per period is named with its fault. $\chi_t(k)$ is the value of a counter of the units ordered since the last pallet. "The same stock arrives" is "the same pallets arrive", because a lost pallet makes the placed stock differ between rules. The two references to `sec:pf:stock` for the storage period and the put-away point to `sec:pf:replenish`.
+
+**Later the same day.** "Item" is gone where it meant a unit or stock: a unit is one piece of a SKU, workstations gather the units of an order, the state says where every unit is stored, and the travel sentence in the scoring says stock. The Terminology page says piece and product. A pick takes units from one shelf because a task has one pickup place and the warehouse decides what to take and from where. **Not done.** The update equation for $\chi$ (the words and the example give it).
+
+**Model change.** None, text only.
+
+### [A176] Controller as routing only, notation, and what the Problem Formulation holds (author approved 2026-12-02, review_controller_storage_notation.pdf)
+
+**Where.** `3.ProblemFormulation.tex`, `4.Implementation.tex`, `5.Experiments.tex`, Appendix A (notation), Appendix I (three references), the Terminology page. New figure `zones_split.png`. Tagged `% [A176]`.
+
+**Changed.** The Problem Formulation holds definitions only. A controller is its routing rule, so assignment is a fixed part of the warehouse step, and `\Pi`, `\mathcal{F}` and the pair `(\pi^{assign}, \pi^{route})` are gone. The storage rule is `F = (F_place, F_rank)`, and the three rules are named in words (no `F_fix`, `F_dem`, `F_cng`). The joint action and its example are defined in Agents and collisions. "Product" is the units of all order lines of one order, collected, and a shipment carries it. The three views of the controllers are said in words, with no `s^{(q)}` or `o_i` in the Problem Formulation.
+
+**Moved (wording unchanged except cuts).** To the Method: the three policy equations and the priority order (new section Choosing the joint action), the field of view, current target, crowding feature and messages (new section What an agent reads), the learning problem with `\Omega_i` and `O_i` as two rows, and How the two layers close the loop. To the Experiments setup: the keep-up definition and the extra measures (where the time goes, orders finished, crowding, put-away time, `\kappa_T`, the table of measures). What a run costs keeps the measured window, the order service time and the decision problem, which ranges over the three rules and the three controllers. `\kappa(t)` is the time the decision of the step takes, tasks and moves together.
+
+**Trimmed.** Repeats in the Method between the moved text and the existing text, listed in the review PDF part D.
+
+**Later the same day.** The labels of the two sections that moved to the Method are renamed `sec:method:game` and `sec:method:coupling`. "Product" now only means the order's product, so the SKU is "one kind of item" in the Terminology page and in Items and orders. **Later the same day, second pass.** Choosing the joint action and Choosing together are one section, Choosing the joint action (label `sec:method:controllers`), with the policy definitions first under each controller and the network details after them. The Method opening lists the sections in their new order. The caption of the observation figure says its target is defined below. The priority order reference in Who takes which task points to the merged section. The keep-up paragraph moved to the Experiments no longer says twice that a run that does not keep up is reported by its served share. Terms: the measured quantity is the order service time, so "score" and "scored" are used only for the shelf score and the move scores, and the run is "measured" (section How a run is measured, paragraph Measuring a condition, the table of measures). "Objective" is left to the training objective and the storage objective. The reward section says the reward is a training signal and not the result of the thesis, and that its terms need not add up to the service time.
+
+**Not done.** "How an agent chooses its move" stays in the Method, the author thinks it is Implementation.
+
+**Model change.** None, text and notation only. No new run.
+
+### [A177] Blocked indicator defined in the Problem Formulation, validation fixes (2026-12-02, validation_2026-12-02.md)
+
+**Where.** `3.ProblemFormulation.tex` (A task's life, new `eq:blocked`, warm-up sentence), `4.Implementation.tex` (opening, shelf reading, reward, one pointer), `5.Experiments.tex` (service-time split), Appendix A row for `\omega_j`, Appendices C, D and H pointers. Tagged `% [A177]`.
+
+**Why.** The Method used the blocked indicator `\omega_j(t)` for the storage rule's shelf reading and for the idle penalty, but it was only defined in the Experiments, later in the thesis. It now sits in the Problem Formulation, in the task's life, as a plain definition of when a serving agent stands still. The service-time split stays in the Experiments and uses it.
+
+**Also.** The sentence "Tasks released in the same timestep go in order of task index" had been cut by a comment written mid-line (since 2026-11-12). The Method opening now says that the three controllers are learned and Token Passing is the reference. "Not scored" for the warm-up is "not measured". Appendix pointers to `sec:pf:measures` for measures that moved now point to `sec:exp:setup`.
+
+**Not done.** Splitting or reordering the Experiments setup, left to the author (suggestion V5 in the validation file).
+
+**Model change.** None. A definition moved earlier. No new run.
+
+### [A178] No "the thesis's own" label (author decision 2026-12-02)
+
+**Where.** `4.Implementation.tex` (blocking cost, scaled distance label, messages, reward table, override and crowding terms), `5.Experiments.tex` (service-time split), Appendix C and Appendix F. Tagged by this entry only, wording changes in place.
+
+**Why.** The author asked to drop the label and use normal terms. It now says "new", "added here", "set here" or "a choice made here", with the reason where it was already given. The workspace style note that said to write "the thesis's own" is superseded.
+
+**Model change.** None, wording only.
+
+### [A179] Repetition cuts (author answers 2026-12-03, review_repetition.pdf v3)
+
+**Where.** `2.Introduction.tex`, `3.Background.tex`, `3.ProblemFormulation.tex`, `4.Implementation.tex`, `5.Experiments.tex`, `6.Conclusion.tex`, Appendices D, E, F, G, H, I, K and L. Tagged `% [A179]`. Items A1 to A3, B1 to B3, C1 to C4, D1 to D5, E1 to E5, F1 to F7, G1 to G13, H1 to H17 (H4 in the Discussion), I1 to I16, J1 to J17, K1 to K11, L1 to L13 of the review.
+
+**What.** Where a thing is said twice, it stays in its home and the copy is cut. The well-formed definition goes from the Problem Formulation (pointer to Appendix D stays). Equal training budget is cut from the Method and kept in the Experiments. Every saved checkpoint plays the validation seeds, one every third iteration (wrong sentence cut). Conclusion numbers cut. Appendices keep one pointer sentence where a paragraph went.
+
+**Not applied.** I5 (RQ3 restructure with a separate Token Passing paragraph) was reverted at the author's request, RQ3 reads as before in the Results and the Conclusion. The Token Passing numbers in it therefore stay, which the author may still want to settle against "RQ3 is about the learned controllers".
+
+**Small fixes found on the way.** `6.Conclusion.tex` opening, a `%` hid "How the gain differs between the learned controllers". `K.Checks.tex` What is logged, a `%` hid the word "A". "In Pham et al." added before the reward sentence, so "Every agent" keeps its subject. "The training, validation and test seeds" replaces "The three sets". Backup of the files before the cuts: scratchpad `bak_pre_A179`.
+
+**A179, later the same day.** `3.ProblemFormulation.tex`: the three storage rules and the three controllers are now the same labelled list (`description`). The state $s_t$ is no longer defined in The controller, it is defined at the start of Choosing the joint action in `4.Implementation.tex`. $\pi$ stays in the Problem Formulation because the decision problem uses it. How a breach of the two collision rules is handled is no longer told in Agents and collisions, a pointer to When moves still clash stays. "Token Passing" is no longer named in the environment section, it says "some methods for MAPD".
+
+**A179, split of How a run is measured.** `3.ProblemFormulation.tex`: the section is now "What a run is judged on" (label `sec:pf:measures` kept). It keeps the window, the cost, the order service time equations and the decision problem. The sentence "The measure follows lifelong MAPD", the reason for using orders and the link to Ma et al. (with the Appendix `app:repro:ma` pointer) moved unchanged to `5.Experiments.tex`, new paragraph "The result" in the setup. The reason for the warm-up is no longer in the Problem Formulation, Warm-up and pairs gives it.
+
+**A179, What a run is judged on and Limits of the model.** `3.ProblemFormulation.tex`: the section order is now judged on the whole warehouse, service time in words, the two equations with the measured window sentence just before the mean, then the decision problem. The shelf score and reward sentence and the conflict resolution sentence are cut. The symbol is $\zeta^{\mathrm{order}}_z$ everywhere (also `A.Notation.tex`, `2.Notation.tex`). Limits of the model: the opening meta sentence, the closing "in particular" sentence and the pointer to the Method are cut, the items Placement and ranking change together and Crowding read at the shelf are cut (the Discussion says both), and Homogeneous agents, No handling, Goods to person only, Stored stock never moves and Permanent assignment are shortened.
+
+**A179, last reorder of What a run is judged on.** `3.ProblemFormulation.tex`: the section now opens with the decision problem in words (the rule and the controller that give the shortest order service time, with the three conditions), then Service time, then the closing "Formally, the problem is to find" equation. The paragraph heading "The decision problem" is gone. Limits of the model: Homogeneous agents again says "carry one task at a time", because the Introduction names it and points to the list as complete.
+
+**A179, Method alignment.** `4.Implementation.tex`: When moves still clash now opens with how a breach of the two rules is handled (moved from Agents and collisions). Choosing the joint action now says the decentralised controller was built above. The Token Passing section says it is one of the methods that promise to finish every task on well-formed warehouses (the Problem Formulation no longer names Token Passing). Headings renamed: What a decentralised agent reads, How a decentralised agent chooses its move, The centralised and section-based controllers (labels unchanged). The loop section no longer uses the symbol for standing still before it is defined, and a paragraph break was added before "The demand rules are not told a SKU's category".
+
+**A179, rest of the Method.** `4.Implementation.tex`: the Decentralised paragraph with `eq:decentralisedpolicy` moved from the end of The centralised and section-based controllers to the end of How a decentralised agent chooses its move (now "The decentralised policy"). The definition of the state $s_t$ also holds the priority order of the agents, and the pointer in When moves still clash goes to `sec:method:controllers`. "so their values" in the crowding paragraph became "so the crowding of those agents".
+
+**A179, new Implementation section "The network".** `4.Implementation.tex`, label `sec:impl:network`, first section of the Implementation chapter. It gives the layers as built (nine numbers per vertex, two rounds of $\phi_r$ and $\psi_r$ of width 32, the readout, three heads of width 32, RLlib) and a table of the width of $z_i$ and the weights per controller (10 499, 14 595, 13 571, counted from `models/gnn_encoder.py` and `models/base_model.py` with $L=2$ and width 32). New figure `architecture_network.pdf`, source `thesis-progress/scripts/images/architecture_network.tex`, copied to `thesis/Images`. The old `architecture_detail.tex` said 8 features, the code has 9 ([A82]). The Method points to the section.
+
+**A179, network figure redrawn.** `architecture_network.pdf` is now a plain row of layer boxes (Linear, ReLU, and so on) with no explanations in the picture, the text of The network carries them. Source `thesis-progress/scripts/images/architecture_network.tex`.
+
+**A179, network figure as a block diagram.** `architecture_network.pdf` now shows tensor sizes on the arrows, Linear in blue, ReLU in green, the mean over neighbours in orange, the two rounds in one bracket marked ×2 and the join as a circle. A backup version drawn as layers of neurons is `thesis-progress/scripts/images/architecture_network_neurons.tex`, not used in the thesis.
+
+**A179, two paragraphs added to The network.** `4.Implementation.tex`: "Padding and batching" (cap, mask, one pass for receivers and senders, no message dropped, checked in `models/local_subgraph_encoding.py` and the run configs) and "The outputs" (d_max + 1 scores, wait first, masks).
+
+### [A180] Reviewer follow-ups, controllers heading and storage paragraph (author decision 2026-12-03)
+
+**Where.** `3.ProblemFormulation.tex` (subsection "The controllers", storage rule), `4.Implementation.tex` (Where arriving stock goes, move score). Tagged `% [A180]`.
+
+**Why.** "The controller" named one thing while the subsection covers three, so it is now "The controllers". The paragraph saying congestion-aware storage differs from demand storage in two ways at once is a reason for the design, so it moved unchanged from the Problem Formulation to the Method. In the move score, "message" now reads "message representation" at first use, so it is not taken for an observation feature.
+
+**Model change.** None, wording and placement only.

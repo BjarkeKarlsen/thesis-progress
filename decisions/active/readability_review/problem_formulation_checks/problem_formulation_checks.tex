@@ -1,0 +1,420 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx,longtable,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9f}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\nref}[1]{(\lab{#1})}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\moved}[3]{\textcolor{movc}{\note{moved from #1 to #2} #3}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\where}[1]{\par\textsf{\footnotesize #1}\par}
+\title{Proposed change, the twelve checks of the Problem Formulation review and the fixes they lead to}
+\date{30 November 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new, \old{struck} text goes and
+\textcolor{movc}{blue} text moves unchanged to the place its note names.
+\note{Notes in brackets} say why. Under each change a small line gives the
+file and the lines it touches, in \lab{thesis/Chapters} unless it says
+otherwise. Nothing below is in the thesis yet. The questions are at the end.
+
+The review text in \lab{problem_formulation.md} counts the chapters one too
+high. Its Chapter~4 is \lab{3.ProblemFormulation.tex}, its Chapter~5 is
+\lab{4.Implementation.tex} and its Chapter~7 is \lab{5.Experiments.tex}.
+Its section numbers belong to another build of the PDF, so the checks below
+go by what the files say now.
+
+\section*{Part 1. The twelve checks}
+Each point of the review was checked against the chapters and against
+\lab{slap-mapd-coupling} (head \lab{9ada3ff}). \emph{Holds} means the problem
+is real. \emph{Not in the text} means the code and the thesis agree, and the
+point is a wish and not a fault.
+
+\begin{longtable}{L{0.9cm}L{2.2cm}L{8.2cm}L{3.4cm}}
+\toprule
+ & verdict & evidence & change \\
+\midrule
+\endhead
+M1 & holds in part & The code takes a shelf's reading from the blocked part
+of the picks that finished from it (\lab{environment/storage_estimates.py}).
+That is the whole trip from assignment to delivery, so a queue at a
+workstation counts. The Method already says ``the blocked part of their
+service time''. What is missing is the caution. & Change~5, in the Method \\
+M2 & holds in part & Chosen and forced waits count alike on purpose
+(\lab{storage_estimates.py}, docstring), so that Token Passing, which waits on
+purpose, still shows where agents queue. The code now also splits the mean
+blocked time into overridden and chosen waits (\lab{evaluation/metrics.py},
+PR~\#219). The thesis names neither the reason nor the split. & Change~6 \\
+M3 & holds & \lab{3.ProblemFormulation.tex:834--841} says the team reward and
+then that a decentralised agent is not charged for others. The Method has the
+credit group (\lab{eq:credit}), which settles it. & Change~2 \\
+M4 & holds & Method: the vertex features include ``whether an agent stands on
+it''. \lab{eq:observation} holds a subgraph, a target and a number, and
+nothing says that the subgraph carries who stands where. & Change~3 \\
+M5 & holds & Traffic reaches stock under every rule. Slow put-aways delay
+stock, and a shelf that is not emptied has no room for a pallet. The text
+says only the placement path is one way, but it writes it as the whole
+coupling. & Change~4 \\
+M6 & not in the text & Arrivals come from the units ordered, and the
+remainder is \lab{count \% Q} (\lab{storage/arrival.py}, \lab{refill\_amounts}).
+A lost pallet changes nothing later, and orders never read the stock. So the
+same stock does arrive under every rule. Stock on its way is in the three
+conditions of the storage update, in words. & none \\
+M7 & holds & The code scores only orders released in the measured window
+(\lab{evaluation/evaluator.py:441}, [A66]). \lab{eq:meanservice} says
+``orders that left by $T$'', and the window is not defined in this chapter.
+The review's other point stands already: the split is said to cover picks
+only (line 997). & Change~7 \\
+M8 & holds as written, not in the code & \lab{WarehouseMAPDEnv.\_backlog}
+counts a pick only once it exists, so nothing is counted twice. The sets of
+\lab{eq:lifecycle} read by release time would count a pick before it exists. &
+Change~8 \\
+M9 & mostly done & The Method says Token Passing ``does not use the
+assignment rule'' and is a reference. Missing is one clause where $\Pi$ is
+introduced. & Change~1c \\
+M10 & holds & The formal problem is the last paragraph of the chapter and
+mixes a choice with a property of a run. The opening describes the
+experiment. & Change~1 \\
+M11 & holds in part & $P_{\mathrm{ord}}$ has no $t$, yet the text says the
+popular SKUs change. The load is in the Experiments and the drift in
+Appendices~B and~F. & Change~9 \\
+M12 & cannot check & The book is not in \lab{thesis-progress/papers}. The rule
+is a review every $\Delta$ steps that orders whole batches of $Q$ for what was
+sold, with no reorder point. The label fits only if $R$ is the review
+period. & Change~10 \\
+\bottomrule
+\end{longtable}
+
+\paragraph{The notation clashes of the review.} $Q$ (pallet size) and
+$\mathcal{Q}_t$ (waiting tasks) are different letters in print, and
+\lab{A.Notation.tex} lists both. The review's $\delta_i$ against $\Delta$ and
+$R$ against the label ``(R,nQ)'' are real but small. None is changed here.
+Change~10 removes the label, which also removes the second $R$.
+
+\section*{Part 2. Changes by chapter}
+
+% =================================================================
+\subsection*{Problem Formulation, the opening and the decision problem (M9, M10)}
+
+\paragraph{Change 1. The opening says what is decided and what it costs.}
+\where{3.ProblemFormulation.tex, lines 18--25}
+\begin{quote}
+\dots\ The stock must fit on the shelves, no two agents may collide, and a
+pick may only take stock that is on its shelf.
+\old{The thesis compares pairs of a storage rule and a controller. A pair is
+better when customer orders are served faster.}
+\new{The storage rule and the controller are what is decided. The cost is the
+time a customer order takes, from its arrival until it leaves at a dock.}
+\end{quote}
+\note{``The thesis compares pairs'' describes the experiment. The chapter
+opening must say what is decided, what may not be done and what it costs.
+The comparison is moved to the Experiments in Change~11.}
+
+\paragraph{Change 1b. The decision problem names what is chosen and does not
+mix it with a property of a run.}
+\where{3.ProblemFormulation.tex, lines 1081--1099}
+\begin{quote}
+\textbf{The decision problem.} Put together, the problem asks
+\old{which pair of storage rule and controller gives the shortest order
+service time. Only pairs whose run keeps up count.}
+\new{for the storage rule and the controller that give the shortest order
+service time.}
+The stock must fit on the shelves, every move must be legal and free of
+collisions, and a pick may only take stock that is on its shelf and free.
+Formally, \old{the best pair is}\new{the problem is to find}
+\[
+(F^{\star}, \pi^{\star}) \in
+      \arg\min_{F \in \mathcal{F},\, \pi \in \Pi} \mathbb{E}\bigl[\bar\zeta_T(F,\pi)\bigr]
+\]
+\old{over the pairs that meet the keep-up check~\eqref{eq:throughput}, the room
+condition~\eqref{eq:feasiblestorage}, the move, vertex and swap rules and
+the stock condition~\eqref{eq:coupling}.}
+\new{where every choice meets the room condition~\eqref{eq:feasiblestorage},
+the move, vertex and swap rules and the stock condition~\eqref{eq:coupling}.}
+The expectation is over the order stream and the seeds. Conflict resolution
+keeps the move, vertex and swap rules for every controller, so they rule no
+controller out.
+\new{Keeping up is a property of a run and not a limit on the choice. A run
+that does not keep up has no mean service time worth comparing, so it is
+reported by its served share.}
+
+\moved{the end of Problem Formulation}{the Experiments, start of ``The gain
+test''}{The thesis does not search for the best pair. It compares three rules
+under three controllers, each rule against fixed storage under the same
+controller.}
+\end{quote}
+\note{The argmin ran over pairs and put a check on a run into the list of
+conditions, which an expectation cannot carry. The formal statement stays at
+the end of the chapter because it needs the service time and the keep-up
+check. The review wanted it after the orders. That would point forward.}
+
+\paragraph{Change 1c. Token Passing is not in $\Pi$.}
+\where{3.ProblemFormulation.tex, line 577}
+\begin{quote}
+\dots\ and $\Pi$ is the set of \old{controllers studied}\new{the three
+controllers below. Token Passing, the planner they are measured against, is
+not in it, because it assigns tasks by a rule of its own}.
+\end{quote}
+
+% =================================================================
+\subsection*{Problem Formulation, the learning problem and what an agent sees (M3, M4)}
+
+\paragraph{Change 2. One statement of whose reward counts (M3).}
+\where{3.ProblemFormulation.tex, lines 834--841}
+\begin{quote}
+All agents are alike, work toward the same goal and share one set of
+parameters $\theta$. \old{They are trained for the whole team, on the reward
+the fleet earns together.}
+\new{The aim is the reward the whole team earns. A single action is judged by
+the average reward of the agents that chose together with it. That is the
+whole fleet for a centralised agent, its zone for a section-based agent and
+the agent alone for a decentralised one.}
+
+The three controllers still do not learn the same thing.
+\old{An action is judged by the average reward of the agents that chose
+together with it.} So a decentralised agent is not charged for the delay it
+causes others, but a centralised agent is.
+\end{quote}
+\note{The two sentences were both true, but the first sounded like one shared
+reward for every agent. The new order matches \lab{eq:credit} and
+\lab{eq:objective} in the Method.}
+
+\paragraph{Change 3. The field of view says who stands where (M4).}
+\where{3.ProblemFormulation.tex, after \lab{eq:localsubgraph}, line 695}
+\begin{quote}
+\new{Each vertex in view also says whether another agent stands on it. In
+what follows $\mathcal{G}^{(d_{\mathrm{obs}})}_i(t)$ means the subgraph
+together with these marks.}
+\end{quote}
+\note{The Method gives every vertex the feature ``an agent stands on it'', and
+Figure~\lab{fig:observation} draws the agents. The tuple of
+\lab{eq:observation} is then complete without a new term. The distance
+labels follow from the map and the target, as the section already says.}
+
+% =================================================================
+\subsection*{Problem Formulation, storage, tasks and the loop (M5, M8, M10, M11, M12)}
+
+\paragraph{Change 4. Traffic reaches stock under every rule (M5).}
+\where{3.ProblemFormulation.tex, lines 870--875}
+\begin{quote}
+With fixed storage only the forward path exists. Demand storage places stock
+by the orders, and the orders come from customers, not from how the agents
+move. So with demand storage the \old{coupling still runs one way}\new{rule's
+choice of shelf still depends on the controller only through the orders it
+reads}, as a gain that depends on the controller.
+\new{Traffic reaches the stock under every rule, because slow put-aways delay
+stock and a shelf that is not emptied has no room for a pallet. These two
+effects do not pass through the rule's choice of shelf.}
+The backward path \new{through that choice} is what congestion-aware storage
+adds, because only that rule reads the time agents stand still. The loop is
+closed only in RQ2.
+\end{quote}
+
+\paragraph{Change 8. A pick is waiting only once it exists (M8).}
+\where{3.ProblemFormulation.tex, line 499 and the lead-in of \lab{eq:lifecycle}, line 516}
+\begin{quote}
+A pick made from a line that waited keeps the release time of its order, so
+the wait for stock counts in the service time.
+\new{It counts as waiting for an agent from the step it is created. Until
+then its line is one of the order lines waiting for stock, so the backlog
+$N_t$ never counts it twice.}
+\dots\ The three sets, in the same order, are the \emph{task stages}
+\new{of the tasks that exist at $t$}
+\end{quote}
+\note{The code counts a pick only after it is created. The sets as written
+would count it from its release, before it exists. The alternative is a
+creation time $t_j^{\mathrm{created}}$ in \lab{eq:lifecycle}. Words are lighter,
+and the model does not need the extra symbol anywhere else (question~4).}
+
+\paragraph{Change 9. The order stream changes with time and has a load (M11).}
+\where{3.ProblemFormulation.tex, lines 322--340}
+\begin{quote}
+\dots\ Orders come in at random. Each step a random number of new orders
+arrives, the same number on average every step\new{. This average is the
+\emph{load}}. \dots\ Formally, \dots\ The orders of each timestep are drawn
+from a distribution $P_{\mathrm{ord}}\new{,t}$, which gives the chance of
+every possible set of orders \new{at step $t$. It changes with $t$ only in
+which SKUs are popular}. The orders never depend on the stock.
+\end{quote}
+\note{Row $P_{\mathrm{ord}}$ of \lab{A.Notation.tex} gets the same index. The
+size of the load and the drift rate stay in the Experiments and in
+Appendices~B and~F.}
+
+\paragraph{Change 10. The label of the arrival rule (M12).}
+\where{3.ProblemFormulation.tex, lines 219--221}
+\begin{quote}
+\dots\ two pallets of tea arrive and 3 units are carried over.
+\old{This is the $(R,nQ)$ policy of inventory control
+\citep{axsater2015inventory}.}
+\new{This is a periodic-review rule that orders whole batches of $Q$
+\citep{axsater2015inventory}.}
+\end{quote}
+\note{The label is kept out until the book is checked. The citation is kept
+only if Axs\"ater describes a periodic batch rule without a reorder point.}
+
+% =================================================================
+\subsection*{Problem Formulation, how a run is scored (M2, M7, and the moves)}
+
+\paragraph{Change 7. The measured window is defined once (M7).}
+\where{3.ProblemFormulation.tex, start of ``How a run is scored'', and \lab{eq:meanservice}, line 973}
+\begin{quote}
+\new{A run lasts $T$ steps. Its first $T_{\mathrm{warm}}$ steps are a
+warm-up, so that the stock the storage rule placed has replaced the random
+start. They are not scored. The rest is the \emph{measured window}, and every
+count and mean below is taken over it.}
+
+\dots\ and with $\mathcal{Z}^{\mathrm{done}}_T$ the orders \new{released in the
+measured window} that left by $T$, the result is
+\[
+\bar{\zeta}_T = \frac{1}{|\mathcal{Z}^{\mathrm{done}}_T|}
+\sum_{z \in \mathcal{Z}^{\mathrm{done}}_T} \zeta^{\mathrm{ord}}_z .
+\]
+\end{quote}
+\note{\lab{evaluator.py:441} counts only orders released in the window. The
+number of warm-up steps is already in the Experiments, line 278. In
+\lab{A.Notation.tex} the row $\mathcal{Z}^{\mathrm{done}}_T$ changes the same
+way and a row $T_{\mathrm{warm}}$ is added.}
+
+\paragraph{Change 6. Why chosen and forced waits both count (M2).}
+\where{3.ProblemFormulation.tex, lines 983--984}
+\begin{quote}
+Standing still covers both a chosen wait and a move that conflict resolution
+turned into a wait. \new{Both cost the agent time. A controller that waits on
+purpose, such as Token Passing, still shows where agents queue, so both
+count. The mean blocked time is also reported split into the two.}
+\end{quote}
+\note{Check the last sentence against question~2. The code has the split, the
+text does not report it.}
+
+\paragraph{Change 11. The keep-up counts move to the Experiments.}
+\where{3.ProblemFormulation.tex, lines 899--952, and 5.Experiments.tex, line 68}
+The paragraph ``Keeping up'' keeps its first two sentences, the bound of
+\citet{ma2017lifelong_mapf} and the backlog $N_t$. Everything after that is
+protocol, because it says how a run is counted and what share passes.
+\begin{quote}
+\textbf{Keeping up.} A fleet keeps up when it finishes tasks about as fast as
+they are released. If it falls behind, unfinished tasks pile up, and an
+average over the finished ones no longer describes the run. This is the
+bounded service time that \citet{ma2017lifelong_mapf} require of a solved
+instance. The queue is the backlog $N_t = \dots$
+
+\moved{Problem Formulation, lines 908--952}{5.Experiments.tex, paragraph
+``The load and the keep-up check'', after its first paragraph}{Throughput is
+the number of tasks finished per timestep\dots\ The check counts every task
+the fleet finishes in the measured steps\dots\ A pick counts as released when
+its order arrives\dots\ Picks and put-aways are checked separately\dots\
+Formally, \dots\ the run passes the keep-up check if
+\eqref{eq:throughput}, where the threshold $f_{\mathrm{up}}$ sits just below
+1\dots\ The check looks at one finite horizon, so passing it does not prove
+that the backlog stays bounded.}
+\end{quote}
+\note{The text moves word for word, as it should. Throughput $\Lambda_T$ and
+the equation keep their labels, so the references in the Experiments and in
+Appendix~C stay. The Problem Formulation points back only, so it no longer
+names the check in the decision problem. Change~1b already says it in words.
+The Experiments sentence ``A fleet keeps up when it finishes tasks about as
+fast as they arrive'' (line 68) is then the second mention and goes.}
+
+\paragraph{Change 11b. The comparison is described where it is run.}
+\where{5.Experiments.tex, ``The gain test'', line 72}
+\begin{quote}
+\textbf{The gain test.} \new{The thesis does not search for the best pair. It
+compares three rules under three controllers, each rule against fixed storage
+under the same controller.} The comparison is paired. Under one seed, \dots
+\end{quote}
+\note{This is the moved sentence of Change~1b. Nothing else of this paragraph
+changes.}
+
+% =================================================================
+\subsection*{Method (M1)}
+
+\paragraph{Change 5. What a shelf's standing still shows.}
+\where{4.Implementation.tex, after line 163 in ``Where arriving stock goes''}
+\begin{quote}
+Standing still is the simplest sign of crowding. It is counted at the agent,
+and it needs no knowledge of the route. A pick that goes round a crowded
+aisle does not stand still, so the time its detour takes is not counted.
+\new{It is also a rough sign. A pick's standing still is counted over its
+whole trip, so a queue at a workstation raises the reading of every shelf
+whose picks end in that queue. A high reading therefore says that picks from
+the shelf lose time on the way, not that the shelf itself is crowded. That is
+still the cost the rule wants to avoid, and the average of five periods keeps
+one queue from deciding the placement.}
+\end{quote}
+\note{This replaces the PF claim of the review, ``a crowded place to put
+popular stock'', by what the number does measure. The Problem Formulation
+sentence (line 289) already says ``whatever the reason'' and stays.}
+
+% =================================================================
+\subsection*{Notation and the other chapters}
+
+\begin{itemize}[nosep]
+  \item \textbf{\lab{A.Notation.tex}.} Row $P_{\mathrm{ord}}$ (line 70)
+    becomes $P_{\mathrm{ord},t}$. Row $\mathcal{Z}^{\mathrm{done}}_T$ (line
+    159) reads ``orders released in the measured window that left by $T$''.
+    A new row $T_{\mathrm{warm}}$, ``steps of warm-up, not scored'', goes next
+    to $\Delta$.
+  \item \textbf{Introduction and Conclusion.} No change. The Introduction
+    already points to the limits of the model, and no sentence there repeats a
+    text this review moves.
+  \item \textbf{Experiments.} Only Changes~11 and~11b, and one clause in
+    ``Scoring a condition'' (line 335), \new{``the blocked part split into
+    overridden and chosen waits''}, if question~2 is answered yes.
+  \item \textbf{Appendices.} \lab{C.ModelDetails.tex}, ``How the keep-up check
+    counts'', keeps its text. It is the longer version of what moves in
+    Change~11, so the Experiments paragraph points to it.
+\end{itemize}
+
+\section*{Part 3. What I would not move, and why}
+The review asked to move more than this. After the earlier round of moves
+([A133], [A161]) the chapter is already thinner, and three of its proposals
+no longer fit.
+\begin{itemize}[nosep]
+  \item \textbf{The three storage rules and the pickup rule.} The chapter
+    gives what each rule does and what it reads, in words and in
+    Table~\lab{tab:rules}. The scores, weights and the formulas are in the
+    Method since [A161]. What a rule may read is part of the problem. A rule
+    named in the Method but not here would be used before it is defined.
+  \item \textbf{What a decentralised agent sees.} The field of view, the
+    target, the crowding number and the messages say what may be seen. The
+    Method keeps the vertex features and the network. A reader needs the first
+    to state the problem.
+  \item \textbf{The limits of the model.} The list is about what the model
+    leaves out, not about what the study leaves out. The Introduction gives
+    the short scope paragraph. I would not split the list over two chapters.
+\end{itemize}
+Two of these go against my first answer, where I put the rules and the
+observations in the Method. Having read the chapter as it is now, that was
+too much.
+
+\section*{Questions}
+\begin{enumerate}
+  \item \textbf{Keep-up in the Experiments.} Change~11 moves the counts, the
+    threshold and the equation to the Experiments, and leaves the idea and the
+    backlog in the Problem Formulation. Is that the right cut?
+  \item \textbf{The blocked split.} The code reports overridden and chosen
+    waits apart. Should the thesis say so, in Change~6 and in the Experiments?
+  \item \textbf{The label of the arrival rule.} Drop ``$(R,nQ)$'' now, or do
+    you have the book and can check the page?
+  \item \textbf{A pick before it exists.} Words (Change~8) or a creation time
+    $t_j^{\mathrm{created}}$ in the equation?
+  \item \textbf{The warm-up.} May the Problem Formulation define
+    $T_{\mathrm{warm}}$ and the measured window (Change~7), when the Experiments
+    already gives the numbers?
+  \item \textbf{Where the formal problem stands.} It stays at the end of the
+    chapter, because it needs the service time and the keep-up check. The
+    review wanted it near the start. Do you agree?
+\end{enumerate}
+\end{document}

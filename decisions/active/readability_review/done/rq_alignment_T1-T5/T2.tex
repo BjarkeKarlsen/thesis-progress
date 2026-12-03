@@ -1,0 +1,397 @@
+% T2, RQ2 at the main load only. Drafted 2026-11-26. Numbers from
+% /tmp/claude-1000/t2/tp.py, learned.py and r1.py (scratch, read-only on the rows).
+\section{T2, RQ2 at the main load}
+
+The author has decided that RQ2 runs at the main load only, the load set
+from Token Passing at 0.6 of its capacity under fixed storage. The higher
+load of [A84] and [A131] was never run. Below is every place it appears,
+then the new RQ2 results and Discussion, then the GAPS entry.
+
+\subsection*{Where the higher load appears}
+
+Found with \texttt{grep} for ``higher load'', ``0.9'', \lab{lambda_high},
+``crowded'' and ``RQ2'' over \lab{thesis/Chapters} and
+\lab{thesis/Appendices}. Seven places. No notation table row and no
+Appendix B row hold $\lambda_{\mathrm{high}}$, and the code has no higher
+load either.
+
+\subsubsection*{1. Chapter 1, Introduction, the coupling paragraph
+(\lab{2.Introduction.tex}, lines 58 to 65)}
+
+The second runs both ways. A third rule, congestion-aware storage, can also
+read where robots are blocked, standing still because the way ahead is
+taken, and steer both new stock and picks away from those shelves. Then the
+robots' movement feeds back into where the stock goes and where it is taken
+from, and the loop between the two layers is closed.
+\old{Avoiding crowded aisles can only help when the aisles are crowded. So
+the loop is tested at the main load and again at a higher load.}
+\new{The loop is tested at the same main load as the first test, so both
+rules face the same orders.}
+
+\note{The main load is introduced two paragraphs earlier (``it also sets
+the main load''), so one short sentence is enough. The sentence ``Avoiding
+crowded aisles can only help when the aisles are crowded'' was the reason
+for the higher load, so it goes with it.}
+
+\subsubsection*{2. Section 2.2, Research question, RQ2
+(\lab{2.Introduction.tex}, lines 164 to 167)}
+
+\textbf{RQ2:} Does closing the loop, so that storage also avoids shelves
+where robots get blocked, make orders faster than demand storage does%
+\old{, at the main load and at a higher load where the aisles are
+crowded}\new{ at the main load}? Where a fleet falls behind, does it let
+the fleet serve more?
+
+\note{The second sentence still fits. At the main load every learned
+controller falls behind (Table \lab{tab:exp:served}), so for them RQ2 can
+only be answered by served share. That sentence is what makes the learned
+half answerable at all. The main question (``does closing the loop add to
+it?'') needs no change.}
+
+\subsubsection*{3. Section 2.4, Expected outcome
+(\lab{2.Introduction.tex}, lines 225 to 227)}
+
+For RQ2, closing the loop should change little at the main load, where the
+aisles are rarely full. \old{At the higher load it should cut blocked
+time,}\new{Where robots are blocked often, it should cut blocked time,} but
+the extra travel to shelves further away may eat part of that saving.
+
+\note{The first sentence is kept word for word, since the Discussion
+checks it (``changed little for Token Passing, as predicted''). The second
+sentence keeps its prediction but ties it to robots that are blocked often
+instead of to the higher load. This edits a prediction after the results
+are known, so Question 3 offers to delete the sentence instead.}
+
+\subsubsection*{4. Section 5.9, How the two layers close the loop
+(\lab{3.ProblemFormulation.tex}, lines 1017 to 1023)}
+
+With fixed storage only the forward path exists. Demand storage places
+stock by the orders, and the orders come from customers, not from how the
+agents move. So with demand storage the coupling still runs one way, as a
+gain that depends on the controller. The backward path is what
+congestion-aware storage adds, because only that rule reads the time agents
+stand still. The loop is closed only in RQ2, which tests it at the main
+load\old{ and at a higher load where the aisles are crowded}.
+
+\note{RQ2 sits in Chapter 2, so this still points back only.}
+
+\subsubsection*{5. Section 8.1, Table 8.1, the factors
+(\lab{5.Experiments.tex}, line 51)}
+
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Factor & Values & Research question \\
+\midrule
+storage rule & $F_{\mathrm{fix}}$, $F_{\mathrm{dem}}$, $F_{\mathrm{cng}}$ & RQ1, RQ2 \\
+controller & centralised, section-based, decentralised & RQ1 \\
+scale & $m \in \{8, 16, 32, 64\}$, each at its main load & RQ3 \\
+\old{load for the loop} & \old{main load, 0.9 of capacity} & \old{RQ2} \\
+communication & none, local (decentralised only) & RQ4 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{The row goes. With one load it is no longer a factor, and the scale
+row already says each fleet runs at its main load. As printed the row also
+reads as if the main load were 0.9 of capacity, which contradicts the 0.6
+of Appendix E.}
+
+\subsubsection*{6. Section 8.1, Mapping questions to comparisons
+(\lab{5.Experiments.tex}, lines 94 to 97)}
+
+\ldots RQ2 compares congestion-aware storage with demand storage at the
+main load\old{ and at a higher load, and reads the change in crowding and
+blocked time alongside the gain}\new{, paired by seed. For Token Passing
+the difference is in service time, as a percentage of service time under
+fixed storage as in \ref{eq:relgain}. The learned controllers fall behind,
+so for them it is in served share. Crowding and blocked time are read
+alongside}. RQ3 repeats the comparison \ldots
+
+\note{Why the base is fixed storage and not demand storage. With the same
+base as \lab{eq:relgain}, the contrast is exactly the difference of the two
+gain columns of Table 8.6, so a reader can check it there. At 16 agents the
+base makes no difference ($-0.1$\,\% against fixed, $-0.1$\,\% against
+demand). At 8 agents it does, see Question 4.}
+
+\subsubsection*{7. Appendix E, Method (\lab{E.Load.tex},
+\lab{app:load:method}, lines 116 to 126)}
+
+\old{The loop test of RQ2 also runs at a higher load,
+$\lambda_{\mathrm{high}} = 0.9\,\lambda_{\mathrm{capacity}}$. Avoiding
+crowded aisles can only help where the aisles are crowded, so this load
+sits close to the limit. Token Passing should still keep up there, because
+every tested rate below its capacity passes. The runs at this load check
+it. The learned controllers fall behind already at the main load, so at
+the higher load they are judged by their served share. This rate is also
+set by Token Passing, because no load exists at which every learned
+controller keeps up.}
+
+\new{The loop test of RQ2 runs at the same main load. Token Passing is the
+reference the load is built from, and there it keeps up on every seed, so
+its service time can be compared under both rules. A second, higher load
+was dropped. The learned controllers already fall behind at the main load
+and would only serve less at a higher one.}
+
+\note{The display $\lambda_{\mathrm{high}}$ goes. No other file uses it.
+The reason given is the author's (Token Passing is the reference) plus the
+one that made [A131] pick Token Passing in the first place. Question 2 asks
+whether to give the time budget as the reason instead.}
+
+\subsection*{The contrast, congestion-aware minus demand storage}
+
+All test rows are the 20 test seeds (200000 to 200019), 10\,000 steps,
+first 5000 left out. Intervals are 95\,\% $t$-intervals over the seeds,
+paired by seed, $t_{0.975,19} = 2.093$.
+
+\textbf{Check first.} The Token Passing rows give Table 8.6 exactly (fixed
+216.1, 278.9, 305.2, 382.0, the gains of $F_{\mathrm{dem}}$ 18.4, 20.0,
+18.0, 14.4\,\% and of $F_{\mathrm{cng}}$ 16.5, 19.9, 16.8, 13.4\,\%, with
+the same intervals and seed counts). The learned rows, recounted with
+\lab{served_counts.recount} at $f_{\mathrm{up}} = 0.9$, give every cell of
+Table 8.4 (shares and seeds that keep up).
+
+\note{Token Passing rows: \lab{~/thesis_runs/tp_testseeds8_2026-11-17/rows/load_sweep.jsonl},
+\lab{~/thesis_runs/tp_testseeds_2026-11-16/rows/load_sweep.jsonl},
+\lab{~/thesis_runs/tp_testseeds3264_2026-11-25/fleet_32/load_sweep.jsonl}
+and \lab{fleet_64/load_sweep.jsonl}. Service time is
+\lab{mean_order_completion}. Learned rows:
+\lab{~/thesis_runs/evaluation/fleet_16/<arm>/<run>/evaluation_served_horizon10000_warmup5000/test.jsonl},
+with the run folders of
+\lab{thesis-progress/results/L_results/long_runs_16/tables.py} (with
+messages under congestion-aware storage is checkpoint 000003, the folder
+without the \lab{_f09} suffix). Scripts in
+\lab{/tmp/claude-1000/t2/}, \lab{tp.py} and \lab{learned.py}.}
+
+\textbf{Token Passing, order service time.} The gain of congestion-aware
+storage over demand storage, $100\,(\bar\zeta_T(F_{\mathrm{dem}}) -
+\bar\zeta_T(F_{\mathrm{cng}}))/\bar\zeta_T(F_{\mathrm{fix}})$ per seed.
+Positive means congestion-aware storage is faster.
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+fleet & over $F_{\mathrm{dem}}$, base fixed & seeds faster & base demand & in steps \\
+\midrule
+8  & $-2.0$\,\% [$-3.9$, 0.1] & 6  & $-2.9$\,\% [$-5.5$, $-0.2$] & $-4.6$ [$-9.4$, 0.1] \\
+16 & $-0.1$\,\% [$-2.7$, 2.4] & 13 & $-0.1$\,\% [$-3.3$, 3.1] & $+1.2$ [$-6.0$, 8.4] \\
+32 & $-1.2$\,\% [$-3.1$, 0.7] & 8  & $-1.6$\,\% [$-4.0$, 0.7] & $-4.0$ [$-10.0$, 2.0] \\
+64 & $-1.0$\,\% [$-2.6$, 0.6] & 12 & $-1.2$\,\% [$-3.0$, 0.6] & $-3.6$ [$-9.4$, 2.3] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At 16 agents congestion-aware storage cuts Token Passing's blocked time per
+pick from 2.03 to 1.89 steps, a difference of $-0.14$ [$-0.28$, $-0.01$],
+and mean crowding from 0.066 to 0.064, $-0.003$ [$-0.005$, $-0.001$]. A pick
+takes about 110 steps and travel does not change ($+0.09$ [$-0.05$, 0.24]).
+
+\textbf{Learned controllers, 16 agents, served share.}
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+controller & $F_{\mathrm{dem}}$ & $F_{\mathrm{cng}}$ & difference & seeds higher \\
+\midrule
+centralised   & 0.68 & 0.81 & $+0.136$ [0.119, 0.152] & 20 \\
+section-based & 0.74 & 0.79 & $+0.060$ [0.036, 0.084] & 19 \\
+decentralised & 0.53 & 0.80 & $+0.267$ [0.239, 0.295] & 20 \\
+with messages & 0.69 & 0.78 & $+0.094$ [0.035, 0.152] & 15 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Mean crowding, demand to congestion-aware: centralised 0.100 to 0.104
+($+0.004$ [$-0.001$, 0.009]), section-based 0.104 to 0.115 ($+0.011$
+[0.004, 0.018]), decentralised 0.176 to 0.140 ($-0.036$ [$-0.044$,
+$-0.029$]), with messages 0.198 to 0.159 ($-0.038$ [$-0.054$, $-0.023$]).
+
+\note{Each rule has its own trained policy ([A114]), so every learned
+difference mixes the rule with its training run. Blocked time per pick is
+not used for the learned controllers. It is averaged over tasks released
+and finished in the measured steps, and a fleet that falls behind finishes
+few of them. On 9 seeds of the decentralised controller under demand
+storage none finished, so its mean covers 11 seeds and other picks than
+under congestion-aware storage. Mean crowding is taken over every agent and
+step, so it does not have this problem.}
+
+\note{A record of ``one policy under every rule'' does exist. The dropped
+Regime 1 ([A114], \lab{thesis-progress/results/dropped/regime1_fixed_trained/},
+rows in \lab{~/thesis_runs/evaluation/fleet_16/<arm>/fixed/evaluation_served_congestion_horizon10000_warmup5000})
+played the earlier 500\,000-step policies, trained under fixed storage,
+under fixed and congestion-aware storage. Recounted at $f_{\mathrm{up}} =
+0.9$ (\lab{/tmp/claude-1000/t2/r1.py}), congestion-aware minus fixed served
+share is centralised $-0.003$ [$-0.021$, 0.014], section-based $+0.012$
+[$-0.055$, 0.080], decentralised $+0.008$ [$-0.024$, 0.040], with messages
+$-0.036$ [$-0.085$, 0.014]. So with the policy held fixed the rule alone
+changed nothing measurable. It is against fixed, not demand, storage, and
+on out-of-date policies. See Question 6. This also answers the open point
+of T5 (threat p.~65).}
+
+\subsection*{Section 8.2, Results, the RQ2 paragraph
+(\lab{5.Experiments.tex}, lines 535 to 543)}
+
+\paragraph{RQ2, congestion-aware storage.}
+\old{Congestion-aware storage gives Token Passing no more than demand
+storage does (Table~\ref{tab:exp:rq1}). Token Passing plans each path
+ahead, and an agent waits its turn as part of the plan. Its agents are
+blocked for under 2 steps per pick, so the rule has little to avoid.}
+\new{Congestion-aware storage makes Token Passing's orders no faster than
+demand storage does. At 16 agents the gain over demand storage is
+$-0.1$\,\% of the service time under fixed storage [$-2.7$, 2.4], and
+congestion-aware storage is faster on 13 of the 20 seeds. At 8, 32 and 64
+agents the interval also holds zero (Table~\ref{tab:exp:rq1}). Token
+Passing plans each path ahead, and an agent waits its turn as part of the
+plan. Its picks stand blocked for about 2 steps, and the rule cuts that by
+0.14 steps [0.01, 0.28]. In an order of about 217 steps that does not
+show.}
+
+\old{The learned controllers are blocked far more, 13 to 26 steps per pick
+at 16 agents. There, every learned controller serves more under
+congestion-aware storage than under demand storage.}
+\new{The learned controllers serve more under congestion-aware storage
+than under demand storage. Paired by seed, the centralised controller
+serves 0.14 more of the work [0.12, 0.15], the section-based one 0.06
+[0.04, 0.08], the decentralised one 0.27 [0.24, 0.30] and the one with
+messages 0.09 [0.04, 0.15]. The rise shows on 15 to 20 of the 20 seeds.
+Each rule has its own trained policy, so each difference mixes the rule
+with its training run. Mean crowding falls for the two decentralised
+controllers, from 0.18 to 0.14 without messages and from 0.20 to 0.16 with
+them. For the centralised and section-based controllers it stays about the
+same.}
+
+\note{``13 to 26 steps per pick'' is dropped here for the reason in the
+note above. It stays in ``Why the learned controllers fall behind'', where
+it compares controllers, not rules. Table 8.6 would get the new column of
+Question 5.}
+
+\mockup{Table 8.6 (\lab{tab:exp:rq1}) with one more pair of columns,
+``gain of $F_{\mathrm{cng}}$ over $F_{\mathrm{dem}}$'' and ``seeds
+faster'': 8 agents $-2.0$\,\% [$-3.9$, 0.1], 6. 16 agents $-0.1$\,\%
+[$-2.7$, 2.4], 13. 32 agents $-1.2$\,\% [$-3.1$, 0.7], 8. 64 agents
+$-1.0$\,\% [$-2.6$, 0.6], 12. Caption unchanged except ``and the gain of
+congestion-aware over demand storage''.}
+
+\subsection*{Section 8.3, Discussion}
+
+\textbf{What was expected} (\lab{5.Experiments.tex}, line 655).
+
+\ldots Closing the loop changed little for Token Passing, as predicted,
+because it is rarely blocked. \new{The learned controllers trained under
+the rule served more, but the rise cannot be put down to the rule alone.}
+Messages helped only under fixed storage. \ldots
+
+\textbf{The price of avoiding congestion} (\lab{5.Experiments.tex}, lines
+747 to 751).
+
+\paragraph{The price of avoiding congestion.} Congestion-aware storage pays
+only where agents get blocked. \old{Token Passing is rarely blocked, so the
+rule has nothing to win there. The learned controllers are blocked often,
+and the policies trained under the rule serve more at 16 agents. Whether
+the rule pays for a learned controller that keeps up stays open.}
+\new{Token Passing is rarely blocked. The rule trims its blocked time by a
+fraction of a step, and its orders are no faster. The learned controllers
+trained under the rule serve 0.06 to 0.27 more of the work than those
+trained under demand storage.}
+
+\new{That rise does not show that the rule cleared the aisles. Each rule
+has its own training run, so a better run looks the same as a better rule.
+The rule also changes two things at once, where new stock goes and which
+shelf a pick takes. Its signal, the time picks stand blocked, holds both
+waits an agent chose and moves the conflict resolution overrode, so a
+policy that waits less also looks less crowded to the rule. Crowding fell
+only for the two decentralised controllers. Whether the rule pays for a
+learned controller that keeps up stays open.}
+
+\note{No claim is made about congestion on single edges, since nothing in
+the rows measures it. The split of blocked time into chosen and overridden
+waits is T7 and waits for the replay. If T7 lands, the sentence on the
+signal can give the split.}
+
+\textbf{Threats to validity}, one new item after ``Congestion-aware storage
+changes two things at once''.
+
+\begin{itemize}
+\item \new{RQ2 is tested at the main load only. There Token Passing is
+rarely blocked, so whether the rule pays for a planner in fuller aisles
+stays open.}
+\end{itemize}
+
+\subsection*{Draft GAPS entry (not in \lab{GAPS.md})}
+
+\begin{verbatim}
+### [A146] RQ2 at the main load only, the higher load dropped (Design
+change, author decided 2026-11-26, rq_alignment.pdf T2)
+
+**Where.** 2.Introduction.tex (coupling paragraph, RQ2, Expected
+outcome), 3.ProblemFormulation.tex (sec:pf:coupling),
+5.Experiments.tex (tab:expfactors row removed, mapping paragraph, RQ2
+results, Discussion "What was expected" and "The price of avoiding
+congestion", one Threats item, tab:exp:rq1 new column), E.Load.tex
+(app:load:method, lambda_high removed). Tagged % [A146].
+
+**What.** RQ2 compares congestion-aware with demand storage at the main
+load only, 0.6 of Token Passing's capacity under fixed storage, paired
+by seed. Token Passing: the gain over demand storage as a percentage of
+service time under fixed storage (same base as eq:relgain, so it is the
+difference of the two gain columns of tab:exp:rq1). Learned controllers:
+the difference in served share. Mean crowding is read alongside.
+
+**Why.** Token Passing is the reference the load is built from, and at
+the main load it keeps up on every seed. The learned controllers already
+fall behind at the main load. The runs at 0.9 were never done.
+
+**Numbers (16 agents, 20 test seeds).** Token Passing -0.1 %
+[-2.7, 2.4], 13 of 20 seeds faster (8: -2.0 [-3.9, 0.1], 6. 32: -1.2
+[-3.1, 0.7], 8. 64: -1.0 [-2.6, 0.6], 12). Blocked time per pick
+-0.14 [-0.28, -0.01]. Served share, congestion-aware minus demand:
+centralised +0.136 [0.119, 0.152], section +0.060 [0.036, 0.084],
+decentralised +0.267 [0.239, 0.295], with messages +0.094
+[0.035, 0.152]. Rows: tp_testseeds*_2026-11-1x, tp_testseeds3264,
+evaluation/fleet_16 long runs, served_counts.recount at f_up 0.9.
+
+**Rejected.** Running the higher load after all (new runs for every
+controller and rule).
+
+**Revises.** [A131] "The higher load of the loop test is 0.9 of Token
+Passing's capacity" (its Open point is closed, nothing left to run) and
+the Gap of [A84]. Expected outcome: the RQ2 sentence on the higher load
+now speaks of robots that are blocked often.
+
+**Open.** What blocked time is made of (chosen waits against overridden
+moves) waits for the T7 replay.
+
+**Model change.** None, text only.
+\end{verbatim}
+
+\note{The number A146 is a placeholder. The other tasks also take
+numbers, so set it when applied. There are two GAPS entries tagged [A131],
+see Question 7.}
+
+\subsection*{Questions for T2}
+
+\begin{enumerate}
+\item Is the new RQ2 right: ``Does closing the loop, so that storage also
+avoids shelves where robots get blocked, make orders faster than demand
+storage does at the main load? Where a fleet falls behind, does it let the
+fleet serve more?''
+\item Appendix E gives the reason for one load as ``Token Passing is the
+reference, and the learned controllers already fall behind''. Should it
+also say that the time left did not allow the runs?
+\item Expected outcome. Keep the second RQ2 sentence reworded to ``Where
+robots are blocked often'', or delete it, since it is changed after the
+results are known?
+\item The Token Passing contrast is taken relative to service time under
+fixed storage, like eq.~\ref{eq:relgain}. At 8 agents it holds zero
+[$-3.9$, 0.1], but relative to demand storage it does not [$-5.5$, $-0.2$].
+Keep the fixed base and mention the 8-agent case in a note, or say in the
+text that at 8 agents congestion-aware storage may be slightly slower?
+\item Add the congestion-aware over demand column to Table 8.6, or give
+only the 16-agent number in the text and the other fleets in Appendix L?
+\item The dropped Regime 1 rows show that a frozen policy serves the same
+under fixed and congestion-aware storage. Cite them in one sentence of the
+Discussion as a hint that the learned rise comes from training, or leave
+them out as [A114] decided?
+\item GAPS.md has two entries tagged [A131], the future-work embedding
+feedback and the higher load. Renumber one of them when this is applied?
+\end{enumerate}

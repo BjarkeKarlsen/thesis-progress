@@ -1,0 +1,170 @@
+\section{T4, three sentences of the Discussion}
+
+All three sit in \lab{thesis/Chapters/5.Experiments.tex}, Section 8.3
+(Discussion). A fourth point, a placeholder for the wait split replay (T7),
+is at the end.
+
+\subsection{Messages, in ``What was expected''}
+
+The paragraph up to the sentence on Token Passing stays as it is. Then:
+
+Closing the loop changed little for Token Passing, as predicted, because it
+is rarely blocked. \old{Messages helped only under fixed storage.}
+\new{Messages helped the decentralised controller under fixed and demand
+storage, but not under every rule as predicted. Under congestion-aware
+storage it served about the same with and without them. Each controller was
+trained once under each rule, so a difference between two of these policies
+also holds the luck of their training runs, and not only the messages.}
+The gain of demand storage held as the fleet grew, \dots
+
+\note{Numbers from Table \lab{tab:exp:served} and the RQ4 paragraph
+(\lab{5.Experiments.tex} lines 445 to 446 and 572 to 576). Served share
+without and with messages, fixed 0.29 and 0.63, demand 0.53 and 0.69,
+congestion-aware 0.80 and 0.78. The prediction is in the Introduction,
+\lab{sec:pd-expected-outcome} (\lab{2.Introduction.tex}, about line 231),
+``They should do so under every storage rule'' [A130]. The old sentence
+said ``only under fixed storage'', which the demand row contradicts. The
+training-run point follows the Method (one run per controller and rule,
+\lab{sec:method:training}) and the item ``More training seeds'' in ``What
+could have been done differently''. No interval is given here. T3 gives the
+paired intervals in the RQ4 paragraph, and this sentence must not claim more
+than those intervals allow (see question 1).}
+
+\subsection{Waiting and van Knippenberg et al., in ``Relation to earlier work''}
+
+\dots so it never locking is what they predict.
+\old{[van Knippenberg et al.] route with a GCN up to 128 agents, but their
+agents share part of the reward and pay more for waiting than for moving.
+Here waiting is the cheaper choice, which may be why decentralised agents
+stand still for so long.}
+\new{\citet{vanKnippenberg2021} route with a GCN up to 128 agents, and the
+step costs here are theirs, a move 0.1 and a wait 0.2. Two things differ. In
+their model a collision happens, costs 2 and ends the episode, while here
+conflict resolution turns it into a wait. Each of their agents also carries
+one task to its goal, while ours take a new task as soon as one is done.}
+\citet{pham2024optimizingcrowdawaremultiagentpath} also train \dots
+
+\note{Checked in the paper (PMLR 157, ACML 2021, \lab{knippenberg21a.pdf}).
+Rewards, Section 4.1, PDF p.~7, and Table~1, PDF p.~8: move $-0.1$, wait
+off the goal $-0.2$, wait on the goal $+0.1$, collision $-2$, complete
+episode $+10$, missed deadline $-2$ (strong) or $-0.1$ per step (weak). A
+collision ends the episode (p.~7). There is no shaping term. Each agent has
+one job, and an episode ends when all agents reach their goals (Section 3
+and p.~7). 128 agents appear in Table~5, PDF p.~13 (mean score on graphs of
+1024 nodes). Table~4 gives solved instances for 32 and 64 agents only.}
+
+\note{Why the old sentence goes. (1) ``Pay more for waiting than for
+moving'' holds here too, because the step costs are the same (Table
+\lab{tab:rewardterms}). (2) ``Here waiting is the cheaper choice'' is wrong
+over a route. The Method (\lab{4.Implementation.tex} lines 676 to 683, PDF
+p.~45) shows that a detour of $k$ steps costs about $0.1k$ and waiting $k$
+steps about $0.2k$, so the detour is cheaper. Per step a forward move is
+best ($+0.9$), then a wait ($-0.2$), then a step away ($-1.1$). (3) ``Share
+part of the reward'' is not stated in the paper. Their only positive term
+besides waiting on the goal is ``complete episode $+10$'', and the paper does
+not say whether every agent gets it once all are done or each agent when it
+arrives (question 3). Their Section 2.2 names a combined reward only for
+other work (Foerster et al., Gupta et al.).}
+
+\note{Differs from the earlier review (\lab{review_model_discussion.tex},
+version 5 and question 9). That review says ``waiting is cheaper only than a
+detour''. This is the per-step view, where a wait ($-0.2$) beats one step
+away ($-1.1$). Over a route the Method says the opposite, a detour is
+cheaper than the same delay spent waiting. The thesis should use the
+route view, as the Method does, or say both, as the Method does.}
+
+\subsection{Pham and Bera, in ``Relation to earlier work''}
+
+\old{[Pham and Bera] also train decentralised agents that pass messages
+through a graph network. They add a reward for the whole team, a penalty for
+hindering others and a reward for avoiding crowds, and their success falls
+sharply at 32 and 64 agents once the crowd-aware reward is removed. Their
+agents trained up to 8 agents only, as ours trained at 16.}
+\new{\citet{pham2024optimizingcrowdawaremultiagentpath} also train
+decentralised agents that pass messages through a graph network. Every agent
+gets a team reward once all agents reach their goals, a reward for leaving a
+crowded area and a penalty for entering one. Their network also learns to
+predict whether its agent blocks another, as an extra training target and
+not as a reward. Without the crowd reward their success drops at every fleet
+size, from 18 to 9\,\% at 32 agents and from 9 to 3\,\% at 64. Without the
+messages it drops too, so in their grids messages help at every size. Their
+agents trained with at most 8 agents, and they name this as the reason their
+method does worse with many agents. Ours trained at 16 agents and also fall
+behind when played at 32 and 64.}
+
+\note{Checked in the paper (arXiv 2309.10275v3). Reward, Section III-D,
+Eq.~8, PDF p.~5: move $-0.3$, collision $-2$, standing still $-0.5$ away
+from the goal and 0 on it, team reward $+20$ to all agents once all reach
+their goals, crowd term $+0.5$ for leaving and $-0.5$ for entering a
+$\zeta$-crowded area. The prose of III-D (PDF p.~4) says agents ``face
+penalties for hindering others'', but no such term is in Eq.~8. Blocking is
+defined in Section III-B (PDF p.~4), an agent on another's A* path that
+forces a detour of at least ten steps, and is trained with a cross-entropy
+loss (Eq.~5) added to the total loss (Eq.~6). Ablation, Section IV-D and
+Table~II, PDF p.~7, $80\times 80$ grids, obstacle density 0.1, success in
+\% without crowd reward, without GNN and full: 4 agents 75, 79, 85. 8
+agents 60, 65, 76. 16 agents 47, 50, 57. 32 agents 9, 12, 18. 64 agents 3,
+5, 9. Limitations, end of Section V, PDF p.~7: ``we could only train up to
+eight distributed agents simultaneously, resulting in worse performance
+when the number of agents is large.''}
+
+\note{Differs from the thesis. The old sentence suggests that success
+``falls sharply at 32 and 64 agents once the crowd-aware reward is
+removed''. In Table~II the full method also falls sharply with fleet size
+(57 at 16, 18 at 32, 9 at 64). The crowd reward helps at every size, and
+the gap in points is largest at 8 agents (16 points), not at 32 or 64. In
+relative terms it halves or thirds the success at 32 and 64. The new
+sentence gives the numbers and leaves the reading to them.}
+
+\subsection{A placeholder for the wait split, in ``Why the learned controllers fall behind''}
+
+The paragraph says ``Why the agents wait this long was not traced.'' Once
+the wait split replay (T7) is in, it can say how much of the waiting is
+chosen and how much is refused moves. It still does not say why, so the
+sentence changes but does not go.
+
+\dots against 9 to 16 for the centralised controller. These waits add to the
+blocked time, which is 13 to 26 steps per pick for the learned controllers
+and under 2 for Token Passing. \old{Why the agents wait this long was not
+traced.}
+\mockup{A replay of the 16-agent test episodes splits this blocked time into
+moves that conflict resolution refused and waits the agent chose. Under
+congestion-aware storage [x] of the [y] steps per pick are refused moves for
+the decentralised controller, and [x] of [y] for the centralised one. So the
+decentralised agents mostly stand still because [the way ahead is taken /
+they choose to]. Why they keep asking for a taken vertex, or keep waiting,
+was not traced.}
+
+\note{The one-episode reading in \lab{review_model_discussion.tex} (blocked
+time split, PR \#219) gave 10.8 steps per pick for the decentralised
+controller, 7.8 refused and 3.0 chosen. That is one episode and one seed, so
+it is not used here. The bullet ``Where agents wait'' in ``What could have
+been done differently'' asks the same question and may need a matching
+change after T7 (question 5).}
+
+\subsection*{Questions for T4}
+\begin{enumerate}
+\item The messages sentence says messages helped under fixed and demand
+  storage. If T3's paired intervals for demand storage include zero, should
+  the sentence say ``clearly under fixed storage, likely under demand
+  storage'' instead?
+\item Add one sentence after the messages sentence with a possible reason,
+  that congestion-aware storage already keeps the decentralised agents out
+  of crowds, so messages have less left to do there? It is a guess and was
+  not tested.
+\item Van Knippenberg et al.\ pay ``complete episode $+10$'' and do not say
+  who gets it. Leave the shared reward out of the sentence, as drafted, or
+  write to the authors?
+\item The new van Knippenberg sentence names two differences, collisions
+  that end the episode and one task per agent. Keep both, or only the
+  collision one?
+\item The wait split mockup replaces ``Why the agents wait this long was not
+  traced.'' Should the bullet ``Where agents wait'' in ``What could have
+  been done differently'' also change once T7 is in, or stay as future work?
+\item The Pham and Bera sentence now gives their GNN ablation too (messages
+  help at every size). Keep it, as a contrast to our messages result, or
+  drop it to keep the sentence short?
+\item The earlier review said ``waiting is cheaper only than a detour''.
+  The Method says a detour is cheaper than waiting over a route. Use the
+  Method's route view everywhere from now on?
+\end{enumerate}

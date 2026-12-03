@@ -1,0 +1,216 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\cite}[1]{[\lab{#1}]}
+\title{Proposed change, Items and orders and Stock on the shelves}
+\date{2 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new and \old{struck} text goes.
+\note{Notes in brackets} say why and name the comment of \lab{introduction1.md}
+they answer, here \#1 to \#12. Nothing below is in the thesis yet. The sections
+are in \lab{thesis/Chapters/3.ProblemFormulation.tex}, lines 139 to 278. The
+questions are at the end.
+
+\textbf{Decided already:} \emph{capacity} and not \emph{room} (your last message),
+the sentence that the same pallets arrive and not the same stock, and the
+definition of stock on its way.
+
+\section*{Checked first}
+\begin{itemize}[nosep]
+\item \textbf{The initial state is already built in the Experiments} (line 414,
+and Appendix H, line 40: every SKU starts on a shelf drawn at random, with one
+pallet plus a safety stock). So the model chapter keeps its one sentence, and
+nothing has to move (\#11).
+\item \textbf{Arrivals do not depend on the storage rule.} The code counts the
+units ordered (\lab{refill\_amounts}, the remainder carries over), and orders do
+not depend on the stock. So the same pallets arrive under every rule. What is
+placed can differ, because a pallet that fits on no shelf is lost, and the
+Results show it matters. The decentralised controller loses 15\,\% of the arriving
+units under fixed storage and 3.8\,\% under demand storage (\#9).
+\item \textbf{``Room'' occurs in many files.} In the sense of space on a shelf it
+is in the Problem Formulation (16 times), the Method (4), the Experiments (2),
+Appendix G (9), and once each in Appendix A, B and K, the Background and the
+Terminology page. In Appendix E and in Experiments line 107 it means slack (``room
+below capacity'') and stays. The list is under the questions.
+\item \textbf{The Stock section carries about a dozen new terms} (\#6c). It is
+split in two below.
+\end{itemize}
+
+\section*{Items and orders (\#1, \#2, \#3, \#12)}
+The warehouse stocks many kinds of product, such as tea, coffee and mugs. Each
+kind is called a SKU, short for stock-keeping unit, and $\mathcal{K}$ is the set of
+them. A unit is one \old{item}\new{piece} of a SKU, such as one pack of tea.
+
+Customers keep sending orders. An order is a short shopping list, for example two
+tea and one mug. Each \old{item on the list}\new{entry on the list} is an
+\emph{order line}, a SKU and how many units of it.
+\note{``Item'' now means nothing in the model. A unit is a piece, a list has
+entries and an order line is one entry (\#12).}
+
+Formally, an order $z \in \mathcal{Z}$ is a finite multiset of
+\old{SKU-quantity pairs}\new{order lines}, $z = \{(k_1,q_1), \dots, (k_n,q_n)\}$,
+\new{where $k_i \in \mathcal{K}$ is the SKU and $q_i \in \mathbb{N}$ the number of
+units of that order line}.
+\note{(\#1, \#2) $k$ is one SKU, an element of $\mathcal{K}$, and not a set.}
+
+Every SKU belongs to one category, served by a group of workstations. \new{Categories
+make the place of a shelf matter. If every workstation could receive every SKU, a
+shelf close to one workstation would be far from the others, and where stock is
+stored would change little.} An order picks one workstation at random and asks only
+for SKUs of its category.
+\note{(\#3) The reason is said where categories are introduced. The paragraph in
+the storage rule then keeps only its point, see below.}
+
+\textit{In The storage rule, the paragraph on why a rule has a job loses its
+sentences on categories and keeps one:} \old{Categories give a rule a place to aim
+for. The SKUs of a category are only needed at its own workstations, so a shelf
+near them is a good shelf for those SKUs. If every SKU could be ordered to every
+workstation, a shelf close to one workstation would be far from the others. Every
+shelf would then be about as good as any other, and storage would have little to
+gain over placing stock at random.} \new{Categories give a rule a place to aim for,
+as Items and orders says.}
+
+\section*{Stock on the shelves (\#4, \#5)}
+Every order line asks for stock. This section describes the stock on the shelves
+and how it changes. \textit{(unchanged)}
+
+Stock is kept on shelves. \old{An item can only be picked from a shelf that holds
+it. So where the stock sits decides where the agents must move to.}
+\new{An agent must move to a shelf to pick up stock, so where the stock sits decides
+how far agents travel.} The shelves never move. What changes over time is what each
+shelf holds.
+\note{The old sentence did not say what the agents move to do (\#4).}
+
+\textit{The storage state and its equation stay as they are.}
+
+Each shelf has limited \old{room}\new{capacity}. \old{Room}\new{Capacity} is an
+amount of space, counted in the same unit on every shelf. Each unit of stock takes
+some of it, and a big unit takes more than a small one. The units on a shelf may
+together not take more \old{room}\new{capacity} than the shelf has. Formally, let
+$b_k$ be the \old{room one unit of SKU $k$ takes}\new{size of one unit of SKU $k$}
+and $\mathrm{cap}(v)$ the \old{room on shelf $v$}\new{capacity of shelf $v$}. The
+storage states that fit are the set $\mathcal{X}$ of the equation, unchanged.
+\note{``Room'' is everyday speech and the model already writes $\mathrm{cap}(v)$
+(\#5). The size $b_k$ is a size and the capacity $\mathrm{cap}(v)$ is a capacity,
+so the two words do not blur.}
+
+\paragraph{Example.} Tea and mugs have size 1 and coffee size 2. Shelves $A$, $B$
+and $C$ have capacity 20, 15 and 10. Shelf $A$ holds 12 tea and 4 coffee, which
+take $12+8=20$, so it is exactly full. Shelf $B$ uses 12 of its 15 and $C$ uses 7
+of its 10. Capacity also ties SKUs together. Tea and coffee share the capacity of
+shelf $A$, so more tea there leaves less for coffee.
+\note{The old text said ``take 1 room per unit'' and ``have room for 20''. The
+numbers are the same.}
+
+\section*{New section: Replenishment (\#6c)}
+\textit{The paragraph ``How stock changes'' and all that follows it become a new
+section with the label \lab{sec:pf:replenish}, the heading ``Replenishment'' and the
+short opening below. \lab{sec:pf:stock} keeps the storage state, the capacity and
+the example.}
+\note{The two references to \lab{sec:pf:stock} that mean the put-away and the
+storage period (Tasks line 307 and Appendix G line 34) point to the new label.}
+
+Stock leaves the shelves when agents pick it for orders, and new stock arrives to
+replace what was sold. \textit{(unchanged)}
+
+New stock arrives on pallets. A pallet holds units of one SKU, and every pallet
+holds the same number of units, the pallet size $Q$. \new{A pallet of SKU $k$ takes
+$Q\,b_k$ of capacity.} Pallets arrive at a dock at fixed times, every $\Delta$
+steps. \textit{(rest unchanged)}
+\note{(\#6b) $Q$ is a number of units and is the same for all SKUs. What changes
+between SKUs is the size per unit.}
+
+\textbf{Stock on its way.} Stock on its way is stock that has been given a shelf but
+is not on it yet. A pallet is on its way from the storage update until a put-away
+delivers it. Write $x^{\mathrm{in}}_t(k,v)$ for the units of SKU $k$ on their way to
+shelf $v$ at time $t$. They are not in $x_t$, so no order can pick them. They still
+take \old{room}\new{capacity} on the shelf, so no other pallet can be given the same
+space. A shelf therefore never has to be checked again when a pallet arrives.
+\new{Counting a pallet only when it arrives would let two pallets be given the
+same space, and one of them would find no place.}
+\note{(\#7) The alternative is named with its fault. The first part is the text
+you approved.}
+
+\textbf{The reorder.} \old{The warehouse simply reorders what it sells, so a SKU that
+is ordered more gets more pallets.}\new{The warehouse reorders what it sells. This
+keeps the shelves stocked over a long run, so the storage rule always has new stock
+to place. A SKU that is ordered more gets more pallets. A fixed amount per period
+would not follow the orders. It would overflow the shelves of the SKUs that sell
+less and leave the others short.} Each SKU keeps a counter of the units ordered
+since its last pallet. \new{Write $\chi_t(k)$ for its value at the update at $t$.}
+At a storage update the SKU gets one pallet for every $Q$ units counted, and the
+rest is carried over. With pallets of 10 units and 23 units of tea ordered, two
+pallets of tea arrive and 3 units are carried over. This keeps the stock of a SKU
+about level, because a new pallet comes each time $Q$ units have been sold. This is
+a periodic-review rule that orders whole batches of $Q$ \cite{axsater2015inventory}.
+Stock can still run short between two updates. An order line then waits until a
+pallet of its SKU is on a shelf.
+\note{(\#6a, \#8) Why replace what is sold, and the alternative with its fault.
+(\#10) The text said ``units counted'' and the reader asked counted by what. It is
+now a counter of the units ordered, which is not the units picked and not a forecast.}
+
+\old{The same stock arrives under every storage rule, so the rules are compared on
+the same flow of stock.}
+\new{The same pallets arrive under every storage rule, because the arrivals follow
+the orders and the orders do not depend on the stock. How many are placed can
+differ, because a pallet that fits on no shelf is lost. So the rules are compared
+on the same flow of pallets.}
+\note{(\#9) ``The same stock'' was too strong. The Results show a lost share of
+15\,\% against 3.8\,\% for one controller.}
+
+\new{The counter starts at 0. After an update it keeps what did not fill a pallet,
+and then it adds the units ordered in the period. Formally,}
+\begin{equation}
+  \new{\chi_t(k) = \chi_{t-\Delta}(k) - y_{t-\Delta}(k)
+  + \bigl(\text{units of SKU } k \text{ ordered at the steps } t-\Delta,\dots,t-1\bigr)},
+  \label{eq:counted}
+\end{equation}
+\textit{followed by the unchanged definition of the arrivals} \lab{eq:arrivals}.
+\note{(\#10) The thesis had no equation for $\chi$, so the reader could not follow
+the update from the words. This one matches the code (\lab{refill\_amounts}). It is an
+addition, so it is question 3.}
+
+\textbf{Start and stock that stays.} \textit{Both paragraphs stay as they are, with
+``room'' changed to ``capacity'' where it occurs.} The paragraph on the start says
+that every run begins from the same stock whatever the rule and that it fits. How
+that stock is built is in the Experiments and in Appendix H (\#11).
+
+\section*{Where ``room'' changes to ``capacity'' (question 1)}
+\begin{itemize}[nosep]
+\item Problem Formulation, 16 places. Among them lines 191, 194, 195, 209, 210, 213,
+214, 249, 359, 530, 607, 614, 622, 1044, 1230 and 1259.
+\item Method, lines 45, 117, 143 and 991. Experiments, line 318.
+\item Appendix G (9 places), A (line 76), B (line 33), K (line 347), E (line 203).
+\item Background, line 36 (``the room an SKU needs''), where the classical rule is
+described. I would use ``the space'' there, because the source speaks of space.
+\item Terminology, the entry ``Room'' becomes ``Capacity'', with the entry for
+``Size'' added.
+\item \textbf{Not changed:} Appendix E lines 106 and 109, and Experiments line 107.
+There it is slack and not space.
+\end{itemize}
+
+\section*{Questions}
+\begin{enumerate}
+\item Change ``room'' to ``capacity'' in all the places above, and the unit size
+$b_k$ to ``size''? It is a word change in about 40 places, and the Terminology
+entry changes.
+\item Split Stock on the shelves into two sections, with the new label
+\lab{sec:pf:replenish}? The heading and the two references change.
+\item Add the equation for the counter $\chi$? You said not to change equations
+that were fine, but this one did not exist, and the words alone left the reader to
+guess.
+\item State the reason for categories in Items and orders and cut it in the storage
+rule down to one sentence, as above?
+\end{enumerate}
+\end{document}

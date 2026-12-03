@@ -1,0 +1,351 @@
+\section{T1, RQ3 and the test of scale}
+
+RQ3 now says what was run. Token Passing plays every storage rule at 8, 16,
+32 and 64 agents, so its gain can be tested at every size. The learned
+controllers play only their policies trained at 16 agents under
+congestion-aware storage, so for them RQ3 asks how much of the work each
+serves and whether it keeps up. Decision time is a cost reported beside RQ3.
+
+\note{Checked against the rows. The scale rows in
+\lab{thesis-progress/results/L_results/scaling/perf/rows} all have
+\lab{storage_mode: congestion}, the 16-agent runs \lab{fleet_16/<arm>/congestion_long(_part2)}, one
+checkpoint per controller (centralised 13, section-based 11, decentralised 10,
+with messages 2), 20 test seeds of 10000 steps with 5000 warm-up. Arrival
+rates 0.09, 0.3 and 0.6 at 8, 32 and 64 agents, the main loads of Appendix B.
+The order rate per robot is not constant (0.011 at 8 and 16, 0.009 at 32 and
+64), so the text says ``each at its own main load'', not ``the same work per
+robot''. Served shares recounted with \lab{served_counts.py}.}
+
+% ---------------------------------------------------------------
+\subsection*{1. Chapter 2, Section 2.2, the research question}
+\lab{thesis/Chapters/2.Introduction.tex}, \lab{sec:pd-rq}, item RQ3.
+% I feel like this maybe is a strech since every number of agents is first decided later on. So we should be more true to the origin. That if it grows due to the aspects or if it does not. So less concrete with the numbers more direct with the text.
+\begin{description}
+  \item[RQ3:] \old{As the warehouse and its fleet grow, does the gain of RQ1
+  hold, and does a controller trained on 16 robots still keep up in a
+  larger warehouse?}
+  \new{When a controller is trained at one warehouse size, can it be used at
+  other sizes, with the fleet and the orders growing in step, and does it still
+  keep up there?}
+\end{description}
+
+% So discuss the changes with me and what am i missing and how can i formulate it more cleanly without the tokenpasing being part of this question. Maybe the problem is where is no question about the graph itself and then it feels like a sub question off all other question with the token passing. 
+\note{Rewritten after the discussion of 2026-11-27. The question asks whether
+a policy carries over, and names no sizes, no training size and no Token
+Passing, since those are design choices for Chapter 8. Token Passing sets the
+load at each size and shows that each larger warehouse can be served, so it
+belongs to the experiment, not the question. Training at 8 agents was cut,
+because the 8-agent runs are the shorter earlier runs and would mix training
+length with size. The 16-agent policies stay, as in RQ1, RQ2 and RQ4. The gain
+under Token Passing at every size moves out of RQ3, to a check in Chapter 8.
+Items 2 to 12 still follow the old wording and are to be aligned.}
+
+% ---------------------------------------------------------------
+\subsection*{2. Chapter 2, Section 2.1, the fourth factor}
+\lab{thesis/Chapters/2.Introduction.tex}, \lab{sec:pd-aim-and-scope}, item 4 of the list.
+
+\begin{enumerate}\setcounter{enumi}{3}
+  \item the scale: the number of robots, with the warehouse growing in
+  step, each at \old{a load the fleet can serve}\new{its own main load}
+\end{enumerate}
+
+\note{The learned controllers do not serve the load at 32 and 64 robots, so
+``a load the fleet can serve'' is not true for them. The main load is defined
+in the paragraph just after the list.}
+
+% ---------------------------------------------------------------
+\subsection*{3. Chapter 2, Section 2.1, why the scale is tested (new paragraph)}
+\lab{thesis/Chapters/2.Introduction.tex}, \lab{sec:pd-aim-and-scope}, a new
+paragraph after the one that starts ``A fleet keeps up when it finishes tasks
+as fast as they arrive''.
+
+\new{The scale asks whether one trained policy can be used again as a
+warehouse grows. A warehouse that takes on more orders adds robots and floor
+space, and training a new routing policy for every size costs time and
+compute. A graph neural network reads a warehouse of any size, so a policy
+trained at one size can play a larger one without new training. Token
+Passing, which needs no training, sets the load at each size and shows that the
+larger warehouse can be served at all. The fleet, the warehouse and the order rate grow
+together, so a larger fleet faces a larger version of the same task. Robots
+that join or leave during a run are not studied. The result at each size is
+the served share of the learned controllers, and the keep-up check says
+whether the fleet falls behind.
+The time a controller needs to decide also grows with the fleet. It is
+reported as a cost next to this test, not as part of it.}
+
+\note{Placed in Section 2.1, not 2.2. It explains one of the four factors of
+the list in 2.1, and it uses the served share and the keep-up check, which the
+paragraph just before it defines. Section 2.2 is a bare list of questions, and
+a motivation for one question alone would unbalance it.}
+
+% ---------------------------------------------------------------
+\subsection*{4. Chapter 2, Section 2.4, expected outcome of RQ3}
+\lab{thesis/Chapters/2.Introduction.tex}, \lab{sec:pd-expected-outcome}, second paragraph.
+
+For RQ3, \new{the larger warehouses should be as easy to serve as the
+smallest, so the gain under Token Passing should hold as the warehouse grows.
+It is a check that each warehouse works, not an answer to RQ3. Every size gives
+each robot the same space and aisles of the same depth. Of the policies trained
+on 16 robots,} the decentralised
+controller should \old{stop keeping up first}\new{be the first to fall
+behind as the fleet grows}, because each robot decides alone and runs into
+more conflicts.
+
+\note{The prediction itself is kept, as [A142] decided. The gain under Token
+Passing is kept as a check of the warehouses, since RQ3 no longer asks about
+it. No new prediction is added after the results.}
+
+% ---------------------------------------------------------------
+\subsection*{5. Chapter 1}
+\lab{thesis/Chapters/2.Introduction.tex}, \lab{sec:introduction}. No change.
+
+\note{Chapter 1 does not mention the scale or RQ3. The Abstract is still empty.}
+
+% ---------------------------------------------------------------
+\subsection*{6. Chapter 8, Section 8.1, Table 8.1}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{tab:expfactors}, rows ``controller'' and ``scale''.
+
+\begin{center}\small
+\begin{tabular}{lll}
+  \toprule
+  Factor & Values & Research question \\
+  \midrule
+  controller & centralised, section-based, decentralised & RQ1\new{, RQ3} \\
+  scale & $m \in \{8, 16, 32, 64\}$, each at its main load\new{,} & RQ3 \\
+        & \new{learned controllers with their 16-agent} & \\
+        & \new{congestion-aware policies only} & \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\note{The caption says ``the values each takes in the main design'', and the
+scale is not crossed with every rule. RQ3 compares how much each controller
+serves, so the controller row also serves RQ3.}
+
+% ---------------------------------------------------------------
+\subsection*{7. Chapter 8, Section 8.1, the test of scale in ``Training''}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:setup}, paragraph ``Training'', the sentences on the test of scale.
+
+The policies trained at 16 agents therefore also play the 8, 32 and 64-agent
+warehouses, on their own test seeds and main loads\new{, under
+congestion-aware storage. That rule is the one that closes the loop between
+storage and the agents, which is what the thesis studies, so its policies are
+the ones carried to the other sizes}. This is the test of scale. A graph network reads a
+warehouse of any size, so one policy can play every fleet. A policy that
+learned how to move a fleet, and not just one warehouse size, should then
+\old{keep up in the larger warehouses too}\new{serve about as much in the
+other warehouses as at 16 agents}.
+
+\note{``Keep up \dots too'' assumes the policies keep up at 16 agents. They do
+not (0.78 to 0.81 served, 5 to 7 of 20 seeds keep up, \lab{tab:exp:served}).
+The scale plan names congestion-aware storage only (author,
+\lab{scaling_plan.md}). Reason given by the author 2026-11-26: congestion-aware
+storage is the coupling the thesis studies. Not ``it served most at 16
+agents'', which is a result and was not known when the plan was made.}
+
+% ---------------------------------------------------------------
+\subsection*{8. Chapter 8, Section 8.1, ``Mapping questions to comparisons''}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:setup}, paragraph ``Mapping questions to comparisons''.
+
+\old{Every research question is answered by the gain test of (8.2), applied
+to a different pair of runs.}\new{Each research question compares runs that
+differ in one factor. Where both runs keep up, the comparison is the gain test
+of (8.2). Where a fleet falls behind, it is compared on its served share.} RQ1
+compares fixed and demand storage under each controller, and asks whether that
+gain differs between controllers, read as a percentage of service time under
+fixed storage (8.3). RQ2 compares congestion-aware storage with demand storage
+\dots\ \old{RQ3 repeats the comparison at 8, 32 and 64 agents, with the
+policies trained at 16, and records whether each still keeps up. On the same
+runs it reads throughput per agent, $\Lambda_T / m$.}\new{RQ3 plays the learned
+controllers at 8, 32 and 64 agents, each at its own main load, with their
+policies trained at 16 agents under congestion-aware storage, and under that
+rule only, so no gain is formed for them there. Their result is the served
+share, and the keep-up check says whether they fall behind. Token Passing plays
+the same warehouses under every storage rule. It sets the load at each size and
+shows that each warehouse can be served, and its gain is reported as that
+check, not as an answer to RQ3. Decision time is measured in its own runs, up
+to 128 agents, and is reported as a cost beside RQ3, not as part of it.} RQ4
+compares the decentralised controller with and without messages.
+
+\note{The old text says RQ3 repeats the fixed against demand comparison with
+the 16-agent policies. It does not, the learned policies play one rule. The
+first sentence was also untrue for the learned half of RQ3 and for RQ4, which
+are read on the served share. T2 and T3 touch the same paragraph (the higher
+load of RQ2, the learned half of RQ1), so their edits must be merged with
+this one. Throughput per agent is dropped, see question 5. RQ3 itself no longer asks
+about the gain under Token Passing (item 1). The decision time
+runs are the five-seed step time test, not the test runs
+(\lab{app:results:scaling}).}
+
+% ---------------------------------------------------------------
+\subsection*{9. Chapter 8, Section 8.2, ``RQ3, scale''}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:results}, paragraph ``RQ3, scale'', second part. The first part on Token Passing stays.
+
+\old{The learned policies do not carry over to larger warehouses. Trained at
+16 agents, they keep up at 8 agents on 15 to 18 of the 20 seeds. At 32 agents
+they serve 0.28 to 0.63 of the work and at 64 agents 0.28 to 0.45, and none
+keeps up on any seed. So what they learned at 16 agents does not scale, and
+their gain can be measured at no fleet size.}
+
+\new{The learned policies serve less the larger the fleet. Each controller
+plays one checkpoint, its policy trained at 16 agents under congestion-aware
+storage. At 8 agents they serve 0.96 to 0.99 of the work and keep up on 15 to
+18 of the 20 seeds. At 16 agents, where they trained, they serve 0.78 to 0.81.
+At 32 agents they serve 0.28 to 0.63 and at 64 agents 0.28 to 0.45, and none
+keeps up on any seed. So these policies do not carry over to the larger
+warehouses. Whether a policy trained at 32 or 64 agents would keep up there was
+not tested.}
+
+\new{The centralised controller serves the most at both larger sizes, 0.63 at
+32 agents and 0.45 at 64. On the same seed it serves 0.11 to 0.36 more than
+each other controller at 32 agents and 0.10 to 0.17 more at 64, and every one
+of these intervals lies above zero (Appendix L).}
+
+\new{No gain is formed for the learned controllers at 8, 32 or 64 agents,
+because there they play congestion-aware storage only. At 16 agents it cannot
+be measured, because they fall behind.}
+
+\note{``Does not scale'' was too strong. It rests on one checkpoint per
+controller, and at 8 agents the policies serve more than at 16, where they
+trained. The old last clause gave falling behind as the reason no gain is
+measured at other sizes, but the single storage rule already rules it out.
+Paired differences of served share over the 20 test seeds, recounted with
+\lab{served_counts.py} from \lab{perf/rows}, 95\,\% $t$ interval. At 32 agents
+centralised minus section-based $0.12$ $[0.06, 0.18]$, minus decentralised
+$0.11$ $[0.03, 0.19]$, minus with messages $0.36$ $[0.24, 0.47]$. At 64 agents
+$0.10$ $[0.05, 0.15]$, $0.13$ $[0.05, 0.21]$, $0.17$ $[0.08, 0.26]$. These
+are not in the thesis yet, see item 13. The first part of this paragraph, on
+Token Passing, stays and is read as the check of the warehouses (item 1).}
+
+% ---------------------------------------------------------------
+\subsection*{10. Chapter 8, Section 8.3, opening sentence}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:discussion}, first paragraph.
+
+Storage that follows demand makes orders \old{18 to 20\,\%}\new{14 to
+20\,\%} faster\new{ at every fleet size}, when the controller keeps up. Only
+Token Passing keeps up on every seed, so only for Token Passing can the gain
+be measured.
+
+\note{Table 8.3 (\lab{tab:exp:rq1}) gives 18.4, 20.0, 18.0 and 14.4\,\% at 8 to
+64 agents. ``18 to 20'' leaves out 64 agents.}
+
+% ---------------------------------------------------------------
+\subsection*{11. Chapter 8, Section 8.3, ``What was expected'', the scale sentences}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:discussion}, paragraph ``What was expected'', last four sentences.
+
+The gain of demand storage held \old{as the fleet grew, as expected, for Token
+Passing from 8 to 64 agents}\new{for Token Passing at every fleet size, as
+expected, though it was smaller at 64 agents}. The learned policies were
+trained only at 16 agents, because training at every size did not fit the time
+and compute available. \old{Played in larger warehouses they fall behind, so
+the test of scale shows that what they learned is tied to the size they
+trained at.}\new{The share they serve falls as the fleet grows, and none keeps
+up at 32 or 64 agents. At 8 agents they serve more than at 16, so the share
+follows the size of the fleet, not how far it is from the size they trained
+at. With one checkpoint per controller, this holds for these policies, not for
+every policy a controller could learn. The prediction that the decentralised
+controller falls behind first holds only in part. At 8 agents it keeps up on
+the fewest seeds, 15 against 16 to 18. At 32 agents the decentralised
+controller with messages serves the least, 0.28, but without messages it
+serves about as much as the section-based one.}
+
+\note{``Tied to the size they trained at'' is contradicted by 8 agents, where
+the policies do better than at their own size. The prediction check is added
+because ``What was expected'' tests the other predictions of Section 2.4 but
+not this one. At 32 agents decentralised minus section-based is $0.01$
+$[-0.05, 0.08]$.}
+
+% ---------------------------------------------------------------
+\subsection*{12. Chapter 8, Section 8.3, the paragraph on carrying over}
+\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:discussion}, paragraph after ``What was expected''.
+
+A policy that carries over would make training at \old{scale}\new{each size}
+unnecessary, and that is what the test asks. The decentralised controller
+reads a window of the same size at every fleet, so \old{it might be expected
+to carry over best. It does not. At 32 agents it serves less than the
+centralised controller.}\new{its input looks the same in a larger warehouse.
+Even so it serves 0.53 of the work at 32 agents, against 0.63 for the
+centralised controller. On the same seed it serves 0.11 less $[0.03, 0.19]$,
+and less on 16 of the 20 seeds. At 64 agents the gap is 0.13 $[0.05, 0.21]$.}
+
+\note{``Might be expected to carry over best'' contradicts the prediction of
+Section 2.4, which says the decentralised controller falls behind first. The
+new text keeps the observation without a second, opposite expectation. The
+numbers are the paired differences of item 9.}
+
+% ---------------------------------------------------------------
+\subsection*{13. Appendix L, served share at 32 and 64 agents (new)}
+\lab{thesis/Appendices/L.Results.tex}, a new subsection after ``16 agents''.
+
+\mockup{A short table, one row per learned controller. Columns: keep up (of 20)
+and served share with its 95\,\% interval at 32 and at 64 agents, plus one line
+for Token Passing (20 of 20, 1.00). From the rows today: centralised 0 and 0.63
+$[0.60, 0.67]$ at 32, 0 and 0.45 $[0.40, 0.50]$ at 64. Section-based 0.51
+$[0.44, 0.59]$, 0.35 $[0.29, 0.42]$. Decentralised 0.53 $[0.43, 0.62]$, 0.32
+$[0.23, 0.42]$. With messages 0.28 $[0.15, 0.40]$, 0.28 $[0.19, 0.38]$. Below it
+the paired differences against the centralised controller of item 9.}
+
+\note{Today the shares at 32 and 64 agents stand only in the Chapter 8 text.
+Appendix L has tables for 8 and 16 agents, and nothing a reader can check the
+0.28 to 0.63 against.}
+
+% ---------------------------------------------------------------
+\subsection*{14. Conclusion}
+\lab{thesis/Chapters/6.Conclusion.tex}. No change.
+
+\note{The Conclusion holds only ``Future work'' and does not mention the
+scale. The threat ``The policies were trained at 16 agents only'' in 8.3
+already says what the test of scale can and cannot show, and stays.}
+
+% ---------------------------------------------------------------
+\subsection*{15. Chapter 2, Contributions, item 3 (the graph)}
+\lab{thesis/Chapters/2.Introduction.tex}, \lab{sec:pd-contributions}, item 3, the simulator.
+
+A simulator built on that model, in which the storage rule and the controller
+can be changed one at a time \dots\ \new{The simulator builds the warehouse
+graph at several sizes, with its docks, workstations and shelves, so the same
+task can be run in a larger warehouse with a larger fleet and more orders.}
+
+\note{Agreed 2026-11-27. The graph is a contribution, not an aim and not a
+research question. It sits in the simulator, since the simulator builds it.
+Contribution 1 already says the model shares one warehouse graph, so no fourth
+item. ``At several sizes'' and not ``at any size'', because 8 to 64 agents were
+tested. The benchmark on Ma et al.'s large map (100 to 500 agents) is a
+validation result of the controllers, in Chapter 8 and an appendix. It is not a
+research goal or a contribution, and it has no sentence in the aim.}
+
+% ---------------------------------------------------------------
+\subsection*{Found while checking, outside RQ3 proper}
+\begin{itemize}
+  \item \lab{tab:exp:served} gives the decentralised controller with messages
+  under congestion-aware storage 0.78 (7). That is checkpoint 3, from
+  \lab{evaluation_served_horizon10000_warmup5000}. The author chose checkpoint
+  2 by the rule at $f_{\mathrm{up}} = 0.9$ (0.78, 6 of 20 keep up), and the test of
+  scale plays checkpoint 2. So the 16-agent row and the 8, 32 and 64-agent rows of
+  this controller come from different checkpoints, and ``keep up on 5 to 7
+  seeds'' in ``Keeping up'' would become 5 to 6. For T3.
+  \item The figure of the RQ3 paragraph is labelled \lab{fig:exp:rq4}. Only the
+  label name, the reader does not see it.
+\end{itemize}
+
+\subsection*{Questions for T1}
+\begin{enumerate}
+  \item Answered 2026-11-27: RQ3 asks whether a policy trained at one size
+  carries over, with no sizes and no Token Passing (item 1). Items 2 to 12 are
+  aligned to it.
+  \item Should the motivation paragraph sit in Section 2.1, after the paragraph
+  on keeping up, as proposed?
+  \item Keep the old prediction that the decentralised controller falls behind
+  first, and check it in ``What was expected'' as in item 11?
+  \item Answered 2026-11-26: Section 8.1 says why. Congestion-aware storage
+  closes the loop, which is what the thesis studies (item 7).
+  \item Drop throughput per agent, $\Lambda_T/m$, from RQ3, since the served
+  share already carries the result?
+  \item Add the paired served-share differences of the centralised controller
+  to the RQ3 results (item 9) and to a new table in Appendix L (item 13)?
+  \item Keep the sentence that the share follows the size of the fleet and not
+  the distance from 16 agents, or is that reading too much into one
+  checkpoint per controller?
+  \item Fix the Discussion opening to ``14 to 20\,\%'', so 64 agents is
+  included?
+\end{enumerate}

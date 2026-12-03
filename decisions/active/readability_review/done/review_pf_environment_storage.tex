@@ -1,0 +1,515 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{\lab{#1}}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\title{Problem Formulation, readability pass on the red comments\\
+\large Environment, agents and ``Where the items are''}
+\date{1 December 2026, version 4}
+\begin{document}\sloppy
+\maketitle
+
+\section*{What changed in version 4}
+\begin{itemize}[nosep]
+  \item New part E. The formal definitions of Appendix C (storage update, pickup rule,
+    zone partition and policy, learning tuple and observation function) come back
+    into the chapter, which partly reverses [A161]. Questions 9 and 10 are new, and the old question about moving Appendix C is answered by this part.
+\end{itemize}
+
+\section*{What changed in version 3}
+\begin{itemize}[nosep]
+  \item New part D. The real fault behind comment 21 is the order of the sections,
+    and Orders and tasks should be split in two. Comment 21 now points to it.
+\end{itemize}
+
+\section*{What this is}
+The red comments on \texttt{main-2.pdf} (31, pages 12 and 20 to 25) were read by an
+outside reviewer, who proposed fixes. Each fix below was checked against
+\texttt{3.ProblemFormulation.tex} and \texttt{slap-mapd-coupling}, and rewritten
+in the thesis style (no dashes, no colons or semicolons joining clauses, short
+sentences, a reason for each choice). Proposed text is \new{green}, removed text
+is \old{struck}. Nothing in the thesis has been changed.
+
+Where the outside proposal was wrong or the text already says it, the comment is
+marked \textbf{no change}. Six comments are in that group (3, 6, 8, 16, 22, 27 in part).
+
+Forward references stay, but only simple ones that name the idea. This pass adds
+one (comment 10).
+
+\section*{A. Environment}
+
+\subsection*{1. Introduction, congestion-aware (red comment on p.\,12)}
+The Introduction may name the third rule and say what it does. It should not say
+how it reads traffic. The text does not explain the reading, so only the last
+sentence is long.
+\begin{quote}
+Congestion-aware storage does the same and also steers stock and picks away from
+shelves where robots are blocked. \old{That last rule closes the loop between the two layers, because the movement of the robots then changes where stock goes and where it is taken from.}
+\new{So traffic changes where stock goes.}
+\end{quote}
+\note{The research questions already say ``closing the loop'', so the idea is not lost.}
+
+\subsection*{2. Numbering of positions}
+\begin{quote}
+The positions are \old{numbered once,} \new{written} $V=\{v_1,\dots,v_{|V|}\}$.
+The numbers are only used to break ties, for example between two shelves that
+are equally near.
+\end{quote}
+\note{No new letter $n$, since $n$ is already the number of lines of an order $z$ in Notation.}
+
+\subsection*{3. Grid or lattice. No change}
+The text says ``a general graph and not a grid'', and the figure caption says
+the layout is not a lattice. The outside proposal to add a sentence about
+lattices adds a word the reader has not met. I keep ``grid'' in the prose.
+The caption of the instance figure can say ``grid'' too, if you prefer one word
+(question 1).
+
+\subsection*{4. Edge cost}
+The cost $c(v,w)$ comes from van Knippenberg et al.\ ([A43]) and is in the
+Notation table, so it is not dropped. The reason for keeping it is missing.
+\begin{quote}
+Every move takes one timestep. \old{The model allows a cost $c(v,w)$ for each edge, but every generated warehouse sets it to 1, so distance and time are measured in the same unit.}
+\new{An edge may carry a cost $c(v,w)$, as in \citet{vanKnippenberg2021}. Every generated warehouse sets it to 1, so a distance counts moves and is also a number of timesteps.}
+\end{quote}
+
+\subsection*{5. Shortest-path notation}
+\begin{quote}
+The \old{distance} \new{travel cost} between two positions is the \old{length of the shortest route from one to the other} \new{cost of the shortest route between them}, following the one-way aisles.
+\old{Formally, it is the shortest-path cost} \new{It is written} $d_G(v,w)$.
+\end{quote}
+
+\subsection*{6. Well-formed. Small change}
+The text already gives the reason, two sentences later. The comment is that
+the reader meets the condition before the reason. Put the reason first.
+\begin{quote}
+\new{Token Passing can promise to finish every task only if the warehouse is well-formed in the sense of \citet{ma2017lifelong_mapf}, and every generated warehouse is.}
+\old{Every generated warehouse is well-formed in the sense of \citet{ma2017lifelong_mapf}.}
+Idle agents have enough places to wait out of the way, and an agent can move
+between any two shelves, workstations, docks or endpoints without passing
+through a third. \old{Token Passing needs this to promise that every task is finished.} It also means that every position can reach every other, the condition \citet{vanKnippenberg2021} ask for.
+\end{quote}
+
+\section*{B. Agents and collisions}
+
+\subsection*{7. Where $u_i(t)$ comes from}
+\begin{quote}
+\dots\ An agent at $v$ may choose from
+\[\mathcal{U}(v) = \{\text{wait}\} \cup \{\text{move to } w : w \in N^{+}(v)\},\]
+where $N^{+}(v)$ is the set of positions one move away from $v$.
+\new{So the choice of agent $a_i$ at step $t$ is an element of $\mathcal{U}(\ell_i(t))$.}
+\end{quote}
+
+\subsection*{8. Citing the neighbourhood. No change}
+The text has no citation here and none is needed. $N^{+}(v)$ is defined in
+the sentence. No Wikipedia reference is added.
+
+\subsection*{9. Too much space on the two conflicts}
+The two equations carry the rules, so the prose around them can be short. The
+sentence on why the vertex rule alone is not enough is kept, because it is the
+reason for the second equation.
+\begin{quote}
+\dots\ They may also not trade places across one edge: [eq.\ swapconflict]
+The vertex rule alone would not prevent a swap, because the two agents occupy
+different vertices after the move. \old{These are the vertex and swap conflicts described in the Background.} Figure~\ref{fig:conflicts} shows both forbidden transitions and \old{the feasible alternative in which one agent waits} \new{the way out, in which one agent waits}.
+\end{quote}
+\note{The Background names the two conflicts, so the sentence that points back to it can go.}
+
+\subsection*{10. Conflict resolution mentioned early}
+A reader asks ``how?'' at this point, so one simple forward reference is right.
+\begin{quote}
+When two chosen moves would break a rule, one of the agents waits instead.
+This is \emph{conflict resolution}\new{, and Section~\ref{sec:method:resolution}, Conflict resolution, gives the rule}. So the rules belong to the environment and not to any controller.
+\end{quote}
+\note{The reference names the section in words, as the style asks. The line ``so the rules belong to the environment'' stays.}
+
+\section*{C. Where the items are}
+
+\subsection*{11. Wording of the picking agent (p.\,22)}
+\begin{quote}
+\old{An agent that fetches an item from a shelf sometimes stands still.} \new{An agent moves to a shelf to pick up an item and sometimes stands still on the way.}
+Usually another agent is in its way.
+\end{quote}
+
+\subsection*{12 and 13. ``A bag takes two'' repeats the table}
+The sentence with mugs and coffee, and Table~I just below, say the same
+thing. Keep the table and cut the sentence. The word ``bag'' goes with it.
+The word for the space one unit takes is \emph{room}, and it is used everywhere.
+\begin{quote}
+Each shelf has limited room. Room is an amount of space, counted in the same unit on every shelf. Each unit of stock takes some of it, and a big unit takes more than a small one. \old{A shelf with room 20 holds 20 mugs, or 10 bags of coffee if a bag takes two.} The units on a shelf may together not take more room than the shelf has. Formally, \dots
+\end{quote}
+\begin{quote}
+\textbf{Example.} Table~I shows a small storage state. Tea and mugs take \new{1 room per unit,} \old{one unit of room each,} and coffee takes \new{2 room per unit}\old{two}. \dots
+\end{quote}
+
+\subsection*{14. Terminology page}
+\texttt{Frontmatter/03terms.tex} already has SKU, order line, pick, put-away, dock and
+workstation. Four terms are missing. They are listed with the wording I propose.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3cm}X@{}}
+\toprule
+\new{Unit} & \new{One item of a SKU, such as one pack of tea.}\\
+\new{Room} & \new{The space on a shelf, counted in the same unit for every shelf. A unit takes some room.}\\
+\new{Pallet} & \new{A batch of new stock, with the same number of units $Q$ of one SKU.}\\
+\new{Storage period} & \new{The time between two arrivals of stock, written $\Delta$.}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{15 and 19. ``Refill'', and how popularity can change}
+The reader may think shelves are filled to a level, and then asks how popularity
+can change if the warehouse only reorders. Both come from two sentences. The code
+(\texttt{refill\_amounts}) matches the rule, which orders one pallet per $Q$ units sold.
+\begin{quote}
+Stock leaves the shelves when agents pick it for orders, and new stock \old{comes in to refill them.} \new{arrives to replace what was sold.}
+\dots\ The warehouse simply reorders what it sells\new{, so a SKU that is ordered more gets more pallets. Which SKUs are ordered most changes over time, and that is what gives storage a reason to adapt}.
+\end{quote}
+
+\subsection*{16. Unit, room and pallet. No change to the chain}
+The three are already defined in order, a unit, its room $b_k$, and a pallet of
+$Q$ units. After comments 12 to 14 each is also on the terminology page, and
+``bag'' is gone. I change ``one bag of tea'' to ``one pack of tea'' in the
+definition of a unit so ``bag'' is never used for two things.
+
+\subsection*{17. The storage period $\Delta$}
+\begin{quote}
+Pallets arrive at a dock at fixed times, every $\Delta$ steps. Each arrival is a storage update, and the $\Delta$ steps from one update to the next are a storage period.
+\new{Between two updates the shelves only lose stock, so the update is the one moment the rule can change where stock sits.}
+\dots
+\end{quote}
+
+\subsection*{18. Room taken by a pallet on its way}
+\begin{quote}
+A pallet on its way already takes room on its shelf, so no other pallet can be given the same space. \new{This keeps the room constraint simple, because a shelf never has to be checked again when a pallet arrives.}
+\end{quote}
+
+\subsection*{20. Why one pallet for every $Q$ units}
+The text already cites \citet{axsater2015inventory}. The reason for the rule is
+missing.
+\begin{quote}
+\dots\ and the rest is carried over. \new{This keeps the stock of a SKU about level, because a new pallet comes each time $Q$ units have been sold.}
+With pallets of 10 units \dots
+\end{quote}
+
+\subsection*{21. ``Order line'' before it is defined (see part D)}
+The word is first used in the section on where the items are and defined in
+the section on orders and tasks. A one-sentence definition earlier would only
+hide the real problem, which is the order of the sections. Part D proposes the
+fix. With it, this comment needs no separate sentence.
+
+\subsection*{22. Arrivals equation. No change}
+The sentence the reviewer wants (``every rule sees the same flow of stock'') is
+already there, one sentence before the equation. I only move it directly in front of
+the equation, so the reason and the equation sit together. Moving it needs no new words.
+
+\subsection*{23. Stock does not move between shelves}
+Two sentences are enough. The reason (a new choice of shelf needs no extra trip) stays,
+because the rule for giving the reason says so. The rejected alternative is one clause.
+\begin{quote}
+Stock already on a shelf stays where it is until it is picked\new{, because every arriving pallet already gives a new choice of shelf without an extra trip. Moving stored stock would need trips of its own.}
+\old{This was chosen over also moving stored stock, because every arriving pallet is a new choice of shelf that needs no extra trip. Moving stored stock would need trips of its own, or would have to assume they cost nothing.}
+\end{quote}
+
+\subsection*{24. Figure of arriving tea}
+Checked on \texttt{Images/arrival\_storage.png}. Three problems.
+\begin{itemize}[nosep]
+  \item The shelf on the right has no letter, so it is neither B nor anything else.
+  \item In panel (b) shelf C is faded, and nothing says why. The caption rule says
+    every faded shape needs its reason in the caption, or it goes.
+  \item Congestion-aware storage is not shown, because it depends on traffic.
+\end{itemize}
+Proposed. Letter the third shelf $B$, redraw shelf C at full colour in (b) (the old tea
+is still there, as the text says), and use this caption (25 words):
+\begin{quote}
+\new{Arriving tea under fixed and demand storage. Old tea stays where it is. Congestion-aware storage is not shown, since it depends on traffic.}
+\end{quote}
+
+\subsection*{25. The tea example repeats the rules above}
+The two rules are already stated in the list, and the figure shows the trips.
+Cut the paragraph down to the one sentence the figure needs. The figure labels
+carry the numbers 6 and 4.
+\begin{quote}
+\textbf{Example.} Figure~\ref{fig:storageexample} shows tea that has become popular. \old{Under fixed storage, new tea goes back to its home shelf C, and an order walks six edges to it from the workstation. Under demand storage, it goes to shelf A, the shortest trip from the dock to the workstation, and an order walks four edges. The old tea stays where it is and runs down as it is picked.}
+\new{New tea goes to its home shelf C under fixed storage and to shelf A under demand storage.}
+\end{quote}
+
+\subsection*{26. Why order lines in the last period}
+Two reasons are proposed. Please check that they are yours (question 3).
+\begin{quote}
+Write $\hat\rho_t(k)$ for the order lines of SKU $k$ per step in the last storage period.
+\new{The last period is the newest information a rule has. Order lines are counted and not units, because a line is one pick, so the count says how often a shelf is visited and not how much is taken.}
+\end{quote}
+
+\subsection*{27. Standing still, and why not every agent. Partly no change}
+The text already says ``whatever the reason'' and lists the queue in an aisle, two agents
+facing each other and a queue at a workstation. What is missing is why the measure is
+taken at the shelf and not around it. I propose one reason and one limit (question 4).
+\begin{quote}
+\dots\ A shelf where this is high is one whose picks lose time on the way, so \new{stock that is ordered often} is better placed elsewhere.
+\new{The measure follows the picks that go to the shelf, because those are the trips that its placement changes. It counts any cause of standing still, so it is only a rough sign of crowding at the shelf itself.}
+\end{quote}
+
+\subsection*{28. ``Popular'' stock}
+First use is in the list of storage rules, before any definition.
+\begin{quote}
+\dots\ puts the SKUs ordered most often \new{(the popular SKUs)} on the shelves with the shortest trip. \dots\ Demand storage alone sends every popular SKU down the same few aisles \dots\ so \old{popular stock} \new{a popular SKU} is better placed elsewhere.
+\end{quote}
+
+\subsection*{29. A pallet that fits nowhere is lost}
+The code matches the text. The units are counted as unplaced and do not count
+towards the next pallet. The reason is missing.
+\begin{quote}
+\dots\ A pallet that fits on no shelf is left unplaced. An unplaced pallet is lost. \new{This keeps the model simple. In a real warehouse the pallet would wait at the dock, which would need a limit on the room at a dock.} Its units do not count towards the SKU's next pallet \dots
+\end{quote}
+
+\subsection*{30. ``Line'' and ``order line''}
+Ten places say ``order line'' and about twenty say ``line'' (rough count of the
+chapter, mostly from the pickup rule onwards). One name for one idea means every
+bare ``line'' becomes ``order line''. In the sentences that read badly with the
+longer word (``a line takes stock from the nearest shelf'') the sentence is
+reworded, not shortened. This is a mechanical change, so I list it and do it
+only after you agree.
+
+\subsection*{31. The storage update example repeats the text}
+The three conditions are in the paragraph above, and the figure shows the pallets.
+Cut the example paragraph and put its content into the caption.
+\begin{quote}
+\old{\textbf{Example.} Figure~\ref{fig:storageupdate} shows an update on the stock of Table~I, when three pallets of 3 tea arrive. Shelf $A$ is full, so two pallets go to $B$ and $C$, and the third fits nowhere and is lost.}
+\end{quote}
+Caption (21 words):
+\begin{quote}
+\new{An update on the stock of Table~I. Three pallets of 3 tea arrive. Shelf $A$ is full, so two go to $B$ and $C$ and one is lost.}
+\end{quote}
+
+\section*{D. The order of the sections, five parts (rewritten in version 3)}
+\textbf{What is wrong.} The sections need each other. Where the items are uses
+orders (order lines, popular SKUs). Orders and tasks uses storage (shelves, put-aways,
+the storage rule $F$). The cause is that the storage rule is told in three places.
+It is first given under Where the items are (three rules, what they read, the
+update), then again under Orders and tasks (the congestion-aware ranking and the
+table of rules), and a third time in the coupling section. Separating what the
+world is from what is decided removes the circle.
+
+\textbf{The new layout.} Line numbers are those of the current
+\texttt{3.ProblemFormulation.tex}.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & Section & Content \\
+\midrule
+1 & The environment, Agents and collisions & Unchanged (lines 32 to 131). \\
+2 & \new{Items and orders} (new) & SKU and unit, orders and order lines, load, popular SKUs, $P_{\mathrm{ord},t}$, categories. \\
+3 & \new{Stock on the shelves} (was Where the items are, shortened) & Storage state, room, how stock leaves, pallets and $\Delta$, arrivals, the starting stock. No rule is described. \\
+4 & \new{Tasks} (was the second half of Orders and tasks) and A task's life & How an order becomes tasks, the three kinds, the task definition, promised stock, the pickup, the stock condition, running out, task stages and service time. \\
+5 & Who decides, \new{with the storage rule first} & The storage rule (everything about it, in one place), then the controller (unchanged). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+How the coupling and scoring sections follow is unchanged.
+
+\subsection*{D1. What moves where, paragraph by paragraph}
+\textbf{Items and orders} takes
+\begin{itemize}[nosep]
+  \item lines 144 to 146, SKU, the set $\mathcal{K}$ and the unit (``one pack of tea'', comment 16);
+  \item lines 322 to 326, orders, order lines (defined here, comment 21), random arrivals and the load;
+  \item lines 328 to 329, the popular SKUs change over time. The next two sentences (lines 329 to 331, why storage has a job) go to the storage rule, see below;
+  \item lines 333 to 339, the formal order $z$ and $P_{\mathrm{ord},t}$. The last sentences, ``No storage rule knows $P_{\mathrm{ord},t}$ \dots'' (lines 339 to 342), go to what the rule reads, where ``No rule may see future orders'' already says it;
+  \item lines 344 to 346, a category is served by a group of workstations. Lines 346 to 351, why categories give storage a place to aim for, go to the storage rule.
+\end{itemize}
+So this section has no word about a storage rule and no forward reference.
+
+\textbf{Stock on the shelves} keeps
+\begin{itemize}[nosep]
+  \item lines 140 to 142, 148 to 197, the storage state, room and Table~I (with comments 12 to 14);
+  \item lines 199 to 232, how stock changes, pallets, $\Delta$, the room taken by a pallet on its way, the arrivals and the starting stock (comments 15, 17 to 20, 22);
+  \item one sentence from lines 238 to 241, ``Stock already on a shelf stays where it is until it is picked'', with the reason (comment 23).
+\end{itemize}
+It says that the storage rule chooses a shelf for each pallet, and names where the rule is told. This is one simple forward reference, to Who decides, The storage rule.
+
+\textbf{Tasks} takes
+\begin{itemize}[nosep]
+  \item lines 353 to 359, the order is released, goods-to-person, the order is complete when it leaves. They open the section, because they are the first step toward tasks;
+  \item lines 361 to 414, tasks, the three kinds, Table~III and the task definition;
+  \item lines 416 to 422 and 424 to 439, promised stock and the pickup of a line from the nearest shelf first. One clause says that a storage rule may change this order, and points to Who decides. This is the second simple forward reference;
+  \item lines 441 to 458, the stock condition, and lines 495 to 504, running out;
+  \item the whole section A task's life (lines 507 to 566), unchanged.
+\end{itemize}
+In lines 367 to 369 the put-away already points back to the shelf the storage rule chose, and now points back to Stock on the shelves.
+
+\textbf{Who decides, The storage rule} takes, in this order,
+\begin{enumerate}[nosep]
+  \item lines 234 to 236, what a storage rule is, and the two sentences on why it has a job (popular SKUs change, lines 329 to 331, and categories, lines 346 to 351);
+  \item lines 243 to 258, the three rules, and the one-sentence example of comment 25 with Figure~III;
+  \item lines 270 to 293, what the rule reads. It also takes ``a rule does not know $P_{\mathrm{ord},t}$'' from the orders;
+  \item lines 295 to 313, the storage update, its three conditions, the lost pallet (comment 29) and Figure~IV with its new caption (comment 31);
+  \item lines 460 to 472, the ranking of shelves for a line under congestion-aware storage, and the sentence that the other two keep the nearest shelf;
+  \item lines 474 to 493, ``a storage rule does two things'', $F$, $\mathcal{F}$ and Table~IV.
+\end{enumerate}
+The controller then follows with its text from line 573 unchanged. Its label
+\texttt{sec:pf:controllers} stays on it.
+
+\subsection*{D2. The joins}
+One or two sentences at each join, so a section leads into the next.
+\begin{quote}
+\textit{Agents and collisions into Items and orders.} \new{Agents have work to do because customers keep ordering. This section describes what is ordered and how often.}
+
+\textit{Items and orders into Stock.} \new{Every order line asks for stock. This section describes the stock on the shelves and how it changes.}
+
+\textit{Stock into Tasks.} \new{Orders and stock meet in tasks. A task moves goods between two places, and one agent carries it.}
+
+\textit{Tasks into Who decides.} \new{Two things are left to decide. One is where new stock goes. The other is which agent takes which task and how the agents move.}
+\end{quote}
+The first sentence of The storage rule then says that it runs on the slow clock,
+once every $\Delta$ steps, as the chapter opening says.
+
+\subsection*{D3. Labels and references to change}
+The old label \texttt{sec:pf:storage} splits in two, and a new one is added.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Label & Section & Used in \\
+\midrule
+\texttt{sec:pf:orders} (new) & Items and orders & Appendix E (load) to check \\
+\texttt{sec:pf:stock} (new) & Stock on the shelves & Appendix G (storage period) \\
+\texttt{sec:pf:storagerule} (new) & Who decides, The storage rule & Experiments, Implementation (two places), Appendix L (lost pallet), Appendix C ``From Section'' heading of the update \\
+\texttt{sec:pf:tasks} & Tasks & kept, so Appendices C, D, F and the coupling section stay as they are \\
+\bottomrule
+\end{tabular}
+\end{center}
+About ten references in six files change. The files in \texttt{styles/xref/}
+are rebuilt by \texttt{tools/sync\_xrefs.py --build}. The change is logged as a new
+\texttt{[Axx]} tag in the chapter and an entry in \texttt{GAPS.md}.
+
+\subsection*{D4. Which red comments this settles}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Comments & Where they now land \\
+\midrule
+16, 21, 28 & Items and orders, before any use \\
+12 to 15, 17 to 20, 22, 23 & Stock on the shelves \\
+24, 25, 26, 27, 29, 31 & The storage rule \\
+4 to 11 & Environment and Agents (unchanged) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{D5. Doubts about this layout}
+\begin{itemize}[nosep]
+  \item Who decides becomes the longest section. Its two parts, the rule and the
+    controller, can each be a subsection with a short heading.
+  \item The rules are described only after the task and stock sections that they
+    act on. A reader of Stock sees ``a rule chooses a shelf'' before knowing the three
+    rules. One clause names where to look. This is the price for no circle.
+  \item Moved text keeps its wording, except the changes in comments 1 to 31.
+  \item A smaller fallback, if time is short, is to move only the storage-rule
+    material (items 1 to 6 of the list above) into Who decides and leave the
+    orders where they are. The definition of an order line is then still one
+    sentence in Stock, comment 21, with the circle left in place.
+\end{itemize}
+
+\section*{E. Bring the formal definitions of Appendix C back into the chapter (new in version 4)}
+\textbf{First, a conflict with [A161].} On 29 November you approved cutting about
+three pages from the Problem Formulation and moving these formulas to
+Appendix~C, \texttt{Definitions in full}, unchanged. Your new remark reverses part
+of that. This part sets out which formulas return, so [A161] is marked as partly
+reversed and not left standing next to the new text. The formulas are already
+written and were moved unchanged, so no wording has to be invented.
+
+\textbf{Why it fits now.} In the five-part layout every symbol these formulas use is
+defined before them, so each one can follow its words directly, as the style asks
+(words first, then ``Formally'', then a short worked example on numbers the reader has).
+
+\subsection*{E1. What returns and where it lands}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Formula (Appendix C) & Lands in & Note \\
+\midrule
+Storage update, \texttt{eq:storageupdate} & Who decides, The storage rule, at the update & One equation. It states what a rule takes in and returns. Replaces the comment pointing to the appendix (line 298). \\
+Pickup rule \texttt{eq:pickuprule}, with the numbers $q^{(1)}=1$, $q^{(2)}=3$ & Tasks, after Which shelf a pick takes from & The worked example of the pick already exists (Figure~V), so the numbers follow the equation and no new example is needed. Under congestion-aware storage the ranking by $d_G+\hat\omega_t$ then refers back to an equation that is on the page. \\
+Zone partition \texttt{eq:partition} and section policy \texttt{eq:sectionpolicy} & Who decides, The controller, in the section-based paragraph & Two short equations. The section-based controller is one of the three compared, so its definition belongs in the problem. \\
+Learning tuple \texttt{eq:posg}, Table~\texttt{tab:posg}, transition probability and observation function \texttt{eq:obsfunction} & The learning problem & About one page. The table row for the reward now reads ``defined in the Method, How the controllers learn'', not ``left open''. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{E2. What stays in Appendix C}
+\begin{itemize}[nosep]
+  \item The mean blocked time \texttt{eq:waiting} and the mean decision time
+    \texttt{eq:runtime}, which are measures for the Results and are used there.
+  \item How the keep-up check counts, with the 900 and 600 and the 800 and 10 examples.
+  \item The model against its sources, and the formulas of the Method
+    (\texttt{eq:tripdistance}, \texttt{eq:features}, \texttt{eq:mask}, \texttt{eq:claimmask}, \texttt{eq:halo}).
+\end{itemize}
+Question 10 asks whether the first two should return too. The keep-up examples
+answer your first comment about what ``keep up'' means.
+
+\subsection*{E3. How it is done, so nothing exists twice}
+\begin{itemize}[nosep]
+  \item Each formula is moved, not copied. It leaves Appendix C, and the
+    subsection \texttt{From Section\dots} that held it goes with it. The sentence
+    that opens Definitions in full (``the main text states these in words'') is changed
+    to say what is left there.
+  \item The equation labels do not change, so no reference to an equation breaks. The
+    xref files are rebuilt.
+  \item Six sentences in the chapter that say ``Appendix~\ref{app:defs} gives it
+    formally'' (lines 298, 439, 653, 811 and the tags at 644, 814) are removed,
+    and each is replaced by the equation.
+  \item The words stay as they are. The formula follows with ``Formally,'', and the
+    worked numbers follow the pickup rule, saying which equation each step satisfies.
+  \item Two problems the outside review found in the tuple are fixed on the way. The
+    observation space $\mathcal{O}_i$ and function $O_i$ look almost the same, so one of them gets
+    another letter after the Notation table is checked. The ``left open'' reward row is reworded.
+  \item An entry in \texttt{GAPS.md} (new \texttt{[Axx]}) records that [A161] is partly reversed,
+    with the pages it gave back.
+\end{itemize}
+
+\subsection*{E4. Cost}
+About one and a half to two pages come back of the three that [A161] saved. If
+the page limit is tight, the tuple and its table (the largest piece) can stay in the
+appendix, and the other three groups return, which is about half a page.
+
+\section*{Summary}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Change & Comments \\
+\midrule
+Reason added & 4, 6, 17, 18, 20, 26, 27, 29 \\
+Wording and terms & 2, 5, 7, 11, 12, 15, 19, 21, 28, 30 \\
+Prose cut & 9, 13, 23, 25, 31 \\
+Figures & 24, 31 \\
+Terminology page & 14 \\
+Forward reference & 10\\
+Order of sections & 21, D \\
+Formulas back from Appendix C & E \\
+Introduction & 1 \\
+No change & 3, 8, 16, 22 \\
+\bottomrule
+\end{tabular}
+
+\section*{Questions}
+\begin{enumerate}[nosep]
+  \item Keep ``grid'' in the prose and in the instance figure caption (comment 3)?
+  \item Is ``pack of tea'' fine for one unit, or do you prefer ``box''?
+  \item Are the two reasons for counting order lines (comment 26) yours?
+  \item Comment 27: is ``the picks that go to the shelf'' your reason for measuring at the shelf, and do you want the limit sentence?
+  \item Comment 24: in panel (b), redraw shelf C at full colour, or keep it faded with a reason in the caption?
+  \item Comment 30: may I change every bare ``line'' to ``order line'' in the chapter?
+  \item Part D: is the five-part layout, with the storage rule first in Who decides, the one to apply, or the smaller fallback in D5?
+  \item Part D: may Who decides get two subsections, The storage rule and The controller?
+  \item Part E: do all four groups of formulas return, or do you want the learning tuple (about one page) to stay in the appendix because of the page limit?
+  \item Part E: should the blocked time, decision time and the keep-up examples return too?
+  \item Comment 10: one forward reference to Conflict resolution. Is that the right size?
+\end{enumerate}
+
+\end{document}

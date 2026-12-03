@@ -133,3 +133,69 @@ Reading:
   on 9 of 20 seeds, mostly not on layout seeds, so fixed storage, not the layout, drives those.
 - Above 16, section-based locks only on layout seeds. Decentralised and with messages also lock
   elsewhere, at 64 and from 32 on.
+
+## Step 2c. Lower lock thresholds, 50 and 100 steps (2026-11-26, NOT in the thesis)
+
+Author 2026-11-25: try smaller block values. A flat 20 or 25 was set aside before running, because
+Token Passing (which never locks) already stands still up to 20, 25, 43, 74 steps at 8, 16, 32, 64
+agents (longest single stand-still on the test seeds), so 20 or 25 would call normal waiting a lock.
+100 is the lowest round value above all of them.
+
+Replays on the Lenovo (`~/thesis_runs/locks_replay/run100.sh`, `jobs_100.txt` 75 episodes, then
+`chain50.sh`, `jobs_50.txt` 70 more), every episode that could reach 50 (longest single
+stand-still >= 50 and hold >= 50). 215 replays in all, every one gives its original row back
+(0 mismatches), so no episode is unknown at 50, 100 or 200. Counted with
+`python3 ~/thesis_runs/locks_replay/thresholds.py` (it reads every row in `rows/`). NOTE:
+`collect.py` reads only `jobs_all.txt` (the 70 replays for 200), so its counts at 50 and 100 are
+WRONG. `rows/32_decentralised_comm_200006.jsonl` is the first test replay, a copy of
+`perf_32_decentralised_comm_200006`, ignore it.
+
+Seeds that lock out of 20 (pair stand-still >= threshold). Storage congestion-aware unless named;
+16 agents = long runs, 8/32/64 = perf test with the 16-agent policies.
+
+| controller | fleet | storage | 50 | 100 | 200 |
+|---|---|---|---|---|---|
+| centralised | 8 | congestion | 0 | 0 | 0 |
+| centralised | 16 | congestion | 0 | 0 | 0 |
+| centralised | 32 | congestion | 0 | 0 | 0 |
+| centralised | 64 | congestion | 1 | 1 | 0 |
+| centralised | 16 | demand | 0 | 0 | 0 |
+| centralised | 16 | fixed | 0 | 0 | 0 |
+| decentralised | 8 | congestion | 11 | 2 | 0 |
+| decentralised | 16 | congestion | 10 | 2 | 0 |
+| decentralised | 32 | congestion | 9 | 4 | 3 |
+| decentralised | 64 | congestion | 17 | 11 | 7 |
+| decentralised | 16 | demand | 13 | 7 | 1 |
+| decentralised | 16 | fixed | 18 | 13 | 9 |
+| with messages | 8 | congestion | 0 | 0 | 0 |
+| with messages | 16 | congestion | 6 | 3 | 1 |
+| with messages | 32 | congestion | 17 | 13 | 7 |
+| with messages | 64 | congestion | 13 | 11 | 7 |
+| with messages | 16 | demand | 8 | 5 | 0 |
+| with messages | 16 | fixed | 13 | 5 | 2 |
+| section-based | 8 | congestion | 0 | 0 | 0 |
+| section-based | 16 | congestion | 0 | 0 | 0 |
+| section-based | 32 | congestion | 2 | 2 | 1 |
+| section-based | 64 | congestion | 5 | 3 | 3 |
+| section-based | 16 | demand | 2 | 0 | 0 |
+| section-based | 16 | fixed | 4 | 0 | 0 |
+
+Centralised at 64, 50 and 100: one seed, 200000, pair 124.
+
+Reading: the order of the controllers is the same at every threshold (centralised near 0,
+section-based low, the two decentralised controllers lock most, fixed storage worst at 16). At 50
+decentralised "locks" on 11 of 20 seeds already at 8 agents, where Token Passing waits up to 20
+steps, so 50 likely counts ordinary waiting. 100 keeps the picture of 200 with more seeds.
+
+To look into next (discuss with the author first, nothing applied):
+1. Which threshold the thesis uses. Now 200 ([A136], `tab:exp:locks`, `tab:app:locks`, the lock
+   crosses of `fleet16_seeds.png`, the RQ3 text). A change needs a GAPS tag and a review PDF.
+2. The normal level is only bounded. Token Passing's PAIR stand-still was never measured, only its
+   longest single stand-still (an upper bound). A replay of Token Passing with
+   `longest_pair_stand_still` at 8 to 64 agents would give the real reference for "normal waiting".
+3. Whether a threshold should grow with the fleet (Token Passing 20, 25, 43, 74) instead of one flat
+   value, or be stated as a multiple of Token Passing's longest wait.
+4. Whether a lower threshold changes any argument: does it still hold that locks do not explain the
+   shortfall in served share? Check the served share of locked vs other seeds at 100.
+5. The fleet reward runs (2026-11-25/26) have no lock count yet. Their rows carry the measure.
+6. Fix `collect.py` to read every row in `rows/` (or use thresholds.py) before any recount.

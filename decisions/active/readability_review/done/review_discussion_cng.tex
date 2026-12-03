@@ -1,0 +1,136 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\title{Proposed change, the Discussion of the congestion-aware rule}
+\date{2 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{What was applied, what is open}
+The section Who decides is now in the thesis, with the fixes of the critical
+check below. This document is only the Discussion, in
+\lab{thesis/Chapters/5.Experiments.tex}, lines 877 to 897. Nothing here is in the
+thesis yet.
+
+\section*{Critical check of version 3, what I found}
+\begin{itemize}[nosep]
+\item \textbf{A claim the Discussion contradicts.} The rule list said that demand
+storage ``sends the most ordered SKUs down the same few aisles, and agents then
+queue there'', and version 3 only softened it to ``can send''. The Discussion
+says for Token Passing that blocked time hardly moves under demand storage, so
+there is no sign that adaptation crowds the aisles. So the sentence is the
+\emph{thought behind} the rule, not a finding. It is now worded that way, and it
+says the experiments test it.
+\item \textbf{$F$ was used before it was defined.} The pair came a page after the
+first equation that used $F^{\mathrm{place}}$. It is now defined at the first
+mention of $F$. The pair also fits the rest of the thesis, where $F$ is the
+whole rule, in the gain of the Experiments and in $F_{\mathrm{cng}}$.
+\item \textbf{``Three conditions'' stood in two more places.} The
+valid-placement sentence and the sentence on $\mathcal{F}$. Both now say two.
+\item \textbf{$\lambda$ now has three meanings} in the thesis. It is the count
+$\lambda_s(k)$, the load $\lambda_{\mathrm{task}}$ and the GAE parameter of
+the training appendix. They never meet in one formula, and the Notation row
+says how the first two relate, as you allowed. It is the weakest point of the
+change, and I left it in place.
+\item \textbf{The Discussion and the limit say the same.} I kept both as you
+asked. The limit is now two sentences and the Discussion carries the reasons.
+\item \textbf{Improves the reader's path?} Yes for the controller sentence (it
+was undefined at first use), for the reason a rule has a job, for the order of
+``who reads what'', for the named inputs of the storage update and for the
+three-panel figure. Neutral for the row lines of the table of decisions.
+\end{itemize}
+
+\section*{What the Discussion has now about the congestion-aware rule}
+Two paragraphs. ``The price of avoiding congestion'' gives the result for Token
+Passing, the rise of the learned controllers, and three reasons the rise is not
+proof. ``What the congestion measure misses'' names detours. Missing is the link
+to the research question (does closing the loop add), the idea the rule rests on,
+what the rule reads and where that is rough, and what a better test would be. You
+are right that it is too little for one of the main parts of the thesis.
+
+\section*{Proposed Discussion}
+Every number is from the Results already in the thesis. I added no new run.
+
+\textbf{The congestion-aware rule.} \new{Demand storage puts the most ordered stock
+close to the workstations. The thought behind congestion-aware storage is that
+this can crowd a few aisles, and that a rule which reads where agents stand still
+could place stock away from them. This is the loop between storage and the agents
+that the main question asks about.}
+
+\new{For Token Passing the loop did not show. Under demand storage its blocked
+time hardly moved, so the crowding the rule is built against did not appear.}
+\old{Congestion-aware storage pays only where agents get blocked. Token Passing is
+rarely blocked.} \new{Congestion-aware storage can pay only where agents get
+blocked, and Token Passing is rarely blocked.} The rule trims its blocked time by
+a fraction of a step, and its orders are no faster. \new{At 16 agents the gain
+over demand storage is $-0.1$\,\% of the service time [$-2.7$, 2.4], so the
+experiment did not detect that closing the loop adds to demand storage for this
+controller.}
+
+\new{For the learned controllers the answer is open.} The learned controllers
+trained under the rule serve 0.06 to 0.27 more of the work than those trained
+under demand storage.
+
+\textbf{Why the rise is not proof.} \old{That rise does not show that the rule
+cleared the aisles.} \new{That rise does not show that the rule cleared the
+aisles, for three reasons.} \new{First,} each rule has its own training run, so a
+better run looks the same as a better rule. \new{Second,} the rule changes two
+things at once, where new stock goes and which shelf a pick takes, so the gain
+cannot be put down to one of them. \new{Third,} its signal, the time picks stand
+blocked, holds both waits an agent chose and moves the conflict resolution
+overrode, so a policy that waits less also looks less crowded to the rule.
+Crowding fell only for the two decentralised controllers, from 0.18 to 0.14
+without messages and from 0.20 to 0.16 with them. \old{Whether the rule pays for
+a learned controller that keeps up stays open.}
+
+\textbf{What the congestion measure misses.} Congestion-aware storage counts only
+the steps a pick stands still. A pick that goes round a crowded aisle takes
+longer, but it never stands still, so the rule does not see that crowding.
+Counting the steps a trip takes beyond its shortest path would catch detours too.
+That measure needs the shortest trip of every pick, and it was not tested.
+\new{The steps are also charged to the shelf in a rough way. The whole trip of a
+pick counts for the shelf it came from, from its assignment to its delivery. The
+part after the pickup goes from the shelf to the workstation, so it depends on the
+workstation and not on the shelf, and a queue at a workstation is charged to the
+shelf the pick came from. The rule also reads the picks of the past few storage
+periods. It does not know the state of the aisles after those picks, so the
+crowding it reads may be gone when the new stock arrives.}
+
+\textbf{How the rule could be tested better.} \new{Four changes would make the
+answer clearer. Congestion could be used in the placement only and in the ranking
+only, which would show which part does the work. Several training runs for each
+rule would show how much of a gain is luck. A learned controller that keeps up
+would show whether the rule pays where the fleet is not already behind. And a
+measure that counts the agents standing on the vertices around each shelf at
+every step, averaged over a storage period, would read the crowding at the shelf
+itself, whoever passes, and needs no trip to be charged to a shelf. None of these
+was tested.}
+
+\note{The paragraph on the thought behind the rule and the last paragraph are
+new. The numbers in them are the ones of RQ2 in the Results and of the old
+paragraph. I wrote nothing about which measure or which test is better, because
+none was run. The sentence ``the experiment did not detect'' follows the wording
+of the RQ2 result. ``Open'' for the learned controllers follows the old last
+sentence.}
+
+\section*{Questions}
+\begin{enumerate}
+\item Do you want this as one longer group of paragraphs under a small heading
+``The congestion-aware rule'', or spread as now, with the first paragraph added
+before ``The price of avoiding congestion''? I propose the heading, since you
+call it one of the main parts.
+\item The discussion says what the experiment did \emph{not} detect, and that is
+all the data allow. Do you want a sentence that also says what the rule is
+\emph{for}, so the reader sees why it stays in the thesis though it did not pay
+for Token Passing? I think yes, since the question is whether closing the loop
+adds, and the answer for the controllers that do not keep up is open.
+\end{enumerate}
+\end{document}

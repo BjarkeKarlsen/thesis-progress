@@ -1,0 +1,1444 @@
+--- a/Chapters/3.ProblemFormulation.tex	2026-12-02 14:55:04.344492177 +0100
++++ b/Chapters/3.ProblemFormulation.tex	2026-12-02 19:13:27.680863526 +0100
+@@ -8,8 +8,7 @@
+ 
+ This chapter states the problem, apart from any way of solving it. It % [A168]
+ describes the warehouse, the orders and the stock, the tasks, who decides and
+-what each decision may see, how storage and routing close the loop, and how a
+-run is scored. % [A170]
++what each decision may see, and what a run costs. % [A170] [A176]
+ 
+ Robots carry items between shelves and workstations while customer orders % [A86] [A87] [A98]
+ keep arriving. Three decisions run the warehouse. Storage assignment
+@@ -98,7 +97,11 @@
+ \end{equation}
+ where $N^{+}(v)$ is the set of positions one move away from $v$. Write
+ $u_i(t)$ for the choice agent $a_i$ makes at step $t$. It is one element of
+-$\mathcal{U}(\ell_i(t))$.
++$\mathcal{U}(\ell_i(t))$. The choices of all agents at one step form the % [A176]
++\emph{joint action} $u_t = (u_1(t), \dots, u_m(t))$. For three agents,
++$u_t = (\mathrm{move},\, \mathrm{wait},\, \mathrm{move})$ means that agents 1
++and 3 move while agent 2 waits, all in the same timestep. Each choice is legal
++for its agent alone.
+ 
+ Because agents share the warehouse, an agent's own legal move can still % [A103]
+ clash with another agent's. Two agents may not end a step on the same
+@@ -304,8 +307,8 @@
+ setting of \citet{krnjaic2022warehouse_marl}. All order lines of an order go
+ to the same workstation, which holds the units until the last order line is
+ there. A workstation stands for the packing of the order. Packing is not
+-modelled, so the order is ready when its slowest order line arrives. Then one
+-agent carries the whole order to a dock, where it leaves the warehouse. An
++modelled, so the order is ready when its slowest order line arrives. The units of all its order lines together are the order's \emph{product}. Then one % [A176]
++agent carries the product to a dock, where it leaves the warehouse. An
+ order is complete when it leaves.
+ 
+ \paragraph{What a task is.}
+@@ -319,7 +322,7 @@
+ to the shelf the storage rule chose (Section~\ref{sec:pf:replenish},
+ Replenishment). Orders are filled, and a \emph{pick} carries the units an
+ order line asks for from a shelf to the order's workstation. Finished orders go out, and a
+-\emph{shipment} carries a whole order from its workstation to a dock.
++\emph{shipment} carries the product of an order from its workstation to a dock. % [A176]
+ Table~\ref{tab:taskkinds} sums them up.
+ 
+ \begin{table}[H]
+@@ -330,9 +333,9 @@
+ \toprule
+ kind & picks up at & delivers to & carries & released \\
+ \midrule
+-put-away & a dock & a shelf & a pallet & at the storage update \\
+-pick & a shelf & a workstation & units of one SKU & when its order came in \\
+-shipment & a workstation & a dock & all units of one order & when the last pick is delivered \\
++put-away & dock & shelf & a pallet & at the storage update \\ % [A176]
++pick & shelf & workstation & units of one SKU & when its order came in \\
++shipment & workstation & dock & the product of one order & when the last pick is delivered \\
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+@@ -359,8 +362,8 @@
+ are added here, so that a task moves real stock. Table~\ref{tab:taskkinds}
+ gives $s_j$ and $g_j$ for each kind. $q_j$ is the number of units the agent
+ carries. For a pick these are the units it takes from one shelf, for a
+-put-away the $Q$ units of a pallet, and for a shipment every unit of the
+-order. A shipment carries several SKUs, so its $k_j$ is not used. For
++put-away the $Q$ units of a pallet, and for a shipment the whole product of % [A176]
++the order. A shipment carries several SKUs, so its $k_j$ is not used. For
+ instance, $\tau_1 = (5,\, A,\, W_1,\, \mathrm{tea},\, 1)$ is a pick
+ released at $t=5$. It carries one tea from shelf $A$ to workstation $W_1$.
+ Figure~\ref{fig:taskroute} shows it in full.
+@@ -438,9 +441,9 @@
+ \label{sec:pf:lifecycle}
+ 
+ A task goes through three stages. It waits for an agent, then an agent % [G5] [A105]
+-serves it, then it is done. The stages follow the two things a controller
+-does. It assigns waiting tasks to agents, and it moves the agents of the
+-active ones.
++serves it, then it is done. The stages follow the two things the model does % [A176]
++with a task. The warehouse assigns waiting tasks to agents, and the
++controller moves the agents of the active ones.
+ 
+ Three times mark the changes. A task is released when it comes in, it is % [A105] [A172]
+ assigned when an agent gets it and it is delivered when its agent drops it at
+@@ -496,8 +499,8 @@
+ 
+ Two things are decided, and they run on different clocks. The storage rule % [A170]
+ chooses where new stock goes, and it acts once every $\Delta$ steps. % [A173]
+-The controller is the part that runs the agents. It decides which agent takes
+-each waiting task and how each agent moves. There are three controllers, and
++The controller is the part that runs the agents. It decides how each agent % [A176]
++moves. There are three controllers, and
+ they differ in how much each decision covers. The controller acts each step.
+ Table~\ref{tab:decisions} sets them side by side.
+ 
+@@ -511,7 +514,7 @@
+ \midrule
+ \textbf{Storage rule} & Every $\Delta$ steps & The stock on the shelves and on its way, the pallets that arrived and two recent numbers & A shelf for each pallet. Under congestion-aware storage, also the order of the shelves for each order line. \\
+ \midrule
+-\textbf{Controller} & Each step & The whole warehouse, one zone or the surroundings of one agent, by controller & Which agent takes each waiting task. Each agent's move. \\
++\textbf{Controller} & Each step & The whole warehouse, one zone or the surroundings of one agent, by controller & Each agent's move. \\ % [A176]
+ \bottomrule
+ \end{tabularx}
+ \end{table}
+@@ -523,8 +526,9 @@
+ storage location assignment problem \citep{WaubertdePuiseau2022DynamicSL},
+ described under Storage assignment in the Background. A storage rule has two % [A173]
+ parts. One places arriving stock, and the other ranks the shelves an order line
+-takes its stock from. Write $F^{\mathrm{place}}$ and $F^{\mathrm{rank}}$ for the two, and
+-$F=(F^{\mathrm{place}},F^{\mathrm{rank}})$ for the whole rule. The thesis compares three.
++takes its stock from. Write $F_{\mathrm{place}}$ and $F_{\mathrm{rank}}$ for the two, and % [A176]
++$F=(F_{\mathrm{place}},F_{\mathrm{rank}})$ for the whole rule. The thesis compares three,
++fixed, demand and congestion-aware storage.
+ 
+ A rule has a job because the most ordered SKUs change over time. In a real % [A105] [A170] moved from the order stream, wording kept [A173]
+ warehouse they shift, for example with the season. A fast seller should sit
+@@ -534,17 +538,17 @@
+ orders says.
+ 
+ \begin{itemize}
+-\item Fixed storage $F_{\mathrm{fix}}$ gives every SKU a home shelf at the
++\item Fixed storage gives every SKU a home shelf at the % [A176]
+ start and sends each pallet back there, whatever the orders say. A pallet % [A123] code: putaway_fixed
+ that does not fit at home goes to the nearest shelf with capacity. This is the
+ dedicated storage described in the Background. % [A133]
+-\item Demand storage $F_{\mathrm{dem}}$ puts the SKUs ordered most often on
++\item Demand storage puts the SKUs ordered most often on % [A176]
+ the shelves with the shortest trip. The trip runs from the dock to the shelf
+ and on to a workstation, so a good shelf is close to both. This is the
+ classic slotting idea \citep{heskett1963coi,dekoster2007picking}. The intuition
+ is that, used alone, it sends the most ordered SKUs down the same few aisles,
+ where agents then queue. The experiments test this. % [A173]
+-\item Congestion-aware storage $F_{\mathrm{cng}}$ places stock like demand % [A93] [A173]
++\item Congestion-aware storage places stock like demand % [A93] [A173] [A176]
+ storage, but avoids shelves where agents often stand still, waiting for each
+ other. The classic problem has no traffic, so this rule adds it. % [A105] [A168] [A173] the ranking is told in How a storage rule ranks the shelves
+ \end{itemize}
+@@ -605,18 +609,16 @@
+ placement. The layout of the warehouse and the categories never change, so they
+ are not inputs. Formally, the part of the rule that places stock is
+ \begin{equation}
+-  F^{\mathrm{place}}:\ \bigl(x_t,\ x^{\mathrm{in}}_t,\ y_t,\ \hat\rho_t,\ \hat\omega_t\bigr)
++  F_{\mathrm{place}}:\ \bigl(x_t,\ x^{\mathrm{in}}_t,\ y_t,\ \hat\rho_t,\ \hat\omega_t\bigr) % [A176]
+   \ \mapsto\ \varphi_t : \mathcal{K}\times V_{\mathrm{str}} \to \mathbb{N}_0 .
+   \label{eq:storageupdate}
+ \end{equation}
+-Read it from left to right. The five inputs go in, and a count of pallets for
+-every SKU and shelf comes out. The arrow does not count anything itself. It says
+-what the rule turns its inputs into.
++Here $F_{\mathrm{place}}$ is a function. It takes the five inputs and returns the % [A176]
++placement $\varphi_t$, a count of pallets for every SKU and shelf.
+ 
+ Two conditions must hold. No shelf may hold more than its capacity, with the
+ stock on its way and the new pallets counted as already on their shelf. The
+-rule places only the pallets that arrived. It only adds pallets and never takes
+-any away, and a pallet already on its way keeps the shelf it was given. The two
++rule places only the pallets that arrived. The two % [A176]
+ conditions, in the same order, are
+ \begin{align}
+   x_t + x^{\mathrm{in}}_t + Q\,\varphi_t &\in \mathcal{X}
+@@ -625,6 +627,9 @@
+     \quad \forall k \in \mathcal{K}
+     && \text{only pallets that arrived}. \label{eq:updatearrived}
+ \end{align}
++The rule only adds pallets. It never takes one away, and a pallet already on its % [A176]
++way keeps the shelf it was given.
++
+ A pallet that fits on no
+ shelf is left unplaced. An unplaced pallet is lost, and it is not kept at the dock
+ for a later update. This keeps the model simple. In a real warehouse the
+@@ -636,7 +641,8 @@
+ \myfig[H]{storage_update.png}{One storage update on the stock of Table~\ref{tab:storagematrix}. Shelf $A$ is full, so the third pallet is lost.}{storageupdate}[0.6\linewidth] % [A133] [A135] [A170] width, the example paragraph is in the caption
+ 
+ \paragraph{How a storage rule ranks the shelves.}
+-The other job of a storage rule is to rank the shelves an order line takes from. % [A173]
++The other job of a storage rule is to rank the shelves an order line takes from. % [A176]
++This is the job of $F_{\mathrm{rank}}$. % [A173]
+ Under congestion-aware storage an order line lists the shelves differently. For % [A93] [A105]
+ each shelf it adds the distance to the workstation and the steps picks
+ there have recently stood still, $\hat\omega_t(v)$ above. It takes from the shelf
+@@ -650,8 +656,6 @@
+ and how it ranks the shelves. A difference between their results therefore
+ cannot be traced to one of the two.
+ 
+-$\mathcal{F}$ holds every rule whose placement meets the two conditions of a % [A133] [A173]
+-storage update and that ranks the shelves for every order line.
+ Table~\ref{tab:rules} sets the three rules side by side.
+ 
+ \begin{table}[H]
+@@ -672,394 +676,52 @@
+ 
+ \subsection{The controller}
+ 
+-A controller decides what the agents do, and it has two jobs. Assignment % [G3] [A106]
+-pairs free agents with the waiting tasks $\mathcal{Q}_t$ of
++A controller decides how the agents move. At every timestep it chooses the % [A176]
++joint action $u_t$ of Agents and collisions, one legal action for every
++agent. Which agent takes which task is not its decision. The warehouse pairs
++free agents with the waiting tasks $\mathcal{Q}_t$ of
+ Section~\ref{sec:pf:lifecycle}, A task's life, for instance agent $a_1$
+-with task $\tau_3$. A task gets at most one agent. Not everyone has to be
+-paired, because there may be more tasks than agents, or more agents than
+-tasks. Routing picks one legal action for every agent at every timestep.
+-Formally, a controller is the pair
+-$\pi = (\pi^{\mathrm{assign}}, \pi^{\mathrm{route}})$ of an assignment rule
+-and a routing rule, and $\Pi$ is the set of the three controllers below. % [A169]
+-Token Passing, the planner they are measured against, is not in it, because
+-it assigns tasks by a rule of its own.
+-
+-The routing rule gives a \emph{joint action} $u_t = (u_1(t), \dots, u_m(t))$, % [A32]
+-one legal action $u_i(t) \in \mathcal{U}(\ell_i(t))$ for every agent, and all
+-agents carry it out at the same timestep. For three agents, one example is
+-$u_t = (\mathrm{move},\, \mathrm{wait},\, \mathrm{move})$. Agents 1 and 3
+-move while agent 2 waits, all in the same timestep. Whether the actions are
+-chosen together or one agent after another is what sets the controllers
+-apart.
+-
+-\paragraph{What the controllers share.}
+-The thesis compares three controllers, and they share most of what they do. % [A2] [A19] [A55] [A106]
+-All three assign tasks by the same rule, one rule for the whole warehouse,
+-so a difference in results never comes from assignment. All three route
+-with a learned policy, built from the same kind of network and given the
+-same training budget. Moves that still clash are settled the same way for
+-all three, by the conflict resolution of Section~\ref{sec:pf:agents},
+-Agents and collisions.
+-
+-They differ in how many agents one decision covers, the whole fleet, one % [A32] [A55]
+-zone or one agent. Three things follow from that. These are what one
+-decision sees, whether an agent knows the moves chosen before it, and whose
+-reward an action is judged by. A result compares the controllers as a
+-whole, so it cannot say which of the three caused it.
++with task $\tau_3$. It does so by one fixed rule, the same for every % [A176]
++controller, as part of its step. Write $\pi$ for a controller, one of the
++three below.
++
++The three controllers differ in how many agents one decision covers, the % [A176]
++whole fleet, one zone or one agent. What follows from that is what one
++decision sees.
+ 
+-Write $s_t$ for the \emph{state} of the warehouse at timestep $t$. It holds % [A106]
++Write $s_t$ for the \emph{state} of the warehouse at timestep $t$. It holds % [A176]
+ where every agent stands, which tasks are waiting, active or done, and where
+ every unit is stored.
+ 
+ \paragraph{Centralised.}
+-A centralised controller decides for the whole fleet, and it sees the whole % [A3] [A32] [A106]
+-state $s_t$. It does not pick the joint action in one go. The number of
+-joint actions grows exponentially with the number of agents, so no policy
+-can learn them all for a fleet of any real size. Instead the agents choose
+-one at a time, in a priority order drawn once per episode. Each agent
+-chooses from $s_t$ and the moves already chosen by the agents before it.
+-Take three agents in the order $a_2, a_1, a_3$. Agent $a_2$ chooses first.
+-Agent $a_1$ then knows which vertex $a_2$ will move to and can keep clear of
+-it, and $a_3$ chooses last, knowing both. This is prioritised planning one % [A52]
+-timestep ahead, with a learned policy choosing each move instead of a path
+-search \citep{silver2005cooperative}.
+-
+-Formally, write $u_{\prec i}(t)$ for the moves already chosen by the agents
+-before $a_i$ in the priority order, where $\prec$ reads ``comes before''. The \emph{centralised policy} is % [A119] [A133]
+-\begin{equation}
+-  u_t \sim \prod_{i=1}^{m} \pi^{\mathrm{cen}}_\theta\bigl(u_i(t) \mid s_t,\, u_{\prec i}(t),\, i\bigr),
+-  \label{eq:centralisedpolicy}
+-\end{equation}
+-with the agents drawn in priority order. Any joint choice can be written % [A52] [A106]
+-this way, so the controller is still central. One policy that sees the
+-whole warehouse chooses every move, and the order only splits that choice
+-into steps. % [A161] the sentence on running the network once per agent moved to sec:method:controllers
+-
+-An agent may only pick a move that keeps the vertex and swap rules of % [A52] [A106]
+-Section~\ref{sec:pf:agents} with the agents before it. So the joint action
+-never breaks either rule, and conflict resolution has nothing to change.
+-% [A161] the comparison with the reservation table of prioritised planning moved to the claim mask, sec:method:controllers
++A centralised controller decides for the whole fleet, and it sees the whole % [A176]
++state $s_t$.
+ 
+ \paragraph{Section-based.}
+-A section-based controller does the same inside each zone. The floor is cut % [A97] [A106]
+-into $p$ zones $Y_1,\dots,Y_p$ that do not overlap and together cover every
+-vertex an agent can stand on. Formally, the zone partition is % [A161] [A170] eq:partition is back from app:defs
+-\begin{equation}
+-  \mathcal{Y} = \{Y_1,\dots,Y_p\}, \qquad
+-  \bigcup_{q=1}^{p} Y_q = V, \qquad
+-  Y_q \cap Y_{q'} = \emptyset \ \text{ for } q \neq q' .
+-  \label{eq:partition}
+-\end{equation}
+-The agents in a zone choose one at a time in the same priority order, each % [A7] [A106]
+-from what the zone sees and the moves of the earlier agents in that zone. A
+-zone sees its own part of the state and a strip just past its edge, written
+-$s^{(q)}_t$ for zone $Y_q$. When an agent crosses into a neighbouring zone,
+-that zone takes it over. Its task stays with it, because assignment is one
+-rule for the whole warehouse. For every agent that stands in zone
+-$Y_q$, the \emph{section-based policy} is the centralised policy with $s_t$
+-replaced by $s^{(q)}_t$, and only the moves of the earlier agents in the zone
+-count. Formally, for every agent that stands in zone $Y_q$, % [A161] [A170] eq:sectionpolicy is back from app:defs
+-\begin{equation}
+-  u_i(t) \sim \pi^{\mathrm{sec}}_\theta\bigl(\cdot \mid s^{(q)}_t,\, u^{(q)}_{\prec i}(t),\, i\bigr),
+-  \qquad \ell_i(t) \in Y_q ,
+-  \label{eq:sectionpolicy}
+-\end{equation}
+-where $u^{(q)}_{\prec i}(t)$ are the moves of the earlier agents in the
+-zone.
+-The zones choose at the same time and do not see each other's
+-choices. Two agents in neighbouring zones may therefore pick the same
+-vertex at the border, and conflict resolution settles it. With a single
+-zone, the section-based controller is the centralised one.
++A section-based controller decides for one zone at a time. The floor is cut % [A176]
++into zones that do not overlap and together cover every vertex an agent can
++stand on. A zone sees its own part of the state and a strip just past its
++edge. When an agent crosses into a
++neighbouring zone, that zone takes it over, and its task stays with it. The
++zones do not see each other's choices. With a single zone, the section-based
++controller is the centralised one.
+ 
+ \paragraph{Decentralised.}
+-A decentralised controller decides for one agent, from what that agent sees % [A52] [A106]
+-around it, its \emph{observation} $o_i(t)$. Every agent uses the same
+-policy. When communication is switched on, an agent also gets learned % [A14]
+-messages from the agents near it. The shared policy does not make the % [A13] [A134]
+-decisions central, because each agent still acts only on what it sees and
+-what nearby agents send it. Each agent
+-chooses on its own, so two agents may pick the same vertex or try to swap,
+-and conflict resolution settles it. Formally, the \emph{decentralised
+-policy} is the same for every agent $a_i$,
+-\begin{equation}
+-  u_i(t) \sim \pi^{\mathrm{dec}}_\theta\bigl(\cdot \mid o_i(t)\bigr) .
+-  \label{eq:decentralisedpolicy}
+-\end{equation}
+-
+-Figure~\ref{fig:controllers-example} shows what each controller sees on the % [A106] [A161] tab:information is cut, the figure says it
+-same small graph.
+-
+-\myfig[H]{controllers_window.png}{The same small graph seen by each controller. A faded agent is one the controller of that panel does not decide for.}{controllers-example} % [A106]
+-
+-% -----------------------------------------------------------------
+-\section{What a decentralised agent sees}
+-\label{sec:pf:observations}
+-
+-A decentralised agent does not see the whole warehouse. At every timestep it % [A14]
+-sees three things: what is near it, where its target is, and how crowded
+-it is around it. Together these form its observation $o_i(t)$. It may also
+-hear messages from nearby agents.
+-
+-\subsection{The field of view}
+-The agent sees every vertex it can reach within a travel cost of
+-$d_{\mathrm{obs}}$, and the edges between them. So it knows which moves are
+-open nearby, not only which vertices exist. It sees nothing further away, % [A135]
+-so it cannot see a conflict coming from further than $d_{\mathrm{obs}}$.
+-Formally, the \emph{field of view} of agent $a_i$ is the subgraph of $G$ on
+-those vertices,
+-\begin{equation}
+-  \begin{aligned}
+-  V^{(d_{\mathrm{obs}})}_i(t) &= \{ v \in V : d_G(\ell_i(t), v) \le d_{\mathrm{obs}} \}, \\
+-  \mathcal{G}^{(d_{\mathrm{obs}})}_i(t) &= G\bigl[V^{(d_{\mathrm{obs}})}_i(t)\bigr].
+-  \end{aligned}
+-  \label{eq:localsubgraph}
+-\end{equation}
+-Each vertex in view also says whether another agent stands on it. In what % [A169]
+-follows, $\mathcal{G}^{(d_{\mathrm{obs}})}_i(t)$ means the subgraph together
+-with these marks.
+-Figure~\ref{fig:observation} shows it for agent $a_1$ with $d_{\mathrm{obs}}=2$,
+-in the warehouse of the tea task $\tau_1$ at $t=12$, after $a_2$ has picked up
+-$\tau_1$ at $A$. The rest of this section uses this agent $a_1$ as its
+-example. Communication uses the same range, so the field of view is also how
+-far $a_1$ can hear.
+-
+-\myfig[H]{observation.png}{The observation of agent $a_1$ with $d_{\mathrm{obs}}=2$. Blue numbers are the travel distances to its target $W_1$. Agent $a_4$ is outside the field of view, so $a_1$ cannot see it, although it may cause a conflict within a few timesteps.}{observation}[0.7\linewidth] % [A135] width
+-
+-
+-\subsection{The current target} % [A158]
+-Seeing nearby vertices does not tell the agent which way to go, because its
+-goal is usually outside its field of view. So the agent also knows its current
+-target. The target is the shelf until the agent has picked up, and where the
+-task delivers after that.
+-
+-Write $\sigma(j)$ for the agent task $\tau_j$ is assigned to. % [A105]
+-Formally, for agent $a_i$ serving task $\tau_j$, so $\sigma(j)=i$, the
+-\emph{current target} is
+-\begin{equation}
+-  v^{\star}_i(t) = % [A115]
+-  \begin{cases}
+-    s_j, & t < t_j^{\mathrm{pickup}}, \\
+-    g_j, & t \ge t_j^{\mathrm{pickup}},
+-  \end{cases}
+-  \label{eq:currenttarget}
+-\end{equation}
+-
+-An agent with no task has a target too. It is the vertex it stands on, % [A97] catch-up of [A72], moved here [A133] [A172]
+-unless it is in the way. It is in the way when it stands on the shelf,
+-workstation or dock of an unfinished task, or on a vertex another agent was
+-stopped from moving onto. Its target is then the nearest endpoint that no agent
+-stands on or is sent to and that no unfinished task needs, and it keeps that
+-target until it gets there or gets a task. An endpoint is a position where an
+-agent can wait out of the way. Without this rule, an idle agent would stay
+-where its last task ended, often on a dock or a workstation, and block the next
+-agent that needs it. The warehouse sets this target for every learned
+-controller. Token Passing parks its idle agents by its own rule.
+-
+-The map of the warehouse never changes, and every agent knows it. So an agent
+-can tell how far each vertex in view is from its target.
+-
+-\subsection{How crowded the neighbourhood is, for every controller} % [A133]
+-Knowing the direction is not the same as knowing whether that way is busy. % [G6]
+-A second number, the \emph{crowding feature} $\delta_i(t)$, gives the agent % [A93] renamed
+-that. It is the share of the agent's field of view~\eqref{eq:localsubgraph}
+-where another agent stands. The field of view is measured by travel cost, so % [A25]
+-a long edge uses up more of the range than a short one. $\delta_i(t)$ is
+-always between 0 and 1, roughly how full the agent's neighbourhood is. % [A133]
+-Formally, the \emph{crowding feature} counts the other agents in the % [A97]
+-field of view and divides by the other vertices there,
+-\begin{equation}
+-  \delta_i(t) =
+-  \frac{\bigl|\{a_j \in \mathcal{A}\setminus\{a_i\} :
+-                 \ell_j(t) \in V^{(d_{\mathrm{obs}})}_i(t)\}\bigr|}
+-       {\max\bigl\{1,\, |V^{(d_{\mathrm{obs}})}_i(t)| - 1\bigr\}} .
+-  \label{eq:congestion}
+-\end{equation}
+-The 1 keeps it defined when the agent sees no other vertex. Put simply, the distance to the target says which way is shorter and $\delta_i$ says how
+-crowded the area is, so a policy can weigh the two instead of always taking
+-the shortest step.
+-
+-Every controller reads the crowding feature, not only the decentralised % [A42] [A106] [A109] [A134]
+-one, and each reads only the agent's own value. Figure~\ref{fig:crowding}
+-gives each agent's reading on the small graph.
+-
+-\myfig[H]{crowding.png}{The crowding feature on a small graph. Agent $a_3$ sees one other agent among its four neighbours, so it reads 0.25.}{crowding}[0.45\linewidth] % [A135] width
+-
+-The three pieces together form the \emph{decentralised observation} of % [A14] [A133]
+-agent $a_i$,
+-\begin{equation}
+-  o_i(t) = \bigl( \mathcal{G}^{(d_{\mathrm{obs}})}_i(t),\; v^{\star}_i(t),\; \delta_i(t) \bigr).
+-  \label{eq:observation}
+-\end{equation}
++A decentralised controller decides for one agent, from what that agent sees % [A176]
++around it. It sees only the part of the warehouse near it, and it does not see
++the choices of other agents, so two agents may pick the same vertex or try to
++swap, and conflict resolution settles it.
+ 
+-\subsection{Messages from nearby agents}
+-The three pieces above are things an agent works out alone. The crowding % [A14]
+-number says how full the area is, but not which agents are there or where
+-they are heading. Messages fill that gap.
+-
+-An agent hears every agent inside its own field of view. There is no % [A22]
+-separate range for talking. Because $G$ is directed, hearing goes one way.
+-Agent $a_i$ can hear $a_j$ without $a_j$ hearing $a_i$. These links form the
+-\emph{communication graph}. Its nodes are agents, and an edge $(a_i,a_j)$ % [A97]
+-means ``$a_i$ hears $a_j$''. Formally,
+-\begin{equation}
+-  G^{\mathcal{A}}_t = (\mathcal{A}, E^{\mathcal{A}}_t), \qquad
+-  (a_i, a_j) \in E^{\mathcal{A}}_t \iff
+-  i \neq j \text{ and } d_G(\ell_i(t), \ell_j(t)) \le d_{\mathrm{obs}} .
+-  \label{eq:commgraph}
+-\end{equation}
+-In Figure~\ref{fig:observation}, $a_2$ and $a_3$ can message $a_1$, but
+-$a_4$, outside the field of view, cannot.
++The three views fit inside each other. The centralised controller sees % [A176]
++everything the section-based one sees, and that one sees everything a
++decentralised agent sees.
+ 
+-What a message says is learned, so it is part of the policy and not of the % [A134]
+-observation, and $o_i(t)$ keeps its three pieces. Whether messages help at all is the % [A102]
+-question RQ4 (Section~\ref{sec:pd-rq}). With communication switched off, the
+-agent acts on $o_i(t)$ alone.
+-
+-The centralised and section-based controllers do not use messages. They
+-already see all their agents at once, and messages across a zone edge would
+-let a zone see past its own window.
++Figure~\ref{fig:zones} shows a small floor cut into three zones. % [A176]
+ 
++\myfig[H]{zones_split.png}{A small warehouse cut into three zones, blocks of neighbouring aisles.}{zones}[0.8\linewidth]
+ 
+ % -----------------------------------------------------------------
+-\section{The learning problem}
+-\label{sec:pf:game}
+-% [A12] [A23]
+-Every timestep follows the same cycle. Each agent looks at what its
+-controller's window shows, all agents act at the same time, the warehouse
+-moves to its next state, and each agent receives a number saying how good
+-that step was. Except under the centralised controller, an agent neither % [A32]
+-sees the whole warehouse nor knows what every other agent will do. A
+-partially observable stochastic game is the standard model of this
+-situation \citep{hansen2004posg}, so the learning problem is written as one.
+-Formally, the learning problem is % [A161] [A170] eq:posg and tab:posg are back from app:defs
+-\begin{equation}
+-  \mathcal{M} = \bigl( \mathcal{A},\, \mathcal{S},\, \{\mathcal{U}_i\}_{i=1}^{m},\,
+-                       P,\, \{\Omega_i\}_{i=1}^{m},\, \{O_i\}_{i=1}^{m},\,
+-                       \{R_i\}_{i=1}^{m},\, \gamma \bigr),
+-  \label{eq:posg}
+-\end{equation}
+-with the agents $\mathcal{A}$, the state space $\mathcal{S}$, the action sets
+-$\mathcal{U}_i$, the transition rule $P$, the observation spaces
+-$\Omega_i$ and functions $O_i$, the rewards $R_i$ and the discount
+-$\gamma$. The reward of agent $a_i$,
+-$R_i : \mathcal{S} \times \mathcal{U}_1 \times \dots \times \mathcal{U}_m \times \mathcal{S} \to \mathbb{R}$,
+-takes the state before the step, the joint action and the state after it.
+-Table~\ref{tab:posg} pairs each element with where it was defined.
+-
+-\begin{table}[H]
+-  \centering
+-  \caption{Each element of the learning problem and where it was defined.}
+-  \label{tab:posg}
+-  \begin{tabular}{llp{0.5\linewidth}}
+-    \toprule
+-    Element & Role & Defined as \\
+-    \midrule
+-    $\mathcal{A}$   & agents          & the fleet $\{a_1,\dots,a_m\}$, Section~\ref{sec:pf:agents} \\
+-    $\mathcal{S}$   & states          & where agents stand, the task stages \eqref{eq:lifecycle}, the stock $x_t$ and the priority order \\
+-    $\mathcal{U}_i$ & actions         & wait plus $d_{\max}$ numbered moves, Section~\ref{sec:method:model}, Only moves that exist \\
+-    $P$             & transition rule & the move rule with conflict resolution, the shared assignment rule and the storage update \\
+-    $\Omega_i$, $O_i$ & observations & the observation function \eqref{eq:obsfunction} \\
+-    $R_i$           & reward          & left open here, defined in the Method, Section~\ref{sec:method:rl} \\
+-    $\gamma$        & discount        & a training value, Section~\ref{sec:method:training} \\
+-    \bottomrule
+-  \end{tabular}
+-\end{table}
+-
+-The state $s_t$ is the one of Who decides, together with the priority order % [A106] [A133]
+-that conflict resolution uses. % [A161] the tuple, eq:posg, and tab:posg moved to app:defs
+-
+-% [A161] the fixed action list is cut, sec:method:model, Only moves that exist, says it
+-
+-The policy says what each agent tries to do. From what the agent sees it % [A133]
+-gives a probability to each legal action, and one action is drawn. The
+-drawn actions of all agents form the joint action $u_t$.
+-
+-The transition rule $P$ says what then happens to the warehouse. It applies
+-everything that is not an agent's choice. Conflicts are resolved, the shared assignment rule pairs
+-free agents with waiting tasks, the storage update is applied, and newly
+-arrived orders are added. The result is the next state $s_{t+1}$. Its % [A109] [A133]
+-randomness is
+-the arrival of orders and the dock drawn for each shipment and put-away. % [A109]
+-Moves have no randomness, so the same state and joint action always move % [A109]
+-the agents in the same way. Formally, $P(s' \mid s_t, u_t)$ is the probability % [A161] [A170]
+-that the next state is $s'$.
+-The assignment rule and conflict resolution are % [A15]
+-the same for every controller, so they are part of $P$, not of any policy.
+-The learned policy $\pi_\theta$ is therefore only the routing rule % [A133]
+-$\pi^{\mathrm{route}}$ of a controller.
+-
+-% [A12] [A32]
+-What an agent sees is the observation function. Formally, the % [A161] [A170] eq:obsfunction is back from app:defs
+-\emph{observation function} is
+-\begin{equation}
+-  O_i(s_t) =
+-  \begin{cases}
+-    (s_t,\, i) & \text{centralised, \eqref{eq:centralisedpolicy}},\\
+-    (s^{(q)}_t,\, i) \text{ with } \ell_i(t) \in Y_q & \text{section-based, \eqref{eq:sectionpolicy}},\\
+-    o_i(t) & \text{decentralised, \eqref{eq:observation}}.
+-  \end{cases}
+-  \label{eq:obsfunction}
+-\end{equation}
+-It is deterministic, so the same state always gives the same observation.
+-The controllers share the rest of the game.
+-
+-The three views fit inside each other. The centralised controller sees
+-everything the section-based one sees, and that one sees everything a % [A14]
+-decentralised agent sees. Messages and the moves of earlier agents are not
+-part of what an agent sees, so they do not change this.
+-
+-All agents are alike, work toward the same goal and share one set of
+-parameters $\theta$. The aim is the reward the whole team earns. A single % [A169]
+-action is judged by the average reward of the agents that chose together with
+-it. That is the whole fleet for a centralised agent, its zone for a
+-section-based agent and the agent alone for a decentralised one. % [A161] the objective, eq:objective, moved to sec:method:training
+-
+-% [A12] [A32] [A134] what theta stands for moved to sec:method:training
+-The three controllers still do not learn the same thing. So a decentralised agent is not charged for the delay it
+-causes others, but a centralised agent is.
+-
+-The reward $R_i$ itself is left open here. It is only a tool for getting a
+-policy that does well on the system-level measures of
+-Section~\ref{sec:pf:measures}, so it can be redesigned without changing the
+-problem. % [A161] the forward reference to the Method is cut
+-
+-% -----------------------------------------------------------------
+-\section{How the two layers close the loop}
+-\label{sec:pf:coupling}
+-Routing acts on every timestep, and storage only at the storage updates, % [A52] [A168]
+-every $\Delta$ timesteps.
+-
+-The two layers influence each other in both directions, and that is what
+-closes the loop. Forward, storage shapes routing. Placing stock changes % [A38] [A106]
+-which shelves a pick can take from under the stock condition, and so
+-changes where the agents have to go.
+-
+-Backward, routing shapes storage. When many picks go to one shelf, the % [A93]
+-agents wait their turn there. How long picks stand still is measured at
+-each shelf in $\hat\omega_t$. At the next storage update the rule uses it to
+-decide where new stock goes, and every new order line uses it to choose the
+-shelf it picks from. Storage reads standing still instead, because a crowd that keeps
+-moving costs no time. Figure~\ref{fig:loop} carries the tea example of
+-Figure~\ref{fig:storageexample} one storage period further, with the numbers
+-of the pickup example in Section~\ref{sec:pf:tasks}.
+-
+-\myfig[htp]{shelf_loop.png}{The tea example of Figure~\ref{fig:storageexample} a period later. Picks wait at A, so the next order line and the new tea go to the quiet aisle.}{loop}[0.8\linewidth] % [A135] width
+-
+-With fixed storage only the forward path exists. Demand storage places % [A44] [A84] [A93]
+-stock by the orders, and the orders come from customers, not from how the
+-agents move. So with demand storage the rule's choice of shelf still depends on the % [A169]
+-controller only through the orders it reads, as a gain that depends on the
+-controller. Traffic reaches the stock under every rule, because slow
+-put-aways delay stock and a shelf that is not emptied has no capacity left for a
+-pallet. These two effects do not pass through the rule's choice of shelf.
+-The backward path through that choice is what
+-congestion-aware storage adds, because only that rule reads the time agents
+-stand still. The loop is closed only in RQ2. % [A148] [A164] the load is defined in the Experiments
+-
+-% [A161] the paragraph on why the storage period matters moved unchanged to sec:method:storage
+-
+-% -----------------------------------------------------------------
+-\section{How a run is scored}
++\section{What a run costs} % [A176]
+ \label{sec:pf:measures}
+ 
+ A run lasts $T$ steps. Its first $T_{\mathrm{warm}}$ steps are a warm-up, so % [A169]
+@@ -1074,28 +736,8 @@
+ together.
+ 
+ The score follows lifelong MAPD. \citet{ma2017lifelong_mapf} judge a
+-lifelong MAPD algorithm by its service time, and they count an instance as
+-solved only if the service time stays bounded. This thesis does the same.
+-First we check that the fleet keeps up with the arriving tasks. Then the % [A50] [A68]
+-result is the mean time an order takes, from its release until it leaves at
+-a dock. Three things explain it: the time of single tasks, how that time
+-splits into waiting, moving and being blocked, and how crowded it was.
+-Put-aways and the time the controller needs to decide are reported next to
+-it.
+-
+-\paragraph{Keeping up.} A fleet keeps up when it finishes tasks about as % [A49]
+-fast as they are released. If it falls behind, unfinished tasks pile up,
+-and an average over the finished ones no longer describes the run. This is
+-the bounded service time that \citet{ma2017lifelong_mapf} require of a
+-solved instance. The queue is the backlog
+-$N_t = |\mathcal{Q}_t| + |\mathcal{B}_t| + |\mathcal{Z}^{\mathrm{wait}}_t|$, % [A39] [A115]
+-the tasks released but not yet finished and the order lines still waiting % [A109]
+-for stock. % [A109]
+-
+-% [A169] the keep-up counts, the threshold and eq:throughput moved unchanged to sec:exp:setup, The load and the keep-up check
+-A run that does not keep up is reported by its served share and is not
+-compared on service time.
+-
++lifelong MAPD algorithm by its service time. The result here is the mean time % [A176]
++an order takes, from its release until it leaves at a dock.
+ 
+ \paragraph{Service time.} The result is the mean \emph{order service time}, % [A50] [A68]
+ how long an order takes from its release until it leaves at a dock. It
+@@ -1122,110 +764,6 @@
+   \label{eq:meanservice}
+ \end{equation}
+ 
+-\paragraph{Where the time goes.} Every timestep of a task's life belongs to
+-exactly one of three parts. Before assignment the task waits for an agent.
+-After assignment its agent either moves, which is travel, or stands still,
+-which is blocked time. Standing still covers both a chosen wait and a move
+-that conflict resolution turned into a wait. Both cost the agent time. A % [A169]
+-controller that waits on purpose, such as Token Passing, still shows where
+-agents queue, so both count. The mean blocked time is also reported split
+-into the two. The three parts therefore add up to the service time. This
+-\emph{service-time split} traces a change in the result to the part that
+-moved.
+-
+-Formally, let $\omega_j(t) \in \{0,1\}$ be $1$ when the agent serving
+-$\tau_j$ is blocked at $t$, and let $\zeta_j^{\mathrm{travel}}$ be the
+-number of timesteps in which it moves. Then
+-\begin{equation}
+-  \zeta_j = \bigl(t_j^{\mathrm{assigned}} - t_j^{\mathrm{released}}\bigr)
+-          + \zeta_j^{\mathrm{travel}}
+-          + \sum_{t=t_j^{\mathrm{assigned}}}^{t_j^{\mathrm{finish}} - 1} \omega_j(t) .
+-  \label{eq:split}
+-\end{equation}
+-The split is taken over the picks, the trips that fetch the order lines of an order, % [A50] [A68]
+-because that is where storage acts. Averaging each part over the completed
+-picks gives three means that add up to the mean service time of picks.
+-The blocked part averaged in this way is the \emph{mean blocked time}
+-$W_T$. % [A161] the equation, eq:waiting, moved to app:defs
+-
+-% [APP] example moved to app:measures
+-
+-Each part points to one cause. The wait before assignment grows when the % [A55]
+-fleet is too small for the load. It also holds any time an order waits for % [A39]
+-stock, which is reported on its own when it is not small. Travel shrinks when the storage rule puts the most ordered
+-stock close to where it is needed, and grows when it puts it far from % [A47]
+-the docks, so this is where demand and congestion-aware storage
+-should show. Blocked time grows with congestion. The split is this
+-thesis's own.
+-
+-% [APP] W_T against the edge estimate moved to app:measures
+-
+-\paragraph{Orders finished.} The number of orders finished per timestep is % [A56]
+-reported next to the number of tasks finished per timestep. That number % [A169]
+-counts tasks, and a storage rule that splits more order lines over several shelves
+-finishes more tasks without serving more customers.
+-
+-\paragraph{Crowding.} Congestion is measured by how crowded the space
+-around the agents was. Each agent already carries this reading,
+-\nref{eq:congestion}, the share of its
+-field of view occupied by other agents. Averaging it over every agent and
+-every timestep gives one number for the run, the \emph{mean crowding}
+-\begin{equation}
+-  \bar\delta_T = \frac{1}{mT} \sum_{t=0}^{T-1} \sum_{i=1}^{m} \delta_i(t) .
+-  \label{eq:crowding}
+-\end{equation}
+-In Figure~\ref{fig:crowding} the three agents
+-read $0$, $0.25$ and $0.25$, so that timestep contributes about $0.17$.
+-
+-The reading follows the crowd density of CRAMP % [APP] comparison moved to app:measures
+-\citep{pham2024optimizingcrowdawaremultiagentpath}, averaged into a reported
+-outcome (Appendix~\ref{app:measures}).
+-
+-Crowding and blocked time are read together. Crowding without blocking
+-costs nothing, as with a line of agents that keeps moving. Crowding with
+-blocking is congestion that costs time. The risk that feedback funnels
+-traffic onto one aisle is not scored on its own. Congestion-aware storage % [A93] [A106]
+-guards against it, because it avoids shelves where picks stand still,
+-and when it happens it shows up as crowding and blocked time.
+-
+-\paragraph{Reported measures.} Two measures are reported next to the % [A50] [APP] moved to app:measures
+-result. The mean service time of put-aways shows what demand and
+-congestion-aware storage cost in agent time, since a rule that puts stock near the workstations
+-can lengthen the put-aways. It is the mean of $\zeta_j$ over the put-aways % [A97]
+-finished by $T$. The mean decision time $\kappa_T$ shows how long the controller % [A139] C1
+-takes to decide. Write $\kappa(t)$ for the wall-clock time the controller
+-needs to produce the joint action at $t$, assignment and routing together.
+-The \emph{mean decision time} $\kappa_T$ is the mean of $\kappa(t)$ over the
+-steps, in seconds, as \citet{ma2017lifelong_mapf} report it. % [A161] the equation, eq:runtime, moved to app:defs
+-
+-Table~\ref{tab:measures} sums up the score. Makespan and success rate,
+-common in MAPF \citep{sartoretti2019primal,li2022pico}, are not used,
+-because a lifelong run has no moment at which every task is done. Collision
+-counts are not used either, since conflict resolution prevents every
+-collision by construction. % [A133] reporting line moved to 5.Experiments
+-
+-\begin{table}[htpb]
+-  \centering
+-  \caption{The quantities that score a run, with the role each plays and
+-  where it comes from.}
+-  \label{tab:measures}
+-  \small
+-  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X}
+-    \toprule
+-    Quantity & Role & Source \\
+-    \midrule
+-    served share \eqref{eq:throughput} & check & \citet{ma2017lifelong_mapf}, \citet{li2021lifelong} \\ % [A49] [A96]
+-    served share & result when a run does not keep up &  \citet{krnjaic2022warehouse_marl} \\
+-    $\bar\zeta_T$ \eqref{eq:meanservice} & result & after \citet{krnjaic2022warehouse_marl} \\ % [A68]
+-    mean service time of picks, $\zeta_j$ \eqref{eq:servicetime} & explains the result & \citet{ma2017lifelong_mapf} \\
+-    three parts of $\zeta_j$, $W_T$ \eqref{eq:split}, \eqref{eq:waiting} & explains the result & service-time split, this thesis \\ % [A133]
+-    $\bar\delta_T$ \eqref{eq:crowding} & congestion & after \citet{pham2024optimizingcrowdawaremultiagentpath} \\
+-    mean service time of put-aways & reported cost & \citet{ma2017lifelong_mapf} \\ % [A50]
+-    $\kappa_T$ \eqref{eq:runtime} & reported cost & \citet{ma2017lifelong_mapf} \\
+-    \bottomrule
+-  \end{tabularx}
+-\end{table}
+-
+ \paragraph{The decision problem.} Put together, the problem asks for the % [A97] [A169]
+ storage rule and the controller that give the shortest order service time.
+ The stock must fit on the shelves, every
+@@ -1233,16 +771,15 @@
+ that is on its shelf and free. Formally, the problem is to find
+ \begin{equation}
+   (F^{\star}, \pi^{\star}) \in
+-      \arg\min_{F \in \mathcal{F},\, \pi \in \Pi} \mathbb{E}\bigl[\bar\zeta_T(F,\pi)\bigr]
++      \arg\min_{F,\, \pi} \mathbb{E}\bigl[\bar\zeta_T(F,\pi)\bigr] % [A176]
+   \label{eq:decisionproblem}
+ \end{equation}
+-where every choice meets the capacity condition~\eqref{eq:feasiblestorage}, the % [A169]
++where $F$ runs over the three storage rules and $\pi$ over the three % [A176]
++controllers, and every choice meets the capacity condition~\eqref{eq:feasiblestorage}, the % [A169]
+ move, vertex and swap rules and the stock condition~\eqref{eq:coupling}. The
+ expectation is over the order stream and the seeds. Conflict resolution keeps
+ the move, vertex and swap rules for every controller, so they rule no
+-controller out. Keeping up is a property of a run and not a limit on the
+-choice. A run that does not keep up has no mean service time worth comparing,
+-so it is reported by its served share. % [A133] "The thesis does not search for the best pair" moved to sec:exp:setup, The gain test
++controller out. % [A133] "The thesis does not search for the best pair" moved to sec:exp:setup, The gain test % [A176]
+ 
+ % [A133] the gain test and eq:relgain moved to 5.Experiments, the factor paragraph cut
+ 
+--- a/Chapters/4.Implementation.tex	2026-12-02 14:40:20.330233447 +0100
++++ b/Chapters/4.Implementation.tex	2026-12-02 19:13:27.685218984 +0100
+@@ -34,6 +34,38 @@
+ \end{figure}
+ 
+ % -----------------------------------------------------------------
++\section{How the two layers close the loop} % [A176]
++\label{sec:pf:coupling}
++The two layers influence each other in both directions, and that is what
++closes the loop. Forward, storage shapes routing. Placing stock changes % [A38] [A106]
++which shelves a pick can take from under the stock condition, and so
++changes where the agents have to go.
++
++Backward, routing shapes storage. When many picks go to one shelf, the % [A93]
++agents wait their turn there. How long picks stand still is measured at
++each shelf in $\hat\omega_t$. At the next storage update the rule uses it to
++decide where new stock goes, and every new order line uses it to choose the
++shelf it picks from. Storage reads standing still instead, because a crowd that keeps
++moving costs no time. Figure~\ref{fig:loop} carries the tea example of
++Figure~\ref{fig:storageexample} one storage period further, with the numbers
++of the pickup example in Section~\ref{sec:pf:tasks}.
++
++\myfig[htp]{shelf_loop.png}{The tea example of Figure~\ref{fig:storageexample} a period later. Picks wait at A, so the next order line and the new tea go to the quiet aisle.}{loop}[0.8\linewidth] % [A135] width
++
++With fixed storage only the forward path exists. Demand storage places % [A44] [A84] [A93]
++stock by the orders, and the orders come from customers, not from how the
++agents move. So with demand storage the rule's choice of shelf still depends on the % [A169]
++controller only through the orders it reads, as a gain that depends on the
++controller. Traffic reaches the stock under every rule, because slow
++put-aways delay stock and a shelf that is not emptied has no capacity left for a
++pallet. These two effects do not pass through the rule's choice of shelf.
++The backward path through that choice is what
++congestion-aware storage adds, because only that rule reads the time agents
++stand still. The loop is closed only in RQ2. % [A148] [A164] the load is defined in the Experiments
++
++% [A161] the paragraph on why the storage period matters moved unchanged to sec:method:storage
++
++% -----------------------------------------------------------------
+ \section{Where arriving stock goes}
+ \label{sec:method:storage}
+ 
+@@ -110,7 +142,7 @@
+ This is a score for ranking shelves, not the objective of the thesis, which
+ is the order time of Section~\ref{sec:pf:measures}.
+ 
+-\textbf{Fixed storage} ($F_{\mathrm{fix}}$) gives every SKU a home shelf % [A69] [A76] [A77]
++\textbf{Fixed storage} gives every SKU a home shelf % [A69] [A76] [A77] [A176]
+ once, at the start, with the most ordered SKUs on the shelves nearest the
+ workstations of their category. SKUs are % [A115] [A123] forward reference removed
+ taken in index order. A pallet that does not fit on the home shelf goes to % [A47] [A93]
+@@ -121,14 +153,14 @@
+ overflow shelf does not depend on how often the SKU is ordered, and fixed storage % [A122]
+ still favours no SKU. % [A122]
+ 
+-\textbf{Demand storage} ($F_{\mathrm{dem}}$) is the classic slotting rule % [A52]
++\textbf{Demand storage} is the classic slotting rule % [A52] [A176]
+ \citep{heskett1963coi,dekoster2007picking}, applied to arriving stock. It
+ takes the SKUs from most to least ordered, by the estimated demand
+ $\hat\rho_t(k)$, and gives each the shelves with the smallest weighted % [A47] [A122]
+ legs. The weights differ per SKU, so each SKU has its own ranking of % [A122] [A123]
+ shelves.
+ 
+-\textbf{Congestion-aware storage} ($F_{\mathrm{cng}}$) adds standing still to % [A93]
++\textbf{Congestion-aware storage} adds standing still to % [A93] [A176]
+ the trip. Take two shelves with the same weighted legs, one where picks % [A122]
+ rarely stand still and one where they often do. Demand storage treats them
+ as equal, and congestion-aware storage prefers the quiet one. Formally, the
+@@ -213,6 +245,126 @@
+ optimal. An optimal matching could replace it without changing anything
+ else.
+ 
++\section{What an agent reads} % [A176]
++\label{sec:method:reads}
++
++A decentralised agent sees only the part of the warehouse near it. This section
++says what it reads. The first is the field of view, how far it sees. The others
++are the current target, a number for how crowded the neighbourhood is, and
++messages from nearby agents when communication is switched on.
++
++\subsection{The field of view}
++The agent sees every vertex it can reach within a travel cost of
++$d_{\mathrm{obs}}$, and the edges between them. So it knows which moves are
++open nearby, not only which vertices exist. It sees nothing further away, % [A135]
++so it cannot see a conflict coming from further than $d_{\mathrm{obs}}$.
++Formally, the \emph{field of view} of agent $a_i$ is the subgraph of $G$ on
++those vertices,
++\begin{equation}
++  \begin{aligned}
++  V^{(d_{\mathrm{obs}})}_i(t) &= \{ v \in V : d_G(\ell_i(t), v) \le d_{\mathrm{obs}} \}, \\
++  \mathcal{G}^{(d_{\mathrm{obs}})}_i(t) &= G\bigl[V^{(d_{\mathrm{obs}})}_i(t)\bigr].
++  \end{aligned}
++  \label{eq:localsubgraph}
++\end{equation}
++Each vertex in view also says whether another agent stands on it. In what % [A169]
++follows, $\mathcal{G}^{(d_{\mathrm{obs}})}_i(t)$ means the subgraph together
++with these marks.
++Figure~\ref{fig:observation} shows it for agent $a_1$ with $d_{\mathrm{obs}}=2$,
++in the warehouse of the tea task $\tau_1$ at $t=12$, after $a_2$ has picked up
++$\tau_1$ at $A$. The rest of this section uses this agent $a_1$ as its
++example. Communication uses the same range, so the field of view is also how
++far $a_1$ can hear.
++
++\myfig[H]{observation.png}{The observation of agent $a_1$ with $d_{\mathrm{obs}}=2$. Blue numbers are the travel distances to its target $W_1$. Agent $a_4$ is outside the field of view, so $a_1$ cannot see it, although it may cause a conflict within a few timesteps.}{observation}[0.7\linewidth] % [A135] width
++
++\subsection{The current target} % [A158]
++Seeing nearby vertices does not tell the agent which way to go, because its
++goal is usually outside its field of view. So the agent also knows its current
++target. The target is the shelf until the agent has picked up, and where the
++task delivers after that.
++
++Write $\sigma(j)$ for the agent task $\tau_j$ is assigned to. % [A105]
++Formally, for agent $a_i$ serving task $\tau_j$, so $\sigma(j)=i$, the
++\emph{current target} is
++\begin{equation}
++  v^{\star}_i(t) = % [A115]
++  \begin{cases}
++    s_j, & t < t_j^{\mathrm{pickup}}, \\
++    g_j, & t \ge t_j^{\mathrm{pickup}},
++  \end{cases}
++  \label{eq:currenttarget}
++\end{equation}
++
++An agent with no task has a target too. It is the vertex it stands on, % [A97] catch-up of [A72], moved here [A133] [A172]
++unless it is in the way. It is in the way when it stands on the shelf,
++workstation or dock of an unfinished task, or on a vertex another agent was
++stopped from moving onto. Its target is then the nearest endpoint that no agent
++stands on or is sent to and that no unfinished task needs, and it keeps that
++target until it gets there or gets a task. An endpoint is a position where an
++agent can wait out of the way. Without this rule, an idle agent would stay
++where its last task ended, often on a dock or a workstation, and block the next
++agent that needs it. The warehouse sets this target for every learned
++controller. Token Passing parks its idle agents by its own rule.
++
++
++\subsection{How crowded the neighbourhood is, for every controller} % [A133]
++Knowing the direction is not the same as knowing whether that way is busy. % [G6]
++A second number, the \emph{crowding feature} $\delta_i(t)$, gives the agent % [A93] renamed
++that. It is the share of the agent's field of view~\eqref{eq:localsubgraph}
++where another agent stands. The field of view is measured by travel cost, so % [A25]
++a long edge uses up more of the range than a short one. $\delta_i(t)$ is
++always between 0 and 1, roughly how full the agent's neighbourhood is. % [A133]
++Formally, the \emph{crowding feature} counts the other agents in the % [A97]
++field of view and divides by the other vertices there,
++\begin{equation}
++  \delta_i(t) =
++  \frac{\bigl|\{a_j \in \mathcal{A}\setminus\{a_i\} :
++                 \ell_j(t) \in V^{(d_{\mathrm{obs}})}_i(t)\}\bigr|}
++       {\max\bigl\{1,\, |V^{(d_{\mathrm{obs}})}_i(t)| - 1\bigr\}} .
++  \label{eq:congestion}
++\end{equation}
++The 1 keeps it defined when the agent sees no other vertex.
++
++Figure~\ref{fig:crowding} gives each agent's reading on the small graph.
++
++\myfig[H]{crowding.png}{The crowding feature on a small graph. Agent $a_3$ sees one other agent among its four neighbours, so it reads 0.25.}{crowding}[0.45\linewidth] % [A135] width
++
++The three pieces together form the \emph{decentralised observation} of % [A14] [A133]
++agent $a_i$,
++\begin{equation}
++  o_i(t) = \bigl( \mathcal{G}^{(d_{\mathrm{obs}})}_i(t),\; v^{\star}_i(t),\; \delta_i(t) \bigr).
++  \label{eq:observation}
++\end{equation}
++
++\subsection{Messages from nearby agents}
++The three pieces above are things an agent works out alone. The crowding % [A14]
++number says how full the area is, but not which agents are there or where
++they are heading. Messages fill that gap.
++
++An agent hears every agent inside its own field of view. There is no % [A22]
++separate range for talking. Because $G$ is directed, hearing goes one way.
++Agent $a_i$ can hear $a_j$ without $a_j$ hearing $a_i$. These links form the
++\emph{communication graph}. Its nodes are agents, and an edge $(a_i,a_j)$ % [A97]
++means ``$a_i$ hears $a_j$''. Formally,
++\begin{equation}
++  G^{\mathcal{A}}_t = (\mathcal{A}, E^{\mathcal{A}}_t), \qquad
++  (a_i, a_j) \in E^{\mathcal{A}}_t \iff
++  i \neq j \text{ and } d_G(\ell_i(t), \ell_j(t)) \le d_{\mathrm{obs}} .
++  \label{eq:commgraph}
++\end{equation}
++In Figure~\ref{fig:observation}, $a_2$ and $a_3$ can message $a_1$, but
++$a_4$, outside the field of view, cannot.
++
++What a message says is learned, so it is part of the policy and not of the % [A134]
++observation, and $o_i(t)$ keeps its three pieces. Whether messages help at all is the % [A102]
++question RQ4 (Section~\ref{sec:pd-rq}). With communication switched off, the
++agent acts on $o_i(t)$ alone.
++
++The centralised and section-based controllers do not use messages. They
++already see all their agents at once, and messages across a zone edge would
++let a zone see past its own window.
++
+ % -----------------------------------------------------------------
+ \section{How an agent chooses its move}
+ \label{sec:method:model}
+@@ -410,14 +562,81 @@
+ 
+ % [APP] tab:modelparams moved to app:params
+ 
++\section{Choosing the joint action} % [A176]
++\label{sec:method:jointaction}
++
++The Problem Formulation says what each controller sees. This section says how
++each of them chooses the joint action from it.
++
++\paragraph{Centralised.}
++It does not pick the joint action in one go. The number of
++joint actions grows exponentially with the number of agents, so no policy
++can learn them all for a fleet of any real size. Instead the agents choose
++one at a time, in a priority order drawn once per episode. Each agent
++chooses from $s_t$ and the moves already chosen by the agents before it.
++Take three agents in the order $a_2, a_1, a_3$. Agent $a_2$ chooses first.
++Agent $a_1$ then knows which vertex $a_2$ will move to and can keep clear of
++it, and $a_3$ chooses last, knowing both. This is prioritised planning one % [A52]
++timestep ahead, with a learned policy choosing each move instead of a path
++search \citep{silver2005cooperative}.
++
++Formally, write $u_{\prec i}(t)$ for the moves already chosen by the agents
++before $a_i$ in the priority order, where $\prec$ reads ``comes before''. The \emph{centralised policy} is % [A119] [A133]
++\begin{equation}
++  u_t \sim \prod_{i=1}^{m} \pi^{\mathrm{cen}}_\theta\bigl(u_i(t) \mid s_t,\, u_{\prec i}(t),\, i\bigr),
++  \label{eq:centralisedpolicy}
++\end{equation}
++with the agents drawn in priority order. Any joint choice can be written % [A52] [A106]
++this way, so the controller is still central. One policy that sees the
++whole warehouse chooses every move, and the order only splits that choice
++into steps. % [A161] the sentence on running the network once per agent moved to sec:method:controllers
++
++
++\paragraph{Section-based.}
++A section-based controller does the same inside each zone. The floor is cut % [A97] [A106]
++into $p$ zones $Y_1,\dots,Y_p$. Formally, the zone partition is % [A161] [A170] eq:partition is back from app:defs
++\begin{equation}
++  \mathcal{Y} = \{Y_1,\dots,Y_p\}, \qquad
++  \bigcup_{q=1}^{p} Y_q = V, \qquad
++  Y_q \cap Y_{q'} = \emptyset \ \text{ for } q \neq q' .
++  \label{eq:partition}
++\end{equation}
++The agents in a zone choose one at a time in the same priority order, each % [A7] [A106]
++from what the zone sees and the moves of the earlier agents in that zone. A
++zone sees its own part of the state and a strip just past its edge, written
++$s^{(q)}_t$ for zone $Y_q$. For every agent that stands in zone
++$Y_q$, the \emph{section-based policy} is the centralised policy with $s_t$
++replaced by $s^{(q)}_t$, and only the moves of the earlier agents in the zone
++count. Formally, for every agent that stands in zone $Y_q$, % [A161] [A170] eq:sectionpolicy is back from app:defs
++\begin{equation}
++  u_i(t) \sim \pi^{\mathrm{sec}}_\theta\bigl(\cdot \mid s^{(q)}_t,\, u^{(q)}_{\prec i}(t),\, i\bigr),
++  \qquad \ell_i(t) \in Y_q ,
++  \label{eq:sectionpolicy}
++\end{equation}
++where $u^{(q)}_{\prec i}(t)$ are the moves of the earlier agents in the
++zone.
++
++\paragraph{Decentralised.}
++A decentralised controller decides for one agent, from what that agent sees % [A52] [A106]
++around it, its \emph{observation} $o_i(t)$. Every agent uses the same
++policy. When communication is switched on, an agent also gets learned % [A14]
++messages from the agents near it. The shared policy does not make the % [A13] [A134]
++decisions central, because each agent still acts only on what it sees and
++what nearby agents send it. Formally, the \emph{decentralised
++policy} is the same for every agent $a_i$,
++\begin{equation}
++  u_i(t) \sim \pi^{\mathrm{dec}}_\theta\bigl(\cdot \mid o_i(t)\bigr) .
++  \label{eq:decentralisedpolicy}
++\end{equation}
++
+ % -----------------------------------------------------------------
+ \section{Choosing together}
+ \label{sec:method:controllers}
+ 
+ The centralised and section-based controllers use the same network, but % [A5] [A32]
+-on a larger window and for one agent after another. The Problem Formulation
+-gives the order and the rule that keeps the agents of one decision apart
+-(Section~\ref{sec:pf:controllers}). % [A120] D4
++on a larger window and for one agent after another. The section before gives % [A176]
++the order and the rule that keeps the agents of one decision apart
++(Section~\ref{sec:method:jointaction}). % [A120] D4
+ 
+ \textbf{Centralised.} The network runs on every vertex an agent can stand % [A5] [A32] [A107]
+ on, once for each agent in priority order \citep{wen2022mat,fu2022revisiting}. % [A161] cites moved from sec:pf:controllers
+@@ -461,7 +680,7 @@
+ is mainly that it knows the earlier choices near it, that the claim mask % [A120]
+ keeps it clear of them, and that it shares the credit of the whole fleet % [A120]
+ (Section~\ref{sec:method:training}). These controllers use no messages % [A120]
+-(Section~\ref{sec:pf:observations}), so the mean takes the place of the % [A120]
++(Section~\ref{sec:method:reads}), so the mean takes the place of the % [A120] [A176]
+ message term in the readout. Formally, with $V_i^{\mathrm{pool}}$ the vertices the
+ controller owns, the \emph{pooled readout} is
+ \begin{equation}
+@@ -590,6 +809,107 @@
+ time~\eqref{eq:waiting}.
+ 
+ % -----------------------------------------------------------------
++\section{The learning problem} % [A176]
++\label{sec:pf:game}
++% [A12] [A23]
++Every timestep follows the same cycle. Each agent looks at what its
++controller's window shows, all agents act at the same time, the warehouse
++moves to its next state, and each agent receives a number saying how good
++that step was. Except under the centralised controller, an agent neither % [A32]
++sees the whole warehouse nor knows what every other agent will do. A
++partially observable stochastic game is the standard model of this
++situation \citep{hansen2004posg}, so the learning problem is written as one.
++Formally, the learning problem is % [A161] [A170] eq:posg and tab:posg are back from app:defs
++\begin{equation}
++  \mathcal{M} = \bigl( \mathcal{A},\, \mathcal{S},\, \{\mathcal{U}_i\}_{i=1}^{m},\,
++                       P,\, \{\Omega_i\}_{i=1}^{m},\, \{O_i\}_{i=1}^{m},\,
++                       \{R_i\}_{i=1}^{m},\, \gamma \bigr),
++  \label{eq:posg}
++\end{equation}
++with the agents $\mathcal{A}$, the state space $\mathcal{S}$, the action sets
++$\mathcal{U}_i$, the transition rule $P$, the observation spaces
++$\Omega_i$ and functions $O_i$, the rewards $R_i$ and the discount
++$\gamma$. The reward of agent $a_i$,
++$R_i : \mathcal{S} \times \mathcal{U}_1 \times \dots \times \mathcal{U}_m \times \mathcal{S} \to \mathbb{R}$,
++takes the state before the step, the joint action and the state after it.
++Table~\ref{tab:posg} pairs each element with where it was defined.
++
++\begin{table}[H]
++  \centering
++  \caption{Each element of the learning problem and where it was defined.}
++  \label{tab:posg}
++  \begin{tabular}{llp{0.5\linewidth}}
++    \toprule
++    Element & Role & Defined as \\
++    \midrule
++    $\mathcal{A}$   & agents          & the fleet $\{a_1,\dots,a_m\}$, Section~\ref{sec:pf:agents} \\
++    $\mathcal{S}$   & states          & where agents stand, the task stages \eqref{eq:lifecycle}, the stock $x_t$ and the priority order \\
++    $\mathcal{U}_i$ & actions         & wait plus $d_{\max}$ numbered moves, Section~\ref{sec:method:model}, Only moves that exist \\
++    $P$             & transition rule & the move rule with conflict resolution, the shared assignment rule and the storage update \\
++    $\Omega_i$ & observation spaces & what an agent can see, the state $s_t$, the zone view $s^{(q)}_t$ or the observation $o_i(t)$, by controller \\
++    $O_i$ & observation function & which of them agent $a_i$ is given, \eqref{eq:obsfunction} \\
++    $R_i$           & reward          & defined in Section~\ref{sec:method:rl}, What an agent is rewarded for \\
++    $\gamma$        & discount        & a training value, Section~\ref{sec:method:training} \\
++    \bottomrule
++  \end{tabular}
++\end{table}
++
++The state $s_t$ is the one of Who decides, together with the priority order % [A106] [A133]
++that conflict resolution uses. % [A161] the tuple, eq:posg, and tab:posg moved to app:defs
++
++% [A161] the fixed action list is cut, sec:method:model, Only moves that exist, says it
++
++The policy says what each agent tries to do. From what the agent sees it % [A133]
++gives a probability to each legal action, and one action is drawn. The
++drawn actions of all agents form the joint action $u_t$.
++
++The transition rule $P$ says what then happens to the warehouse. It applies
++everything that is not an agent's choice. These are the stages of Figure~\ref{fig:methodloop} other than the
++choice of moves. The result is the next state $s_{t+1}$. Its % [A109] [A133]
++randomness is
++the arrival of orders and the dock drawn for each shipment and put-away. % [A109]
++Moves have no randomness, so the same state and joint action always move % [A109]
++the agents in the same way. Formally, $P(s' \mid s_t, u_t)$ is the probability % [A161] [A170]
++that the next state is $s'$.
++The assignment rule and conflict resolution are % [A15]
++the same for every controller, so they are part of $P$, not of any policy.
++The learned policy $\pi_\theta$ is therefore the whole of a controller.
++
++% [A12] [A32]
++What an agent sees is the observation function. Formally, the % [A161] [A170] eq:obsfunction is back from app:defs
++\emph{observation function} is
++\begin{equation}
++  O_i(s_t) =
++  \begin{cases}
++    (s_t,\, i) & \text{centralised, \eqref{eq:centralisedpolicy}},\\
++    (s^{(q)}_t,\, i) \text{ with } \ell_i(t) \in Y_q & \text{section-based, \eqref{eq:sectionpolicy}},\\
++    o_i(t) & \text{decentralised, \eqref{eq:observation}}.
++  \end{cases}
++  \label{eq:obsfunction}
++\end{equation}
++It is deterministic, so the same state always gives the same observation.
++The controllers share the rest of the game. Figure~\ref{fig:controllers-example}
++shows what each controller sees on the same small graph.
++
++\myfig[H]{controllers_window.png}{The same small graph seen by each controller. A faded agent is one the controller of that panel does not decide for.}{controllers-example} % [A106]
++
++Messages and the moves of earlier agents are not part of what an agent sees,
++so they do not change the three views of Who decides.
++
++An action is judged by the average reward of the agents that chose together with
++it. That is the whole fleet for a centralised agent, its zone for a
++section-based agent and the agent alone for a decentralised one. % [A161] the objective, eq:objective, moved to sec:method:training
++
++% [A12] [A32] [A134] what theta stands for moved to sec:method:training
++The three controllers still do not learn the same thing. So a decentralised agent is not charged for the delay it
++causes others, but a centralised agent is.
++
++The reward $R_i$ is defined in the next section. It is only a tool for getting a
++policy that does well on the system-level measures of
++Section~\ref{sec:pf:measures}, so it can be redesigned without changing the
++problem. % [A161] the forward reference to the Method is cut
++
++% -----------------------------------------------------------------
+ \section{What an agent is rewarded for}
+ \label{sec:method:rl}
+ 
+--- a/Chapters/5.Experiments.tex	2026-12-02 14:40:20.333765949 +0100
++++ b/Chapters/5.Experiments.tex	2026-12-02 19:13:27.689575860 +0100
+@@ -28,6 +28,9 @@
+ every rule, and the learned controllers play their policies trained under % [A142]
+ congestion-aware storage at 16 agents. Communication % [A142]
+ is varied only for the decentralised controller. % [A102]
++All three controllers route with a learned policy, built from the same kind of % [A176]
++network and given the same training budget. A result compares the controllers as
++a whole, so it cannot say which of the three caused it.
+ Token Passing (Section~\ref{sec:method:reference}) is the classic planner % [A137] A4
+ the learned controllers are measured against, not a fourth controller. It
+ runs under every storage rule at the load, so its gain can be set next
+@@ -45,7 +48,7 @@
+     \toprule
+     Factor & Values & Research question \\
+     \midrule
+-    storage rule & $F_{\mathrm{fix}}$, $F_{\mathrm{dem}}$, $F_{\mathrm{cng}}$ & RQ1, RQ2 \\
++    storage rule & fixed, demand, congestion-aware & RQ1, RQ2 \\ % [A176]
+     controller & centralised, section-based, decentralised & RQ1, RQ3 \\ % [A150]
+     scale & $m \in \{8, 16, 32, 64\}$, each at its load, & RQ3 \\ % [A142] [A150]
+           & learned controllers with their 16-agent & \\ % [A150]
+@@ -65,8 +68,21 @@
+ 0.3 and 0.6 order lines per step for 8, 16, 32 and 64 agents
+ (Appendix~\ref{app:load}). This is the load of each fleet from here on. % [A167]
+ 
+-Section~\ref{sec:pf:measures} says what keeping up means. This is how the % [A169]
+-check counts it.
++A fleet keeps up when it finishes tasks about as % [A49] [A176]
++fast as they are released. If it falls behind, unfinished tasks pile up,
++and an average over the finished ones no longer describes the run. This is
++the bounded service time that \citet{ma2017lifelong_mapf} require of a
++solved instance. The queue is the backlog
++$N_t = |\mathcal{Q}_t| + |\mathcal{B}_t| + |\mathcal{Z}^{\mathrm{wait}}_t|$, % [A39] [A115]
++the tasks released but not yet finished and the order lines still waiting % [A109]
++for stock. % [A109]
++
++% [A169] the keep-up counts, the threshold and eq:throughput moved unchanged to sec:exp:setup, The load and the keep-up check
++A run that does not keep up is reported by its served share and is not
++compared on service time.
++
++Keeping up is a property of a run and not a limit on the choice of rule or
++controller. The check counts it as follows.
+ 
+ Throughput is the number of tasks finished per timestep. It is the measure
+ lifelong MAPF uses for warehouses \citep{li2021lifelong} and the pick rate
+@@ -127,7 +143,7 @@
+ storage rule does, so the gain in service time measures the storage rule
+ under that controller. Formally, under seed $n$ let
+ \begin{equation}
+-  \mathrm{gain}_n = \bar\zeta_T^{(n)}(F_{\mathrm{fix}}, \pi) - \bar\zeta_T^{(n)}(F, \pi) .
++  \mathrm{gain}_n = \bar\zeta_T^{(n)}(\mathrm{fixed}, \pi) - \bar\zeta_T^{(n)}(F, \pi) . % [A176]
+ \end{equation}
+ The rule $F$ shortens service time under $\pi$ if both runs keep up
+ under every seed and
+@@ -145,7 +161,7 @@
+ slow under fixed storage has more to save, so the gain in timesteps alone
+ would favour the controller that routes worst. Formally, RQ1 compares
+ \begin{equation}
+-  100 \cdot \frac{\mathrm{gain}_n}{\bar\zeta^{(n)}_T(F_{\mathrm{fix}}, \pi)}
++  100 \cdot \frac{\mathrm{gain}_n}{\bar\zeta^{(n)}_T(\mathrm{fixed}, \pi)} % [A176]
+   \label{eq:relgain}
+ \end{equation}
+ between controllers, with its 95\% interval over seeds as in
+@@ -380,6 +396,113 @@
+ of Token Passing, the learning values from cited sources, and the reward % [A142]
+ weights are set without a test (Appendix~\ref{app:params}). % [A142]
+ 
++\paragraph{What else is measured.} Next to the order service time, a run reports the measures % [A176]
++below. They explain the result and show what it costs.
++
++\paragraph{Where the time goes.} Every timestep of a task's life belongs to
++exactly one of three parts. Before assignment the task waits for an agent.
++After assignment its agent either moves, which is travel, or stands still,
++which is blocked time. Standing still covers both a chosen wait and a move
++that conflict resolution turned into a wait. Both cost the agent time. A % [A169]
++controller that waits on purpose, such as Token Passing, still shows where
++agents queue, so both count. The mean blocked time is also reported split
++into the two. The three parts therefore add up to the service time. This
++\emph{service-time split} traces a change in the result to the part that
++moved.
++
++Formally, let $\omega_j(t) \in \{0,1\}$ be $1$ when the agent serving
++$\tau_j$ is blocked at $t$, and let $\zeta_j^{\mathrm{travel}}$ be the
++number of timesteps in which it moves. Then
++\begin{equation}
++  \zeta_j = \bigl(t_j^{\mathrm{assigned}} - t_j^{\mathrm{released}}\bigr)
++          + \zeta_j^{\mathrm{travel}}
++          + \sum_{t=t_j^{\mathrm{assigned}}}^{t_j^{\mathrm{finish}} - 1} \omega_j(t) .
++  \label{eq:split}
++\end{equation}
++The split is taken over the picks, the trips that fetch the order lines of an order, % [A50] [A68]
++because that is where storage acts. Averaging each part over the completed
++picks gives three means that add up to the mean service time of picks.
++The blocked part averaged in this way is the \emph{mean blocked time}
++$W_T$. % [A161] the equation, eq:waiting, moved to app:defs
++
++% [APP] example moved to app:measures
++
++Each part points to one cause. The wait before assignment grows when the % [A55]
++fleet is too small for the load. It also holds any time an order waits for % [A39]
++stock, which is reported on its own when it is not small. Travel shrinks when the storage rule puts the most ordered
++stock close to where it is needed, and grows when it puts it far from % [A47]
++the docks, so this is where demand and congestion-aware storage
++should show. Blocked time grows with congestion. The split is this
++thesis's own.
++
++% [APP] W_T against the edge estimate moved to app:measures
++
++\paragraph{Orders finished.} The number of orders finished per timestep is % [A56]
++reported next to the number of tasks finished per timestep. That number % [A169]
++counts tasks, and a storage rule that splits more order lines over several shelves
++finishes more tasks without serving more customers.
++
++\paragraph{Crowding.} Congestion is measured by how crowded the space
++around the agents was. Each agent already carries this reading,
++\nref{eq:congestion}, the share of its
++field of view occupied by other agents. Averaging it over every agent and
++every timestep gives one number for the run, the \emph{mean crowding}
++\begin{equation}
++  \bar\delta_T = \frac{1}{mT} \sum_{t=0}^{T-1} \sum_{i=1}^{m} \delta_i(t) .
++  \label{eq:crowding}
++\end{equation}
++In Figure~\ref{fig:crowding} the three agents
++read $0$, $0.25$ and $0.25$, so that timestep contributes about $0.17$.
++
++The reading follows the crowd density of CRAMP % [APP] comparison moved to app:measures
++\citep{pham2024optimizingcrowdawaremultiagentpath}, averaged into a reported
++outcome (Appendix~\ref{app:measures}).
++
++Crowding and blocked time are read together. Crowding without blocking
++costs nothing, as with a line of agents that keeps moving. Crowding with
++blocking is congestion that costs time. The risk that feedback funnels
++traffic onto one aisle is not scored on its own. Congestion-aware storage % [A93] [A106]
++guards against it, because it avoids shelves where picks stand still,
++and when it happens it shows up as crowding and blocked time.
++
++\paragraph{Reported measures.} Two measures are reported next to the % [A50] [APP] moved to app:measures
++result. The mean service time of put-aways shows what demand and
++congestion-aware storage cost in agent time, since a rule that puts stock near the workstations
++can lengthen the put-aways. It is the mean of $\zeta_j$ over the put-aways % [A97]
++finished by $T$. The mean decision time $\kappa_T$ shows how long the controller % [A139] C1
++takes to decide. Write $\kappa(t)$ for the wall-clock time the decision of step $t$
++takes, the pairing of tasks and the choice of moves together.
++The \emph{mean decision time} $\kappa_T$ is the mean of $\kappa(t)$ over the
++steps, in seconds, as \citet{ma2017lifelong_mapf} report it. % [A161] the equation, eq:runtime, moved to app:defs
++
++Table~\ref{tab:measures} sums up the score. Makespan and success rate,
++common in MAPF \citep{sartoretti2019primal,li2022pico}, are not used,
++because a lifelong run has no moment at which every task is done. Collision
++counts are not used either, since conflict resolution prevents every
++collision by construction. % [A133] reporting line moved to 5.Experiments
++
++\begin{table}[htpb]
++  \centering
++  \caption{The quantities that score a run, with the role each plays and
++  where it comes from.}
++  \label{tab:measures}
++  \small
++  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X}
++    \toprule
++    Quantity & Role & Source \\
++    \midrule
++    served share \eqref{eq:throughput} & check & \citet{ma2017lifelong_mapf}, \citet{li2021lifelong} \\ % [A49] [A96]
++    served share & result when a run does not keep up &  \citet{krnjaic2022warehouse_marl} \\
++    $\bar\zeta_T$ \eqref{eq:meanservice} & result & after \citet{krnjaic2022warehouse_marl} \\ % [A68]
++    mean service time of picks, $\zeta_j$ \eqref{eq:servicetime} & explains the result & \citet{ma2017lifelong_mapf} \\
++    three parts of $\zeta_j$, $W_T$ \eqref{eq:split}, \eqref{eq:waiting} & explains the result & service-time split, this thesis \\ % [A133]
++    $\bar\delta_T$ \eqref{eq:crowding} & congestion & after \citet{pham2024optimizingcrowdawaremultiagentpath} \\
++    mean service time of put-aways & reported cost & \citet{ma2017lifelong_mapf} \\ % [A50]
++    $\kappa_T$ \eqref{eq:runtime} & reported cost & \citet{ma2017lifelong_mapf} \\
++    \bottomrule
++  \end{tabularx}
++\end{table}
++
+ \paragraph{Scoring a condition.} A condition runs for $T$ timesteps under
+ each evaluation seed, with the values in Table~\ref{tab:evalparams}. The
+ keep-up check of \nref{eq:throughput} comes first, with the share % [A138]
+@@ -611,8 +734,8 @@
+   \setlength{\tabcolsep}{2.5pt}
+   \begin{tabular}{l c cc cc cc}
+     \toprule
+-    fleet & $\bar\zeta_T$, $F_{\mathrm{fix}}$ & gain of $F_{\mathrm{dem}}$ & faster
+-      & gain of $F_{\mathrm{cng}}$ & faster & $F_{\mathrm{cng}}$ over $F_{\mathrm{dem}}$ & faster \\ % [A148]
++    fleet & $\bar\zeta_T$, fixed & gain of demand & faster % [A176]
++      & gain of cng. & faster & cng. over demand & faster \\ % [A148]
+     \midrule
+     8 agents  & 216.1 & 18.4\,\% [13.1, 23.7] & 20 & 16.5\,\% [11.8, 21.1] & 19 & $-2.0$\,\% [$-3.9$, 0.1] & 6 \\ % [A142] test seeds, tp_testseeds8_2026-11-17 [A148] t2/tp.py
+     16 agents & 278.9 & 20.0\,\% [16.0, 24.1] & 20 & 19.9\,\% [15.0, 24.9] & 20 & $-0.1$\,\% [$-2.7$, 2.4] & 13 \\
+--- a/Appendices/A.Notation.tex	2026-12-02 14:40:20.337956332 +0100
++++ b/Appendices/A.Notation.tex	2026-12-02 19:13:27.689935975 +0100
+@@ -78,13 +78,11 @@
+ \( \mathcal{X} \) & \nameeq{eq:feasiblestorage} & Storage configurations that respect every vertex's capacity \\
+ \( b_k > 0 \) & unit size & Capacity consumed by one unit of SKU \( k \) \\
+ \( \mathrm{cap}(v) \) & vertex capacity & Storage capacity of vertex \( v \in V_{\mathrm{str}} \) \\
+-\( \hat\rho_t(k) \) & \nameeq{eq:estimates} & Order lines of SKU \( k \) per step in the last storage period, an input to \( F^{\mathrm{place}} \) \\ % [A108]
++\( \hat\rho_t(k) \) & \nameeq{eq:estimates} & Order lines of SKU \( k \) per step in the last storage period, an input to \( F_{\mathrm{place}} \) \\ % [A108] [A176]
+ \( \hat\rho^{\mathrm{pal}}_t(k) \) & pallet rate & Pallets of SKU \( k \) per step, the units ordered per step in the last storage period divided by \( Q \) \\ % [A122]
+ \( d^{\mathrm{dock}}(v), \; d^{\mathrm{work}}(k,v) \) & \nameeq{eq:tripdistance} & The legs of a shelf's trip, the mean distance from the docks to \( v \), and from \( v \) to the workstations of the SKU's category \\ % [A122]
+-\( \hat\omega_t(v) \) & \nameeq{eq:standstill} & Steps the recent picks from shelf \( v \) stood still, the average of its last five storage periods with a pick, an input to \( F^{\mathrm{place}} \) and, under congestion-aware storage, to the pickup rule \\ % [A93]
+-\( F^{\mathrm{place}}, \; F^{\mathrm{rank}} \) & \nameeq{eq:storageupdate} & The two parts of a storage rule, the one that places arriving stock at each storage update and the one that ranks the shelves an order line takes from, written \( F=(F^{\mathrm{place}},F^{\mathrm{rank}}) \) \\ % [A173]
+-\( \mathcal{F} \) & storage rule class & Storage rules, placing arriving stock and ranking shelves for picks \\ % [A133]
+-\( F_{\mathrm{fix}}, \; F_{\mathrm{dem}}, \; F_{\mathrm{cng}} \) & storage rules & Fixed (dedicated), demand and congestion-aware rules \\
++\( \hat\omega_t(v) \) & \nameeq{eq:standstill} & Steps the recent picks from shelf \( v \) stood still, the average of its last five storage periods with a pick, an input to \( F_{\mathrm{place}} \) and, under congestion-aware storage, to the pickup rule \\ % [A93] [A176]
++\( F_{\mathrm{place}}, \; F_{\mathrm{rank}} \) & \nameeq{eq:storageupdate} & The two parts of a storage rule, the one that places arriving stock at each storage update and the one that ranks the shelves an order line takes from, written \( F=(F_{\mathrm{place}},F_{\mathrm{rank}}) \) \\ % [A173]
+ \( D, \; K \) & \nameeq{eq:storageobjective} & The slotting cost and the blocking cost, which the demand rules keep small \\ % [A87] [A93]
+ \( \beta \) & congestion weight & How much the blocking cost \( K \), steps standing still, counts against the slotting cost \( D \) \\ % [A87] alpha dropped, [A93]
+ \( y_t(k) \) & \nameeq{eq:arrivals} & Units of SKU \( k \) that arrive at the storage update at \( t \) \\
+@@ -131,8 +129,7 @@
+ \( O_i \) & \nameeq{eq:obsfunction} & How agent \( a_i \)'s observation is produced from the state, which depends on the controller \\
+ \addlinespace
+ \multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Controllers and RL}}\\
+-\( \Pi \) & controller set & Admissible controllers studied in the thesis \\
+-\( \pi = (\pi^{\mathrm{assign}}, \pi^{\mathrm{route}}) \) & controller & Its assignment rule and its routing rule \\
++\( \pi \) & controller & One of the three controllers, which chooses the joint action \\ % [A176]
+ \( \pi^{\mathrm{cen}}_\theta \) & \nameeq{eq:centralisedpolicy} & Learned routing policy of the centralised controller \\
+ \( \pi^{\mathrm{sec}}_\theta \) & \nameeq{eq:sectionpolicy} & Learned routing policy of the section-based controller \\
+ \( \pi^{\mathrm{dec}}_\theta \) & \nameeq{eq:decentralisedpolicy} & Learned routing policy of the decentralised controller, shared by all agents \\ % [A106]
+--- a/Appendices/I.Reward.tex	2026-11-25 11:26:02.253307640 +0100
++++ b/Appendices/I.Reward.tex	2026-12-02 19:13:27.690284758 +0100
+@@ -15,7 +15,7 @@
+ 
+ A decentralised agent sees only the part of the warehouse within a cost range
+ $d_{\mathrm{obs}}$ of where it stands, and every learned controller is trained
+-by a reward of several weighted terms (Sections~\ref{sec:pf:observations} % [A108]
++by a reward of several weighted terms (Sections~\ref{sec:method:reads} % [A108] [A176]
+ and~\ref{sec:method:rl}). The question is how far an agent sees and how much
+ each term of the reward weighs. The two step costs are taken from
+ \citet{vanKnippenberg2021} and are not tested here. The observation depth has
+@@ -34,7 +34,7 @@
+ \label{app:reward:setting}
+ 
+ An agent's field of view is the part of the graph it can reach from where it
+-stands at a cost of at most $d_{\mathrm{obs}}$ (Section~\ref{sec:pf:observations}). Every % [A108]
++stands at a cost of at most $d_{\mathrm{obs}}$ (Section~\ref{sec:method:reads}). Every % [A108] [A176]
+ edge of the generated warehouses costs 1, so the range counts edges. One range
+ serves observation, crowding and communication. A decentralised agent sees
+ nothing beyond it. For the centralised and section-based controllers it does % [A108]
+@@ -60,7 +60,7 @@
+ not shaping, so it can change which behaviour is % [A108]
+ best. Too small a weight next to the step costs does nothing, and too large a
+ weight rewards avoiding crowds over delivering. The weight is the same for
+-every controller (Section~\ref{sec:pf:observations}). The field of view sets % [A108]
++every controller (Section~\ref{sec:method:reads}). The field of view sets % [A108] [A176]
+ what a decentralised agent can react to, which is part of how the
+ controllers differ.
+ 
+--- a/Frontmatter/03terms.tex	2026-12-02 14:55:24.962034935 +0100
++++ b/Frontmatter/03terms.tex	2026-12-02 19:13:27.690409776 +0100
+@@ -4,19 +4,20 @@
+ \toprule
+ Term & Meaning\\
+ \midrule
+-SKU & One kind of product kept in the warehouse.\\
++SKU & One kind of item kept in the warehouse.\\ % [A176]
+ Unit & One piece of a SKU, such as one pack of tea.\\
+ Capacity, size & The capacity of a shelf is its space, counted in the same unit for every shelf. The size of a unit is the capacity it takes.\\
+ Pallet, refill & A batch of new stock, the same number of units $Q$ of one SKU, that arrives to replace what was sold.\\
+ Storage period, storage update & New stock arrives every $\Delta$ steps, called the storage period. Each arrival is a storage update, where the storage rule places the stock.\\
+ Task & One trip an agent carries out. A pick, a put-away or a shipment.\\
+-Shipment & A task that carries a finished order from its workstation to a dock.\\
++Product & The units of all order lines of one order, collected at its workstation.\\ % [A176]
++Shipment & A task that carries the product of a finished order from its workstation to a dock.\\
+ Reserved stock, free stock & Reserved stock is promised to a pick that has not yet picked it up. Free stock is what is on a shelf and not reserved.\\
+ Order, order line & An order asks for a set of SKUs. Each SKU of an order is one line.\\
+ Pick, put-away & A pick takes stock from a shelf to a workstation. A put-away takes new stock from a dock to a shelf.\\
+ Dock, workstation & New stock arrives at a dock. Picked goods are delivered at a workstation.\\
+ Storage rule & Decides where arriving stock goes. Fixed, demand or congestion-aware.\\
+-Controller & Gives tasks to the robots and routes them. Centralised, section-based or decentralised.\\
++Controller & Routes the robots. Centralised, section-based or decentralised.\\ % [A176]
+ Zone & A block of neighbouring aisles. The section-based controller decides for one zone at a time.\\
+ Service time & The time from when an order is placed until it leaves the warehouse.\\
+ Gain & How much shorter the mean service time is under a storage rule than under fixed storage.\\

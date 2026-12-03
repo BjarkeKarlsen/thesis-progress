@@ -1,8 +1,7 @@
 """
 The life of the tea task tau_1 (fig:lifecycle), in the look of the pygame viewer ([A104],
-base.py PG). One label per moment, the time under it. The waiting stage is grey, the agent's
-idle colour. The active stage takes the agent's colours of fig:taskroute (instance.py), orange
-on the way to the shelf and red on the way to the workstation. The times are those of tau_1 in
+base.py PG). One label per moment, the time under it. The stage bar names the stages in words, the sets sit in eq:lifecycle. The three stages take three colours that are far apart, waiting yellow, active green (one
+colour from the assignment to the delivery, because it is one stage) and done grey. The times are those of tau_1 in
 instance.py: released 5, assigned 9, picked up 11, delivered 14.
 """
 import matplotlib.pyplot as plt
@@ -35,15 +34,15 @@ def lifecycle():
         ax.plot([x0, x1], [y, y], color=colour, lw=lw, solid_capstyle="butt")
 
     stage_y = 0.25
-    span(x["released"], x["assigned"], stage_y, PG["idle"])
-    span(x["assigned"], x["pickup"], stage_y, PG["to_pickup"])
-    span(x["pickup"], x["finish"], stage_y, PG["to_delivery"])
-    ax.text((x["released"] + x["assigned"]) / 2, stage_y - 0.15, r"waiting, $\mathcal{Q}_t$",
-            ha="center", va="top", fontsize=11.5, color=PG["text"])
-    ax.text((x["assigned"] + x["finish"]) / 2, stage_y - 0.15, r"active, $\mathcal{B}_t$",
-            ha="center", va="top", fontsize=11.5, color=PG["text"])
-    ax.text(x["finish"] + 0.3, stage_y, r"done, $\mathcal{C}_t$", ha="left", va="center",
-            fontsize=11.5, color=PG["text"])
+    span(x["released"], x["assigned"], stage_y, "#e6b422")
+    span(x["assigned"], x["finish"], stage_y, "#3f9b5a")
+    done_end = 9.9
+    span(x["finish"], done_end, stage_y, PG["idle"])
+    for x0, x1, word in [(x["released"], x["assigned"], "waiting"),
+                         (x["assigned"], x["finish"], "active"),
+                         (x["finish"], done_end, "done")]:
+        ax.text((x0 + x1) / 2, stage_y - 0.15, word, ha="center", va="top", fontsize=11.5,
+                color=PG["text"])
 
     top = 2.55
     ax.annotate("", xy=(x["finish"], top), xytext=(x["released"], top),

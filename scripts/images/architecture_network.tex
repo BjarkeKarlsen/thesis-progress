@@ -1,0 +1,98 @@
+% The network as built (Implementation, The network), drawn as a block diagram.
+% Shapes follow models/gnn_encoder.py and models/base_model.py, L = 2, width 32.
+% Linear layers are blue, ReLU green, the mean over neighbours orange, the join a circle.
+% Build: latexmk -pdf architecture_network.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,backgrounds,arrows.meta,calc}
+\definecolor{linF}{HTML}{CFE3F7}
+\definecolor{reluF}{HTML}{D7F0D8}
+\definecolor{aggF}{HTML}{F6E7C1}
+\definecolor{inF}{HTML}{EEF1F4}
+\definecolor{valF}{HTML}{F7D6D6}
+\definecolor{ink}{HTML}{43505C}
+\definecolor{muted}{HTML}{5A6673}
+\tikzset{
+  lin/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=linF, align=center,
+              minimum height=0.9cm, minimum width=2.1cm, inner sep=3pt, font=\footnotesize},
+  act/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=reluF, align=center,
+              minimum height=0.9cm, minimum width=1.1cm, inner sep=3pt, font=\footnotesize},
+  agg/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=aggF, align=center,
+              minimum height=0.9cm, minimum width=1.7cm, inner sep=3pt, font=\footnotesize},
+  io/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=inF, align=center,
+             minimum height=0.9cm, minimum width=1.9cm, inner sep=3pt, font=\footnotesize},
+  joinn/.style={draw=ink, line width=0.8pt, circle, fill=aggF, minimum size=0.55cm, inner sep=1pt, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, draw=ink},
+  size/.style={font=\scriptsize, text=muted, fill=white, inner sep=1pt},
+  band/.style={font=\footnotesize\bfseries, text=ink, anchor=west},
+}
+\begin{document}
+\begin{tikzpicture}[node distance=0.55cm]
+  % ------------------------------------------------ encoder
+  \node[band] (b1) at (0,0) {Encoder};
+  \node[io, below=0.3cm of b1.south west, anchor=north west] (in) {vertex\\ features};
+  \node[lin, right=of in] (phi) {Linear\\ $2d \to 32$};
+  \node[act, right=of phi] (r1) {ReLU};
+  \node[agg, right=of r1] (mean) {mean over\\ neighbours};
+  \node[lin, right=of mean] (psi) {Linear\\ $d{+}32 \to 32$};
+  \node[act, right=of psi] (r2) {ReLU};
+  \node[io, right=0.9cm of r2] (h) {vertex\\ vectors};
+  \foreach \a/\b in {in/phi,phi/r1,r1/mean,mean/psi,psi/r2} \draw[flow] (\a) -- (\b);
+  \draw[flow] (r2) -- node[size] {32} (h);
+  \node[size] at ($(in.east)!0.5!(phi.west)$) {9};
+  \begin{scope}[on background layer]
+    \node[draw=ink, dashed, rounded corners=4pt, inner sep=0.2cm, fit=(phi)(r2)] (rep) {};
+  \end{scope}
+  \node[font=\footnotesize, text=ink, anchor=south east] at (rep.north east) {$\times 2$};
+
+  % ------------------------------------------------ readout
+  \node[band, below=1.55cm of b1.south west, anchor=north west] (b2) {Readout};
+  \node[io, below=0.3cm of b2.south west, anchor=north west] (own) {own vertex};
+  \node[io, right=of own, dashed] (msg) {message\\ mean};
+  \node[io, right=of msg, dashed] (pool) {pooled\\ mean};
+  \node[io, right=of pool] (cr) {crowding};
+  \node[joinn, right=0.9cm of cr] (cat) {$\Vert$};
+  \node[io, right=0.9cm of cat] (z) {$z_i$};
+  \foreach \a in {own,msg,pool} \draw[ink, line width=0.8pt] (\a.south) -- ++(0,-0.25) -| (cat.south);
+  \draw[ink, line width=0.8pt] (cr.south) -- ++(0,-0.25) -| (cat.south);
+  \draw[flow] (cr.east) -- (cat.west);
+  \draw[flow] (cat) -- (z);
+  \draw[flow] (h.south) -- ++(0,-0.4) -| ([xshift=-0.35cm]own.north east);
+  \node[size] at ([yshift=0.5cm]own.north east) {32};
+
+  % ------------------------------------------------ heads
+  \node[band, below=2.0cm of b2.south west, anchor=north west] (b3) {Heads};
+  \node[io, below=0.3cm of b3.south west, anchor=north west] (i1) {$z_i \Vert h_w \Vert \xi_w$};
+  \node[lin, right=of i1] (l1) {Linear $\to 32$};
+  \node[act, right=of l1] (a1) {ReLU};
+  \node[lin, right=of a1, minimum width=1.7cm] (o1) {Linear $\to 1$};
+  \node[io, right=of o1] (s1) {move score};
+  \foreach \a/\b in {i1/l1,l1/a1,a1/o1,o1/s1} \draw[flow] (\a) -- (\b);
+
+  \node[io, below=0.45cm of i1] (i2) {$z_i$};
+  \node[lin, right=of i2] (l2) {Linear $\to 32$};
+  \node[act, right=of l2] (a2) {ReLU};
+  \node[lin, right=of a2, minimum width=1.7cm] (o2) {Linear $\to 1$};
+  \node[io, right=of o2] (s2) {wait score};
+  \foreach \a/\b in {i2/l2,l2/a2,a2/o2,o2/s2} \draw[flow] (\a) -- (\b);
+
+  \node[io, below=0.45cm of i2] (i3) {$z_i$};
+  \node[lin, right=of i3] (l3) {Linear $\to 32$};
+  \node[act, right=of l3] (a3) {ReLU};
+  \node[lin, right=of a3, minimum width=1.7cm] (o3) {Linear $\to 1$};
+  \node[io, right=of o3, fill=valF] (s3) {value};
+  \foreach \a/\b in {i3/l3,l3/a3,a3/o3,o3/s3} \draw[flow] (\a) -- (\b);
+
+  \node[io, anchor=west, fill=reluF] (sm) at ($(s1.east)!0.5!(s2.east)+(0.9,0)$) {mask,\\ softmax};
+  \draw[flow] (s1.east) -| (sm.north);
+  \draw[flow] (s2.east) -| (sm.south);
+  \coordinate (bus) at ([xshift=-0.5cm]i1.west);
+  \draw[flow] (z.south) -- ++(0,-0.7) -| (bus) -- (bus |- i1.west) -- (i1.west);
+  \draw[flow] (bus |- i2.west) -- (i2.west);
+  \draw[flow] (bus |- i3.west) -- (i3.west);
+  \draw[ink, line width=0.8pt] (bus) -- (bus |- i3.west);
+\end{tikzpicture}
+\end{document}

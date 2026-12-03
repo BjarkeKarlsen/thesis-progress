@@ -1,0 +1,826 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9c}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\renewcommand{\eqref}[1]{(\lab{#1})}
+\newcommand{\nref}[1]{\lab{#1}}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\mockup}[1]{\fbox{\parbox{0.9\linewidth}{\small mockup: #1}}}
+% Moved text keeps its wording. The tag says where it comes from and where it goes.
+\newcommand{\moved}[3]{{\color{movc}\textsf{\scriptsize[moved from #1 to #2]}\ #3}}
+% Struck text that leaves a place, with where it went.
+\newcommand{\gone}[2]{\old{#2}\ {\color{movc}\textsf{\scriptsize[#1]}}}
+\title{Proposed change, the Implementation chapter}
+\date{27 November 2026, version 2}
+\begin{document}\sloppy
+\maketitle
+
+% =================================================================
+\section*{How to read this}
+
+Black text stays where it is. Green text is new. Blue text is moved with
+its wording kept, and its tag says where it comes from and where it goes.
+Grey struck text leaves its place, and a blue tag beside it says where it
+went. [Notes in brackets] say where a fact was checked in the code or the run
+records. Nothing below is in the thesis yet.
+
+Part~1 is the new Chapter~7 as it would read, in order. Part~2 lists what
+leaves Section~8.1, Section~8.2 and the appendices. Part~3 moves the distance
+label from the Problem Formulation to the Method. Part~4 adds one sentence
+pointing to Appendix~G. The questions are at the end.
+
+Section numbers 7.1 to 7.4 are kept, so no label changes. The new sections
+are 7.5 to 7.8. The loop figure the brief suggested for 7.1 is not proposed,
+because the Method already draws the same six stages in
+Figure~\ref{fig:methodloop}. A figure of the study pipeline is proposed in
+7.6 instead, as a mockup.
+
+% =================================================================
+\section*{Part 1. The new Chapter 7}
+
+\subsection*{7 Implementation \lab{sec:implementation}}
+
+The simulator runs the model of the Problem Formulation and the Method as
+written, and adds no modelling choices of its own. The warehouses and
+orders it runs on are part of the experimental setup
+(Section~\ref{sec:exp:setup}).
+\new{This chapter describes the simulator, the warehouse generator, how a
+policy is trained and how a run is scored. Together they are the simulator
+the thesis contributes. The code is open, and every number in
+Chapter~\ref{sec:experiments} can be made again from it
+(Section~\ref{sec:impl:code}).}
+
+% -----------------------------------------------------------------
+\subsection*{7.1 Simulator \lab{sec:impl:simulator}}
+
+The simulator is split into parts that each do one job. These are making
+tasks, assignment, routing, conflict resolution, the storage update and
+logging. A controller is the routing part only, so swapping it touches
+nothing else. The graph never changes during a run, so all shortest
+distances are computed once per warehouse. Both
+\nref{eq:potential} and the pickup rule use them every timestep, and
+\nref{eq:storagegreedy} at every storage update.
+
+All agents move at the same time. Under the centralised and section-based
+controllers the agents of a timestep choose in turns
+(Section~\ref{sec:method:controllers}), and everyone moves after the last
+turn. Observations, rewards and actions are passed as one entry per agent,
+which matches \nref{eq:posg} and the multi-agent interface of RLlib
+\citep{rllibmultiagent}.
+
+\new{The parts run in the order of Figure~\ref{fig:methodloop}. The new
+tasks of a timestep are made and handed out at the end of the step before,
+so an agent already sees its new task when it chooses its move. The reward
+is worked out last, once the next timestep's tasks are known, so a new
+target is charged once.}
+\note{environment/multi\_agent\_env.py, step(), stages 3 to 6 then 1 and 2 for
+the new $t$, then the reward [A79].}
+
+\new{Token Passing and the learned controllers use the same simulator. Token
+Passing plans its moves itself and hands them over as its routing part. A
+learned controller hands over the moves its network draws. Both go through
+the same conflict resolution, the same storage update and the same log.}
+\note{planners/driver.py and training/env.py both call the one step(slots)
+of the simulator core, AGENTS.md "Layout".}
+
+% -----------------------------------------------------------------
+\subsection*{7.2 What is logged \lab{sec:impl:logging}}
+
+What each measure needs is logged while the run goes, so nothing is worked
+out again from a replay. Each task records its release, assignment, pickup
+and finish times, whether it is a pick, a put-away or a shipment, and the
+order and line it belongs to. The backlog is logged every timestep, so a
+growing queue shows in the log. Each task counts the timesteps it is
+blocked, and its longest stretch blocked in a row.
+\new{A blocked timestep is also marked by its cause, either conflict
+resolution turned the agent's move into a wait or the agent chose to wait,
+so blocked time splits in two.}
+\note{PR \#219, main 9ada3ff. Only the benchmark runs carry the split so
+far. Drop this sentence if the split stays out of the thesis.}
+Appendix~\ref{app:repro} lists what is logged and which measure each record
+gives.
+
+\new{Each run writes one row per episode, a line of the run's row file with
+every measure of the episode. The tables and figures of the thesis are made
+from these rows alone.}
+\note{evaluation/metrics.py RunMetrics, RUNS.md.}
+
+% -----------------------------------------------------------------
+\subsection*{7.3 Computational cost \lab{sec:impl:cost}}
+
+Decision time $\kappa_T$ is timed in the simulator. Assignment and routing
+are timed apart in the log, and $\kappa_T$ is their sum~\eqref{eq:runtime}.
+For a learned controller routing also holds building each agent's input,
+because that is part of producing the joint action. For Token Passing it is
+the planning. Decision time is taken from separate timing runs on one
+machine (Section~\ref{sec:exp:results}). The learned controllers run their
+policy on the GPU. Token Passing runs on the CPU, the hardware it is built
+for, so each method is timed on its own hardware.
+\moved{8.1 Compute environment}{7.3}{Decision time $\kappa_T$ is measured on
+the PC.}
+
+\new{How fast decision time grows with the fleet follows from how often a
+controller runs its network in a step and how much of the warehouse each run
+reads.}
+
+\moved{8.2 Costs}{7.3}{The decentralised controller runs its network once per
+step for all agents together, and each agent reads only its own window. The
+window has the same size at every fleet size, so the work grows only with the
+number of agents.}
+
+\moved{8.2 Costs}{7.3}{The centralised controller runs its network once for
+each agent, one after another, and each run reads the whole warehouse
+(Section~\ref{sec:method:controllers}). The warehouse grows with the fleet,
+so doubling the fleet adds both runs and work in each run. This is the price
+of letting every agent see the choices made before it.}
+
+\moved{8.2 Costs}{7.3}{The section-based controller runs the same chain
+inside each zone, with the zones side by side. Its number of zones grows with
+the fleet, so up to 64 agents a zone keeps about five agents on average and each run reads
+only its zone. Its time follows the busiest zone, not the average one. In
+each round every zone chooses for one of its agents, so a step takes as many
+rounds as the busiest zone has agents. A seed whose agents crowd into one
+zone therefore takes longer.}
+\note{``about five'' holds up to 64 agents, 3 zones per 16. At 128 agents the
+timing runs use 16 zones, 8 agents each (Appendix L.4).}
+
+\moved{8.2 Costs}{7.3}{\new{In Token Passing} an agent that takes a task plans
+its path around the paths of all the others. So each assignment costs more
+as the fleet grows, and there are more of them.}
+\note{The sentence before it in 8.2, ``Most of it goes into assigning
+tasks'', is a measured result and stays in 8.2.}
+
+\moved{Appendix L.4, copied, L keeps it}{7.3}{Most of a step goes into
+building the input, not into the network. Building it means looking up, for
+every vertex, the distance to the agent's goal, once per agent. This work
+grows with the number of agents times the size of the warehouse, the same as
+the runs of the network. A faster implementation of the input would lower
+every time in \old{Table~\ref{tab:app:scaling}}
+\new{Figure~\ref{fig:exp:time}} but leave the growth unchanged.}
+\note{Author: the profile numbers (93\,\% input, 3\,\% network, 25 steps at 128
+agents) stay in Appendix L.4 and are not in Chapter 7.}
+\note{The 8.2 sentence ``Most of a learned controller's time goes into
+building each agent's input \dots{} would lower the times but not change how
+they grow'' then repeats this and is struck in Part 2.}
+
+% -----------------------------------------------------------------
+\subsection*{7.4 Correctness and reproducibility \lab{sec:impl:validation}}
+
+\new{A run replays exactly, because every random draw has its own stream,
+seeded from the episode seed. The orders, the docks, the starting stock and
+the warehouse each have one. Each agent's draw of its move has its own
+stream too, seeded from the episode seed, the timestep and the agent. So one
+agent's draw never shifts another's, and the same seed gives the same run
+on any machine.}
+\new{The seed also fixes the warehouse and the orders. Fixed, demand and
+congestion-aware storage, and every controller, play the same layout and the
+same orders on a given seed, so only the rule or the controller differs.}
+
+\new{The simulator also checks the hard rules of the model. No two agents
+stand on one vertex or swap, and no shelf holds more than its room. A run
+stops if either is broken, at every timestep of every training episode.
+Appendix~\ref{app:repro} lists every check.}
+\gone{a result, stays in Appendix~\ref{app:repro:ma}}{Token Passing in this
+simulator also gives service times close to those published by
+\citet{ma2017lifelong_mapf}, $8\%$ shorter on average.}
+\note{Author cut the list of four checks, the test suite and the Ma et al.
+sentence from here. Checked: training/callbacks.py raises on a vertex or swap
+conflict and on a shelf over capacity at every timestep. The replay test is
+tests/unit/test\_correctness\_invariants.py.}
+\note{training/policy.py, stream (episode seed + offset, $t$, agent);
+environment/multi\_agent\_env.py, order stream offset; training/evaluate\_run.py,
+parallel workers give the same rows as one after another.}
+
+% -----------------------------------------------------------------
+\subsection*{7.5 The warehouse generator \lab{sec:impl:generator} \new{(new section)}}
+
+\new{Every warehouse is generated from a seed. Why the experiments use
+generated warehouses, and why they grow with the fleet, is part of the
+setup (Section~\ref{sec:exp:setup}). This section says how one is built.}
+
+\moved{D, How a warehouse is generated}{7.5}{A warehouse is built from aisles,
+not drawn by hand, and every vertex with a role hangs off the aisles as a
+leaf. The rack area is divided into blocks, and every block is four rack rows
+deep. Two-way cross lanes stand between neighbouring blocks. A larger
+warehouse gets more blocks and more aisles, but the blocks do not become
+deeper. This keeps every rack face within four steps of a lane at every
+fleet size.}
+
+% Then we should show it here with a picture, either we show a normal picture of a warehouse at 16 or we show a warehouse where we draw on top to show each part of it
+
+\moved{D, How a warehouse is generated}{7.5}{A pair of one-way lanes crosses
+the centre of the rack area. The lanes run in opposite directions, and the
+two outer aisles join their ends, so together they form a loop. No storage
+vertex, workstation, dock or parking vertex hangs from this loop. Traffic
+can therefore travel around the loop without waiting behind an agent that is
+stopped at an endpoint. Every edge outside the loop is two-way.}
+
+\moved{D, How a warehouse is generated}{7.5}{The idea of a generated graph
+with unit costs that is not a lattice comes from \citet{vanKnippenberg2021}.
+Generating the graphs, rather than drawing them, is what backs the claim
+that the model does not assume a lattice.}
+
+\moved{D, How a warehouse is generated}{7.5}{The shape is irregular inside
+each block. The two outer aisles connect the lanes on both sides of the
+block. The inner aisles start at the lane on the side of the block nearest
+the central loop and stop at lengths drawn from the seed. Some of them are
+therefore dead ends. The cross lanes connect the blocks and give routes
+between neighbouring aisles.}
+\new{A few links join neighbouring aisles at rows drawn from the seed, never
+next to a lane or the loop.}
+\note{The links are in 8.1 but missing from D. instances/generator.py
+\_build\_v2, ``Extra links join neighbouring aisles at rows drawn from the
+seed''.}
+
+\moved{D, How a warehouse is generated}{7.5}{Every storage, workstation, dock
+and parking vertex is a leaf, a vertex with one edge to the walkable vertex
+beside it. Every storage vertex is a rack face attached to the aisle beside
+it. A storage vertex may hold several SKUs, as long as
+\nref{eq:feasiblestorage} holds. Workstations take rack faces selected from
+the seed and are also attached as leaves. Placing them at different rack
+faces spreads the destinations of customer orders through the warehouse
+rather than putting every order at the same wall.}
+
+\moved{D, How a warehouse is generated}{7.5}{The docks are spread evenly along
+the left wall. A dock used by a put-away or a shipment is drawn from the
+docks, so inbound and outbound work does not always use one corner. The
+parking vertices are rack faces too. Once the workstations and storage
+vertices are placed, $m$ of the rack faces left are spread evenly as parking
+vertices, and the rest are not built. No vertex has two roles.}
+\note{Checked against generator.py \_v2\_stations\_and\_slots, lines
+1529 to 1598. The docstring of \_build\_v2 still says the faces left over
+become parking, which is out of date. The code and the thesis agree.}
+
+\moved{D, How a warehouse is generated}{7.5}{The warehouse size scales with
+the fleet size. Let \(m\) denote the number of agents. Before endpoint
+vertices are added, the aisle network contains \(16m\) vertices,
+corresponding to 16 aisle vertices per agent. The generator then adds one
+parking vertex per agent, \(\frac{m}{2}\) workstation vertices, and
+\(\frac{m}{2}\) dock vertices. It also adds \(5m\) storage vertices, spread
+evenly over the rack faces left after the workstations, so every seed of a
+fleet size has the same number of storage vertices.}
+
+\moved{D, How a warehouse is generated}{7.5}{The generator still checks
+well-formedness for every warehouse before it is used, but nothing is ever
+drawn again, so one seed always gives the same warehouse.}
+
+\new{Once a warehouse is built, the simulator computes the distance between
+every pair of vertices, which takes most of the time of building it. For a
+learned controller the window of every vertex is also stored, the vertices
+an agent there would read and the moves it would have. These tables depend
+only on the code, the settings and the seed. So they are built once for
+every seed before training starts and kept on disk, and a machine that
+trains or tests a policy reads them, or builds them itself.}
+\note{training/warehouses.py (WarehousePool, SLAP\_WAREHOUSE\_STORE),
+models/window\_tables.py. Building times are in Appendix D.4, 0.1~s at 8
+agents and about 7~s at 64. The docstring of warehouses.py says about 20~s at
+64. One of the two is out of date.}
+
+% -----------------------------------------------------------------
+\subsection*{7.6 Training \lab{sec:impl:training} \new{(new section)}}
+
+\new{Training uses PPO from RLlib \citep{rllibmultiagent} on its
+programming interface, with one policy shared by every agent. Three runners
+play episodes side by side, each in its own process with one warehouse at a
+time. A learner updates the network from what they play, on the GPU where
+there is one. One iteration is one whole episode from each runner, three
+episodes in all. An episode is never cut into pieces, because a timestep of
+the centralised and section-based controllers holds one turn per agent, and a
+fixed piece length would end an episode in the middle of a timestep.}
+\note{training/config.py, batch\_mode complete\_episodes, train batch
+num\_env\_runners $\times$ horizon. Table 8.3 already says 3 runners, one
+environment each. 2000-step episodes give 6000 steps per iteration, 16\,000-step
+episodes 48\,000, as in Appendix J.}
+
+\new{Every episode plays a new training warehouse, so a policy cannot learn
+one map by heart. Each runner starts at its own place in the list of 250
+training seeds and works through it. The runners play side by side and the
+learner collects what they play, so nothing is merged afterwards.} 
+\note{config.py first\_seed\_index, configs/fleet\_16/*.yaml
+train\_seed\_count 250.}
+
+\moved{8.1 Training, mechanics only}{7.6}{Training saves a checkpoint every 
+three iterations}\new{, and every checkpoint is kept. A checkpoint holds the
+weights, the state of the optimiser and the settings the run used, so it can
+be played on any machine.}
+\moved{Appendix J, copied, J keeps it}{7.6}{PPO limits how far one update may
+move the policy, and an iteration holds only one episode per runner, so
+neighbouring iterations behave almost alike.}
+\note{The interval of three was a working value and was not tuned (author,
+2026-11-27, ``idk if it should have been faster or slower''). The text gives
+only the reason a finer interval would add little. A check of a shorter or
+longer interval is not planned. The checkpoint rule itself stays in 8.1, because the experiment
+protocol needs it. 8.1 then opens it with ``Of the saved checkpoints that keep
+up \dots'', see Part 2.}
+
+\new{The second stage of training at 16 agents is a warm start. It begins from
+the weights the first stage ended with and takes a fresh optimiser, instead of
+training from scratch, which saves training time (Section~\ref{sec:exp:setup}).
+The model itself does not say how the policy is first set, so this is a choice
+of the implementation.}
+\note{training/trainer.py warm\_start\_callbacks; main.py train
+-{}-init-checkpoint. Author: resume, moving a run between machines and the
+details of the session limits are cut, the reader does not need them. Part
+2 of a long run is a warm start, hence its mention in Appendix J.}
+
+\new{The long runs were split into parts, because the cloud machines stop a
+session after a fixed time. Appendix~\ref{app:training} gives where each part
+ran and how long it took.}
+\note{Kaggle kernels f16long\_*\_resume1 to 4 (HOURS 11, most on CPU),
+Colab units colab-p2-f16-*. Appendix J Table J.3.}
+
+\moved{8.1 Compute environment}{7.6}{Training and evaluation ran on the
+machines in Table~\ref{tab:exp:compute}.}
+\note{The second sentence of the paragraph went to 7.3, the last to 7.8.}
+
+\moved{8.1}{7.6}{Table~\ref{tab:exp:compute}, ``Machines and software used
+for training and evaluation'', unchanged except for the Kaggle and Colab
+cells, see the questions.}
+
+\begin{center}
+\small
+\color{movc}
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+  \toprule
+  & PC & Lenovo & Kaggle, Colab \\
+  \midrule
+  use & training, evaluation, decision time & evaluation & training \\
+  CPU & Intel i7-9700K, 8 cores & Intel i5-9500T, 6 cores & as provided \\
+  memory & 32 GB & 12 GB & as provided \\
+  GPU & NVIDIA RTX 2070 Super, 8 GB & none & \old{[Kaggle GPU]}, NVIDIA L4 24 GB \new{or T4, or none} \\
+  system & Linux 7.2 (Garuda) & Debian 13 & as provided \\
+  \midrule
+  parallelism & \multicolumn{3}{X}{3 rollout workers, one environment each} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+\note{Versions checked in the PC's environment, Ray 2.57.0, torch 2.13.0+cu126,
+Python 3.10.21. The Kaggle long-stage parts ran on CPU except the first part of
+five runs (kernel-metadata enable\_gpu). Colab gave L4, one T4 run and CPU
+machines.}
+
+\note{Author: no pipeline figure, the text is enough (Question 7). The
+software versions and the code row of Table 8.3 are cut. Where the code is,
+and its version, are in 7.8. Decision time on the PC with the GPU for the
+learned controllers and one CPU thread for Token Passing is in 7.3.}
+\old{\mockup{Figure \lab{fig:impl:pipeline}, full width, drawn in the greys of
+Figure~\ref{fig:architecture}. Five boxes left to right, joined by plain
+arrows. (1) ``settings'' (a config file and a seed range). (2) ``warehouses''
+(one per seed, tables kept on disk). (3) ``training'' (three runners and a
+learner, a checkpoint every three iterations, split into parts across
+machines, drawn as two or three stacked bars labelled PC, Kaggle, Colab). (4)
+``validation'' (every checkpoint on 5 validation seeds, one chosen). (5)
+``test'' (the chosen checkpoint on 20 test seeds, one row per seed). Under
+box 5 a small side box ``replay'' loops back to the same seed with a tick
+``same row''. Caption: ``From settings to reported rows. Only the chosen
+checkpoint plays the test seeds.'' (13 words). Script
+thesis-progress/scripts/images/impl\_pipeline.py, not written yet.}}
+
+% -----------------------------------------------------------------
+\subsection*{7.7 Evaluation \lab{sec:impl:evaluation} \new{(new section)}}
+
+\new{The seeds are split into training, validation and test seeds, as set
+out in Section~\ref{sec:exp:setup}. The three sets are fixed ranges that never
+meet. The validation and test seeds are the same for every run, so every
+controller and storage rule is scored on the same warehouses and orders. That
+also means the performance is known on one fixed set of warehouses.}
+\note{training/config.py, VALIDATION\_SEED\_START 100\,000,
+TEST\_SEED\_START 200\,000, checked disjoint by SeedSplitConfig. Author: the
+split is stated once, early, in 8.1 (see Part 2), and 7.7 only points back.}
+
+\new{Validation ran once a run had all its checkpoints. Every checkpoint is
+kept, so the choice is the same as if each had been scored right after it was
+saved. Each checkpoint plays the validation seeds for as long as a training
+episode, and the rule of Section~\ref{sec:exp:setup} picks one. The chosen
+checkpoint then plays the test seeds, and nothing else does. A test run lasts
+10\,000 steps and leaves out the first 5000 as a warm-up, for the reason given
+in Section~\ref{sec:exp:setup}. A run's settings are saved with it, so the test
+rebuilds the warehouse, the storage rule and the controller as they were
+trained.}
+\note{training/evaluate\_run.py; runs trained with -{}-no-validate, chosen
+with -{}-chosen-only; validation length = training horizon (Appendix J).
+Author asked why validation runs after training and why 10\,000 steps. Both
+answers are in the text now. Validation counts the first steps and the test
+does not, which the threats to validity name already (8.3).}
+
+\new{In the test the policy draws each move from its scores, as it did in
+training, because that is the policy PPO trained. Taking the move with the
+highest score would test a different controller.}
+\note{evaluate\_run.py docstring ``Actions are sampled, as in every reported
+result''. The thesis does not say this anywhere yet.}
+
+\mockup{Text waits for the T7 replay. Author 2026-11-27: a measure found by a
+second pass over a test episode (the locks, the split of blocked time) is
+merged into the original row of that episode, so the test reads as one run
+and the reader is not told about a replay. The merge is allowed only where the
+replay gave back the original row (served share, backlog, longest waits), as
+it did 215 of 215 times. Noted in SESSION\_CONTEXT.md.}
+\note{\textasciitilde/thesis\_runs/locks\_replay, replay16.py and collect.py
+compare served\_share, backlog, longest\_two\_agent\_hold and
+longest\_stand\_still, a mismatch is not used.}
+
+\new{The owed shipments of the threats to validity come from the order
+stream alone, played without agents, because the orders do not depend on the
+storage rule or the controller.}
+\note{shipment\_range\_2026-11-23/replay.py, ``every seed has the same order
+count in every run''.}
+
+% -----------------------------------------------------------------
+\subsection*{7.8 Code and data \lab{sec:impl:code} \new{(new section)}}
+
+\new{The code is the repository \texttt{slap-mapd-coupling}. It holds the
+simulator, the warehouse generator, the storage rules, Token Passing, the
+learned controllers, training and evaluation, with a command for each,
+\texttt{simulate}, \texttt{train}, \texttt{resume}, \texttt{evaluate} and
+\texttt{sweep}. Its \texttt{configs} folder holds one settings file per fleet
+and controller. A second repository, \texttt{thesis-progress}, only holds the
+scripts that make the tables and figures of the thesis.}
+\moved{8.1 Compute environment}{7.8}{The code and the configuration files are
+in the repository \texttt{slap-mapd-coupling}, and the scripts that make every
+table and figure in \texttt{thesis-progress}. The trained checkpoints and the
+per-run results are kept with the runs, and the files too large for the
+repositories are archived apart.}
+\note{main.py verbs; configs/step12, configs/fleet\_16.}
+
+\new{The important data of the runs is handed in with the thesis as one
+archive.}
+
+\mockup{The archive is not built yet. Author 2026-11-27: it holds only what
+the reported results need. (1) The code of \texttt{slap-mapd-coupling} at the
+last commit, with the evaluation code and the served counts, not every commit.
+(2) For each of the twelve policies, its settings file, the chosen checkpoint,
+its validation rows and its test rows. (3) The rows of Token Passing for every
+appendix and the decision-time rows. (4) The scripts of \texttt{thesis-progress}
+that make every table and figure from these rows. The other checkpoints, the
+traces and the warehouse tables are left out. The warehouse tables follow from
+the code, the settings and the seed, and a script rebuilds them. The files are
+collected in a thesis appendix folder, to be set up (SESSION\_CONTEXT.md).
+Size about \fbox{1~GB} or less.}
+
+% =================================================================
+\section*{Part 2. What leaves 8.1, 8.2 and the appendices}
+
+\subsection*{Section 8.1, Motivation and Setup}
+
+\textbf{The warehouses.} The first paragraph stays. Its second paragraph
+keeps the reasons and loses the build steps.
+
+The layout is built so that the agents, not the building, decide the
+result. Shelves, workstations, docks and parking spots each hang off an
+aisle by a single edge, so an agent standing at one never blocks the aisle
+and no route passes through it. \gone{said in 7.5 already, author: argued often enough}{This also makes every warehouse
+well-formed, the condition Token Passing needs (Appendix~\ref{app:wellformed}),
+so no warehouse is ever thrown away.}
+\gone{to 7.5, where D's wording already says it}{The rack area is split into
+blocks of four rack rows, with two-way lanes between the blocks and a one-way
+loop through the centre, like the central lanes of \citet{vanKnippenberg2021}.
+Inner aisles have lengths drawn from the seed, some end in a dead end, and a
+few links join neighbouring aisles. So the graph is not a lattice.}
+Every edge costs one timestep, as on their benchmark maps.
+\new{Section~\ref{sec:impl:generator} gives how a warehouse is built.}
+\note{``their'' then needs its name, so the kept sentence reads ``Every edge
+costs one timestep, as on the benchmark maps of \citet{vanKnippenberg2021}.''}
+
+The paragraphs on growth with the fleet, Table~8.2, scarce storage and the
+workstations stay unchanged. They give the reasons.
+
+\textbf{Training.}
+
+Each seed is its own warehouse. Before any run starts the seeds are split
+three ways. Training seeds are played in training, validation seeds choose
+the checkpoint and test seeds give the results. \new{The validation and test
+seeds are the same for every run, so all twelve policies are scored on the same
+warehouses and orders.} \gone{to 7.6}{Training plays a new warehouse in every
+episode, so a policy cannot learn one map by heart.}
+\note{Author: the split is said once, here, and 7.7 refers back to it.} 
+
+The two stages, the twelve policies and the test of scale stay.
+
+\gone{to 7.6}{Training saves a checkpoint every three iterations, and every
+checkpoint plays 5 validation seeds, warehouses no run trains or is tested
+on.} \new{Every saved checkpoint plays 5 validation seeds, warehouses no run
+trains or is tested on.} Of the checkpoints that keep up on every validation
+seed, the one with the shortest mean pick service time is tested.
+\new{That is the measure the thesis reports. PPO's own return depends on
+the reward weights, which are set without a test, so it is not used to choose.}
+\dots{}
+\note{Rest of the checkpoint rule unchanged.}
+
+\dots{} and the reward weights are set without a test
+(Appendix~\ref{app:params}). \gone{to 7.6}{Training ran on the machines of
+Table~\ref{tab:exp:compute}.}
+
+\textbf{Compute environment.} The whole paragraph and
+Table~\ref{tab:exp:compute} leave 8.1.
+
+\gone{to 7.6}{Training and evaluation ran on the machines in
+Table~\ref{tab:exp:compute}.}
+\gone{to 7.3}{Decision time $\kappa_T$ is measured on the PC
+(Section~\ref{sec:impl:cost}).}
+\gone{to 7.8}{The code and the configuration files are in the repository
+\texttt{slap-mapd-coupling}, and the scripts that make every table and figure
+in \texttt{thesis-progress}. The trained checkpoints and the per-run results
+are kept with the runs, and the files too large for the repositories are
+archived apart.}
+\gone{to 7.6}{Table~\ref{tab:exp:compute}.}
+
+The opening of 8.1 still says ``how the three learned controllers are
+trained''. \new{It stays, because 8.1 keeps the stages and the budget.}
+
+\subsection*{Section 8.2, Costs}
+
+Training time and the put-away cost stay. The decision time part keeps the
+measured result and points back to 7.3.
+
+\old{Decision time grows at a rate set by how often a controller runs its
+network in a step and how much of the warehouse each run reads}
+\new{Decision time grows at the rates Section~\ref{sec:impl:cost} explains}
+(Figure~\ref{fig:exp:time}). Token Passing is the fastest up to 32 agents.
+At 64 agents it and the decentralised controller take about the same time,
+12 and 11~ms. At 128 agents the decentralised controller decides almost four
+times faster, in 21~ms against 78~ms. \new{The gap grows with the fleet.}
+\gone{repeats L.4, now in 7.3}{Most of a learned controller's time goes into
+building each agent's input, not into the network itself
+(Appendix~\ref{app:results:scaling}). A faster implementation would lower the
+times but not change how they grow.}
+
+\gone{to 7.3}{The decentralised controller runs its network once per step for
+all agents together, and each agent reads only its own window. The window has
+the same size at every fleet size, so the work grows only with the number of
+agents.} \new{The decentralised controller's} \old{Its} time grows more
+slowly than the fleet, from 3.5~ms at 8 agents to 21~ms at 128, six times
+more for sixteen times the agents. Messages add up to 14~ms.
+
+Token Passing grows the fastest. Its time grows about 250 times from 8 to
+128 agents. Most of it goes into assigning tasks\new{.}
+\gone{to 7.3}{, and an agent that takes a task plans its path around the
+paths of all the others. So each assignment costs more as the fleet grows,
+and there are more of them.}
+
+\gone{to 7.3}{The centralised controller runs its network once for each
+agent, one after another, and each run reads the whole warehouse
+(Section~\ref{sec:method:controllers}). The warehouse grows with the fleet,
+so doubling the fleet adds both runs and work in each run.}
+\new{The centralised controller's} \old{Its} time grows about 2.2 times with
+each doubling, to 0.5~s per step at 128 agents. \gone{to 7.3}{This is the
+price of letting every agent see the choices made before it.}
+
+\gone{to 7.3}{The section-based controller runs the same chain inside each
+zone, with the zones side by side. Its number of zones grows with the fleet,
+so a zone keeps about five agents on average and each run reads only its
+zone.} \new{The section-based controller's} \old{Its} time stays below the
+centralised controller's and reaches 69~ms at 64 agents and 0.15~s at 128.
+\gone{to 7.3}{Its time follows the busiest zone, not the average one. In each
+round every zone chooses for one of its agents, so a step takes as many
+rounds as the busiest zone has agents. A seed whose agents crowd into one
+zone therefore takes longer, and} \new{The} \old{the} section-based
+controller varies the most between seeds, from 37 to 66~ms at 32 agents.
+
+The paragraph on how the times were taken (five seeds, 3000 steps, the last
+1000 timed) and Figure~\ref{fig:exp:time} stay.
+
+\subsection*{Appendix D, Warehouse generation}
+
+Section D.4 ``How a warehouse is generated'' keeps the trip distance
+\eqref{eq:shelftrip} and the paragraph on seeds, because D's results use
+both. The seven paragraphs on the build (blocks, the loop, the source in
+van Knippenberg et al., the irregular blocks, the leaves, the docks and
+parking, the size, the well-formedness check) go to 7.5. In their place:
+
+\new{The generator is described in Section~\ref{sec:impl:generator} of the
+thesis.} \note{D's Summary already gives the build in one paragraph, so D
+still reads alone.}
+
+\gone{dropped, repeats Table 8.2 and Table D.1}{The number of aisles and
+rack blocks also follows the fleet. The 8-agent warehouse has 6 aisles and 2
+blocks. The 16-agent warehouse has 7 aisles and 4 blocks, the 32-agent
+warehouse has 10 aisles and 6 blocks, and the 64-agent warehouse has 15
+aisles and 8 blocks.}
+
+\subsection*{Appendix J, Model and training}
+
+Nothing leaves J. Its sentence on why a checkpoint every 3 iterations is
+enough is copied into 7.6, and J keeps the measured numbers behind it. The
+training hours (Table J.3) stay in J. 7.6 points to them.
+
+\subsection*{Appendix K, Simulator checks}
+
+Nothing leaves K. 7.4 is unchanged and already points to K.
+
+\subsection*{Appendix L.4, Decision time as the fleet grows}
+
+Nothing leaves L. Its last paragraph is copied into 7.3, because L must
+read alone.
+
+\subsection*{Net page change of the main text}
+
+Measured on a build of the clean Chapter~7 with the thesis class (Part~1
+without markup and notes, mockups as one line, the pipeline figure as half
+a page). See the summary at the end of the questions for the numbers.
+
+% =================================================================
+\section*{Part 3. The distance label moves to the Method}
+
+The distance label is a choice of input for the network, borrowed from
+\citet{vanKnippenberg2021}, with a reason why it helps a policy. The Problem
+Formulation keeps what an agent may know, its current target and the map.
+The label itself, its example and its source go to Section~6.3, just before
+``Distance as a difference'', where the two forms of the label are already
+defined.
+
+\subsection*{Section 5.7 as it would read}
+
+A decentralised agent does not see the whole warehouse. At every timestep it
+sees three things: what is near it, \old{which way its target is}
+\new{where its target is}, and how crowded it is around it. Together these
+form its observation $o_i(t)$. It may also hear messages from nearby agents.
+
+5.7.1 The field of view stays unchanged.
+
+\textbf{5.7.2} \old{Direction to the target} \new{The current target}
+
+Seeing nearby vertices does not tell the agent which way to go, because its
+goal is usually outside its field of view.
+\gone{to 6.3}{So every visible vertex gets a label, its distance to the
+agent's current target.} \new{So the agent also knows its current target.}
+The target is the shelf until the agent has picked up, and where the task
+delivers after that.
+
+Write $\sigma(j)$ for the agent task $\tau_j$ is assigned to. Formally, for
+agent $a_i$ serving task $\tau_j$, so $\sigma(j)=i$, the \emph{current
+target} is
+\begin{equation*}
+  v^{\star}_i(t) =
+  \begin{cases}
+    s_j, & t < t_j^{\mathrm{pickup}}, \\
+    g_j, & t \ge t_j^{\mathrm{pickup}},
+  \end{cases}
+  \tag{\lab{eq:currenttarget}}
+\end{equation*}
+\gone{to 6.3}{and the \emph{distance label} of a vertex $v$ is the travel
+distance from $v$ to that target, $\eta_i(v,t) = d_G(v, v^{\star}_i(t))$
+\eqref{eq:potential}.}
+
+An agent with no task has a target too, the vertex it stands on or, when it
+is in the way, the nearest free endpoint, as in A task's life.
+
+\new{The map of the warehouse never changes, and every agent knows it. So an
+agent can tell how far each vertex in view is from its target.}
+
+\gone{to 6.3}{A smaller $\eta_i(v,t)$ means $v$ is closer to the target. In
+Figure~\ref{fig:observation}, agent $a_1$ can step left to $v$ or right to
+$w$, with $\eta_1(v,t)=3$ and $\eta_1(w,t)=5$. $v$ leaves less distance to
+cover, but $a_2$ stands on the short route just past $v$. A trained policy
+may therefore still send $a_1$ to $w$, or make it wait, if it expects the
+route through $v$ to be congested.}
+
+\gone{to 6.3}{The distance label is the shortest-path distance feature of
+\citet{vanKnippenberg2021}. Because it is a distance and not just a ``closer
+or further'' flag, a policy can take a small step back for a bigger gain
+later. It changes whenever the target changes.}
+
+\textbf{Caption of Figure~\ref{fig:observation}.} The observation of agent
+$a_1$ with $d_{\mathrm{obs}}=2$. Blue numbers are the \old{distances
+$\eta_1(v,t)$} \new{travel distances} to its target $W_1$. Agent $a_4$ is
+outside the field of view, so $a_1$ cannot see it, although it may cause a
+conflict within a few timesteps.
+
+\textbf{5.7.3 Crowding.} Unchanged except one sentence. Put simply,
+\old{$\eta_i$} \new{the distance to the target} says which way is shorter and
+$\delta_i$ says how crowded the area is, so a policy can weigh the two
+instead of always taking the shortest step.
+
+The three pieces together form the \emph{decentralised observation} of agent
+$a_i$,
+\begin{equation*}
+  o_i(t) = \bigl( \mathcal{G}^{(d_{\mathrm{obs}})}_i(t),\;
+  \text{\old{$\eta_i(\cdot, t)$}}\;\textcolor{newc}{v^{\star}_i(t)},\; \delta_i(t) \bigr).
+  \tag{\lab{eq:observation}}
+\end{equation*}
+\note{The information is the same. With the map known, the target gives the
+distance of every vertex in view, which is what the code passes on
+(models/local\_subgraph\_encoding.py, columns eta and distance). The nesting of
+the three views in 5.8 still holds, since the state holds every agent's
+task.}
+
+\subsection*{Section 6.3, new paragraph before ``Distance as a difference''}
+
+\new{\textbf{The distance label.}}
+\moved{5.7.2}{6.3}{\new{Every vertex in view gets} \old{So every visible vertex
+gets} a label, its distance to the agent's current target
+\new{\eqref{eq:currenttarget}}.}
+\moved{5.7.2}{6.3}{\new{Formally, the} \old{and the} \emph{distance label} of a
+vertex $v$ is the travel distance from $v$ to that target,
+\begin{equation*}
+  \eta_i(v,t) = d_G\bigl(v,\, v^{\star}_i(t)\bigr).
+  \tag{\lab{eq:potential}}
+\end{equation*}}
+
+\moved{5.7.2}{6.3}{A smaller $\eta_i(v,t)$ means $v$ is closer to the target.
+In Figure~\ref{fig:observation}, agent $a_1$ can step left to $v$ or right to
+$w$, with $\eta_1(v,t)=3$ and $\eta_1(w,t)=5$. $v$ leaves less distance to
+cover, but $a_2$ stands on the short route just past $v$. A trained policy
+may therefore still send $a_1$ to $w$, or make it wait, if it expects the
+route through $v$ to be congested.}
+
+\moved{5.7.2}{6.3}{The distance label is the shortest-path distance feature
+of \citet{vanKnippenberg2021}. Because it is a distance and not just a
+``closer or further'' flag, a policy can take a small step back for a bigger
+gain later. It changes whenever the target changes.}
+\note{The label keeps \lab{eq:potential}, so every reference follows it.}
+
+\subsection*{Every reference, and how it changes}
+
+{\small\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+where & change \\
+\midrule
+7.1 Simulator, ``Both the distance label (5.20) and the pickup rule'' &
+none in the text, the number becomes the one in Chapter 6 \\
+6.3, ``It keeps their local view and their distance label'' & none, the
+label is now defined a few paragraphs later in the same section \\
+6.3, relative and scaled distance label & none, they now follow the label's
+definition directly \\
+6.4, ``Each run uses the agent's own distance label'' & none \\
+8.3 Threats, ``The distance label is divided by one fixed number, 50
+(Section 6.3)'' & none, it already points to 6.3 \\
+5.7.3, ``Put simply, $\eta_i$ says which way is shorter'' & words instead of
+the symbol, above \\
+5.7 opening, ``which way its target is'' & ``where its target is'', above \\
+Figure 5.x caption, $\eta_1(v,t)$ & ``travel distances'', above \\
+\eqref{eq:observation} and 5.8 \eqref{eq:obsfunction} & $v^{\star}_i(t)$ in
+place of $\eta_i(\cdot,t)$, 5.8 text unchanged \\
+Appendix A, notation table & the rows of $v^{\star}_i$, $\eta_i$ and
+$\tilde\eta_i$ stay in the group ``Local field of view and decentralised
+observation''. $\eta_i$ keeps \texttt{\textbackslash nameeq\{eq:potential\}},
+which prints the new number. Suggest moving the $\eta_i$ and $\tilde\eta_i$
+rows to the Method group if the table has one, otherwise leave them \\
+Appendix B line 67, C eq.\ (C.x), I line 42 & none, they use the symbol or
+the name, not the section \\
+\texttt{styles/eqnames.tex} & none, ``distance label'' stays \\
+\texttt{Chapters/2.Notation.tex} & not included by \texttt{main.tex}, no
+change \\
+\bottomrule
+\end{tabularx}}
+
+The reward does not use the label. It uses $d_G$ directly
+\eqref{eq:taskpotential}, so the reward needs nothing from 5.7.2 but the
+target, which stays.
+
+% =================================================================
+\section*{Part 4. Why stored stock never moves}
+
+No change to the Problem Formulation. The Scope item in 5.11 already says
+that stored stock never moves and that moving it to free a good shelf is not
+modelled, and 5.3 gives the reason. The pointer to the pilot of Appendix~G is
+dropped, because that run used the older model and the author wants it out.
+
+\note{Checked 2026-11-27 because the author thought the storage rule could
+move stock as a task. In the thesis it cannot ([A38], GAPS.md). The older
+template model did relocate stock at each storage update, but instantly and
+for free, never as a task, and the reported runs use the arrival model with no
+relocation cap (main.py help for --storage-modes). storage/relocation.py is
+still in the code for the template model. The Appendix G sentence is not
+added.}
+
+% =================================================================
+\section*{Answers of 2026-11-27 and what is open}
+
+\begin{enumerate}[leftmargin=*]
+\item 7.1 to 7.4 kept, 7.5 to 7.8 added. Agreed.
+\item Decision time split, explanation in 7.3, numbers in 8.2. Agreed.
+\item Profile numbers stay out of Chapter 7. Done.
+\item Appendix D keeps a summary of 3 to 4 sentences so that it reads alone.
+\item Table 8.2 stays in 8.1. No objection.
+\item GPU cell of Table 8.3. Open, to be filled with what ran: Kaggle mostly
+  CPU, Colab CPU, T4 and L4.
+\item No pipeline figure. A figure of a 16-agent warehouse with its parts
+  labelled goes in 7.5 instead, drawn with the viewer colours. To be drawn.
+\item Wait-split sentences stay in 7.2, and in 7.7 once T7 has run.
+\item Archive: only the important files, not every checkpoint.
+\item Warehouse tables left out and rebuilt by a script. A thesis appendix
+  folder is to be set up for code, logs and data.
+\item Evaluation code merged on Monday 2026-11-30 by the author.
+\item Split in train, validation and test said once in 8.1. 7.7 points back.
+\item ``Up to 64 agents'' added. Done.
+\item Training time, 500 or 520 hours. Open. The author asks for GPU hours
+  and CPU hours instead of one total.
+\item Rename 5.7.2 and put the target in $o_i(t)$. Agreed, Part 3.
+\item Appendix G sentence. Dropped, see Part 4.
+\item Checkpoint interval of three iterations. Open, not tuned.
+\end{enumerate}
+
+\textbf{Net page change of the main text}, from the build of the clean
+draft. \input{pagecount}
+
+\end{document}

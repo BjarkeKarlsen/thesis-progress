@@ -1,0 +1,157 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9f}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\cite}[1]{[\lab{#1}]}
+\newcommand{\moved}[3]{\textcolor{movc}{\note{moved from #1 to #2} #3}}
+\title{Proposed change, the section A task's life of the Problem Formulation}
+\date{2 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new, \old{struck} text goes and
+\textcolor{movc}{blue} text moves unchanged. \note{Notes in brackets} say why
+and name the comment of \lab{introduction1.md} they answer. Nothing below is in
+the thesis yet. The section is in \lab{thesis/Chapters/3.ProblemFormulation.tex},
+lines 427 to 489. The review counts it as Section 4.6, comments \#22 to \#26.
+The questions are at the end.
+
+\section*{Checked first}
+\begin{itemize}[nosep]
+\item \textbf{\#24 asks to drop $t^{\mathrm{pickup}}_j$. I do not.} It is used in
+the target of an agent (\lab{eq:currenttarget}, in the chapter) and in the
+reward (\lab{4.Implementation.tex}, line 636), and both Notation tables list
+it. So it stays, and I only add the link to $s_j$.
+\item \textbf{The figure already shows 5, 9 and 14.} So the sentence that
+gives them can go (\#23).
+\item \textbf{A free agent that is in the way} is an idle agent that goes to
+a parking position, which the code calls an endpoint (\lab{idle\_parking},
+switched on in the fleet 16, 64 and 128 configs). ``Free endpoint'' is not
+defined in the thesis. Token Passing parks by its own rule, so ``the same for
+every controller'' is not true for it, and I say so (question 2).
+\item \textbf{$N_t$} was already cut from the Tasks section, so \#22 is done.
+$N_t$ is defined in How a run is scored (line 1062).
+\end{itemize}
+
+\section*{Proposed section}
+
+\subsection*{Opening}
+A task goes through three stages. It waits for an agent, then an agent serves
+it, then it is done. The stages follow the two things a controller does. It
+assigns waiting tasks to agents, and it moves the agents of the active ones.
+\old{Three times mark the changes, when the task is released, when it is
+assigned and when it is delivered. For the tea task $\tau_1$ of
+Figure~\ref{fig:taskroute} these are $5$, $9$ and $14$.}
+\note{Cut. The figure shows the three times with their numbers, and the next
+paragraph says them again (\#23).}
+
+\subsection*{The three stages}
+\new{Three times mark the changes.} Write
+\new{$t_j^{\mathrm{released}}$ for the time task $\tau_j$ is released,}
+$t_j^{\mathrm{assigned}}$ for the time \old{task $\tau_j$} it is assigned and
+$t_j^{\mathrm{finish}}$ for the time it is delivered. A task is waiting from its
+release until it is assigned. It is active from its assignment until it is
+delivered. After that it is completed. The three sets, in the same order, are
+the \emph{task stages} of the tasks that exist at $t$
+\[
+  \mathcal{Q}_t,\ \mathcal{B}_t,\ \mathcal{C}_t
+  \quad\text{(equation \lab{eq:lifecycle}, unchanged)}
+\]
+\textit{The equation, the figure and its caption stay as they are.}
+\note{The release time was never named here, so the first sentence of the
+old opening is folded into this paragraph (\#23). The tea task numbers are only
+in the figure.}
+
+\subsection*{Active from assignment}
+A task becomes active when it is assigned, not when its agent reaches the shelf.
+So the trip to the shelf counts as being served. If other agents hold the agent
+up on the way, that time counts as being served, not as waiting. This keeps the
+wait for an agent apart from delays caused by crowding.
+\cite{ma2017lifelong_mapf} instead count a task as waiting until its agent
+reaches the shelf.
+\note{Unchanged. It carries the reason for the choice and the alternative.}
+
+\subsection*{The pickup time}
+The pickup time $t_j^{\mathrm{pickup}}$ is when the agent first reaches $s_j$,
+where the task picks up\new{, as the task definition gives it}. The task stays
+active. Only the agent's goal changes, from $s_j$ to where the task delivers,
+$g_j$.
+\note{Kept, because it is used in the target and in the reward (\#24). The
+added clause is the pointer the comment asked for. The figure shows it as
+``picked up at $A$''. The task definition, with the table, is in the section
+before, so this points back.}
+
+\subsection*{A free agent}
+Only a free agent, one with no active task, can get a new task, so $a_2$ can
+take its next task once $\tau_1$ is delivered.
+\note{Stays, since it is about who can get a task (\#25).}
+
+\subsection*{The paragraph on a free agent in the way}
+\moved{A task's life}{Agents and collisions, after the paragraph on conflict
+resolution}{%
+A free agent stays where it is. When it stands in another agent's way, it
+moves to the nearest free endpoint, until it gets there or gets a task. In the
+way means on a shelf, workstation or dock of an unfinished task, or on a vertex
+another agent was stopped from moving onto. Without this, an idle agent would
+stay where its last task ended, often on a dock or a workstation, and block
+the next agent that needs it.}
+
+\new{Proposed wording in the new place:}
+
+\new{An agent with no task stays where it is, unless it is in the way. It is in
+the way when it stands on the shelf, workstation or dock of an unfinished task,
+or on a vertex another agent was stopped from moving onto. It then moves to the
+nearest parking position, called an endpoint, that no agent stands on, until it
+gets there or gets a task. Without this, an idle agent would stay where its last
+task ended, often on a dock or a workstation, and block the next agent that
+needs it. This rule belongs to the warehouse, as conflict resolution does, and
+it is the same for every learned controller. Token Passing parks its idle agents
+by its own rule.}
+
+\note{(\#25) It is a rule of the environment, like the two conflict rules, and
+not a stage of a task. The wording says what an endpoint is, where the thesis
+only used the word in the section on the environment. I put ``the way'' before
+the move, so the reader knows what it means before the agent moves. The
+reference to this paragraph in the section on what a decentralised agent sees
+(line 827, ``as in A task's life'') changes to ``as in Agents and collisions''.
+The last sentence is true to the code but not yet in the thesis (question 2).}
+
+\subsection*{The service time}
+The service time of task $\tau_j$ is the time from its release until its
+delivery, as in \cite{ma2017lifelong_mapf}. Formally,
+\[ \zeta_j = t_j^{\mathrm{finish}} - t_j^{\mathrm{released}}
+\quad\text{(equation \lab{eq:servicetime}, unchanged)} \]
+\note{Unchanged. (\#26) You asked why it is not just $t_j$. That letter would be
+an instant in one place and a duration in another, and it would clash with the
+three times. So $\zeta_j$ stays, and it is the one symbol a reader meets in the
+results.}
+
+\section*{The time stamps (comment \#26)}
+The review proposes shorter superscripts. The long ones are used in six files
+(the two Notation tables, this chapter, Appendix C and Appendix K, and the
+Method for $t^{\mathrm{pickup}}$). Shorter names would be
+$t^{\mathrm{rel}}_j$, $t^{\mathrm{asg}}_j$ and $t^{\mathrm{fin}}_j$. I have not
+used them above. Question~1.
+
+\section*{Questions}
+\begin{enumerate}
+\item Rename the time stamps to $t^{\mathrm{rel}}_j$, $t^{\mathrm{asg}}_j$ and
+$t^{\mathrm{fin}}_j$ in all six files, or keep the long names? The long ones are
+clear in words and the short ones are lighter in the equations. I lean towards
+keeping them, since the change touches many files for a small gain.
+\item The sentence that Token Passing parks by its own rule is true in the code
+and not in the thesis. Do you want it in this paragraph, or left to the Method?
+\item The paragraph moves to Agents and collisions, which comes before Tasks.
+So it speaks of ``unfinished task'' before tasks are defined. Is that fine, or
+should I shorten it to ``a position another agent needs''?
+\end{enumerate}
+\end{document}

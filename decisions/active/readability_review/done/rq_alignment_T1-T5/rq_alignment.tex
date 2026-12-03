@@ -1,0 +1,32 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\mockup}[1]{\fbox{\parbox{0.9\linewidth}{\small mockup: #1}}}
+\title{Proposed change, the research questions and what answers them}
+\date{26 November 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Each part is one task. Black text stays, green is new and struck text goes.
+[Notes in brackets] say where a number comes from. Nothing below is in the
+thesis yet. Each part ends with its questions.
+
+\IfFileExists{T1.tex}{\input{T1}}{}
+\IfFileExists{T2.tex}{\input{T2}}{}
+\IfFileExists{T3.tex}{\input{T3}}{}
+\IfFileExists{T4.tex}{\input{T4}}{}
+\IfFileExists{T5.tex}{\input{T5}}{}
+\IfFileExists{T6.tex}{\input{T6}}{}
+\end{document}

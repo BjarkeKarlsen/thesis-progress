@@ -1,0 +1,259 @@
+\section{T3, how RQ1 and RQ4 are answered}
+
+RQ1 asks two things, whether demand storage shortens order service time and
+how that gain differs between the controllers. The gain test of
+\lab{eq:rqformal} needs both runs of a pair to keep up on every seed
+(scoring a condition, Section 8.1). Token Passing passes, so its half of
+RQ1 is answered by \lab{tab:exp:rq1}. No learned condition keeps up on all
+20 seeds (\lab{tab:exp:served}), so for the learned controllers neither the
+gain nor its comparison between controllers can be measured. The text below
+says this plainly in each place and reports served share as what it is, how
+much of the work a policy finishes. RQ4 asks about served share directly,
+so it gets paired intervals and stays limited to the two checkpoints.
+
+\subsection*{The new paired intervals}
+
+Every number below is a mean over the 20 test seeds of the difference on
+each seed, with a 95\,\% $t$-interval ($t_{0.975,19}=2.093$), and the seeds
+on which the first policy serves more. The first block is what the rewrite
+uses. The last row of each rule uses checkpoint\_000002 for the policy with
+messages under congestion-aware storage (see the contradiction below).
+
+\begin{center}\small
+\begin{tabular}{l l r l r}
+\toprule
+rule & difference in served share & mean & 95\,\% interval & seeds more \\
+\midrule
+fixed  & centralised $-$ section-based   & 0.017 & [$-0.051$, 0.085] & 8 \\
+       & centralised $-$ decentralised   & 0.491 & [0.437, 0.545] & 20 \\
+       & section-based $-$ decentralised & 0.474 & [0.393, 0.554] & 20 \\
+       & centralised $-$ with messages   & 0.149 & [0.064, 0.234] & 15 \\
+       & section-based $-$ with messages & 0.132 & [0.046, 0.218] & 14 \\
+       & with messages $-$ decentralised & 0.342 & [0.247, 0.437] & 19 \\
+\midrule
+demand & centralised $-$ section-based   & $-0.056$ & [$-0.107$, $-0.006$] & 5 \\
+       & centralised $-$ decentralised   & 0.144 & [0.113, 0.175] & 20 \\
+       & section-based $-$ decentralised & 0.201 & [0.145, 0.256] & 19 \\
+       & centralised $-$ with messages   & $-0.008$ & [$-0.093$, 0.077] & 7 \\
+       & section-based $-$ with messages & 0.049 & [$-0.025$, 0.122] & 11 \\
+       & with messages $-$ decentralised & 0.152 & [0.077, 0.227] & 14 \\
+\midrule
+cong.-aware & centralised $-$ section-based   & 0.020 & [$-0.033$, 0.073] & 11 \\
+       & centralised $-$ decentralised   & 0.013 & [$-0.022$, 0.048] & 11 \\
+       & section-based $-$ decentralised & $-0.007$ & [$-0.048$, 0.034] & 10 \\
+       & centralised $-$ with messages   & 0.031 & [$-0.031$, 0.092] & 11 \\
+       & section-based $-$ with messages & 0.011 & [$-0.048$, 0.070] & 7 \\
+       & with messages $-$ decentralised & $-0.018$ & [$-0.058$, 0.022] & 11 \\
+       & \quad same, checkpoint\_000003 & $-0.021$ & [$-0.092$, 0.049] & 13 \\
+\midrule
+\multicolumn{2}{l}{demand $-$ fixed, centralised}   & $-0.101$ & [$-0.120$, $-0.082$] & 0 \\
+\multicolumn{2}{l}{demand $-$ fixed, section-based} & $-0.028$ & [$-0.077$, 0.021] & 4 \\
+\multicolumn{2}{l}{demand $-$ fixed, decentralised} & 0.246 & [0.194, 0.297] & 20 \\
+\multicolumn{2}{l}{demand $-$ fixed, with messages} & 0.056 & [$-0.023$, 0.134] & 11 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Rows: \lab{~/thesis_runs/evaluation/fleet_16/<arm>/<run>/evaluation_served_horizon10000_warmup5000/test.jsonl},
+the run folder chosen as in \lab{thesis-progress/scripts/images/fleet16_seeds.py} (\lab{LONG},
+newest part first), recounted with \lab{recount()} of \lab{thesis-progress/scripts/served_counts.py}
+at $f_{\mathrm{up}}=0.9$. Checkpoint\_000002 from
+\lab{decentralised_comm/congestion_long_part2/evaluation_served_horizon10000_warmup5000_f09_checkpoint_000002/test.jsonl}.
+Script \lab{/tmp/claude-1000/t3/paired.py} and \lab{ck2.py} (scratch). Checks passed first.
+The means and keep-up counts reproduce \lab{tab:exp:served} cell for cell, the lock counts
+reproduce \lab{tab:exp:locks}, and the two p.\ 57 intervals come out as 0.020 [$-0.033$, 0.073]
+and 0.013 [$-0.022$, 0.048]. No seed ties. Each interval is a 95\,\% interval for one
+comparison, with no correction for the 25 comparisons.]}
+
+\subsection*{1. Opening of Section 8.2}
+\note{\lab{thesis/Chapters/5.Experiments.tex}, \lab{sec:exp:results}, first paragraph.}
+
+The results are for 16 agents, the fleet whose controllers were trained in
+full in the time available. Demand storage makes Token Passing's
+orders 18\,\% faster at 8 agents and 20\,\% faster at 16.
+\old{The learned controllers fall behind at 16 agents, so for them the gain cannot be measured.}
+\new{The learned controllers fall behind at 16 agents. None keeps up on all
+20 seeds under any rule, so the gain test cannot be applied to them, and
+neither their gain nor how it differs between controllers can be measured.
+They are compared on served share instead, which says how much of the work a
+policy finishes and not how fast its orders are.}
+Played in the larger warehouses, the policies trained at 16
+agents fall behind on every seed at 32 and 64 agents, while Token Passing
+keeps up. Their results at 8 agents are in
+Appendix L.
+
+\note{Token Passing's sentence stays. The first new sentence keeps the old
+point. The second names the gain test so the reader links it to RQ1. The
+third says what served share is, once, so the RQ paragraphs need not repeat
+it.}
+
+\subsection*{2. Where served share is introduced}
+\note{\lab{5.Experiments.tex}, the paragraph that opens ``So the learned
+controllers are compared on served share'', before \lab{tab:exp:served}.}
+
+So the learned controllers are compared on served share, seed by seed. Two
+controllers play the same 20 seeds, so the difference on each seed leaves
+out how hard the seed is.
+\new{Each rule has its own trained policy, and each controller has one
+training run under each rule. So a difference describes these two
+checkpoints, not the controllers in general. Table~\lab{tab:exp:paired}
+gives every difference with its 95\,\% interval.}
+Under congestion-aware storage the centralised
+controller serves 0.020 more than the section-based one [$-0.033$, 0.073]
+and 0.013 more than the decentralised one [$-0.022$, 0.048], so the three
+cannot be told apart. The count of seeds that keep up stays a check and is
+not used to rank.
+
+\new{New table \lab{tab:exp:paired}, caption ``Difference in served share
+between two policies on the same test seed at 16 agents, mean over 20 seeds
+with its 95\,\% interval.'' Rows as the first block above, one column per
+rule. Placed in Appendix L instead if the chapter has too many tables
+(question 3).}
+
+\note{This places the one-run caveat where served share first ranks
+policies, so RQ1 and RQ4 can point back to it in a clause. The two p.\ 57
+intervals stay as they are, since they reproduce.}
+
+\subsection*{3. RQ1, storage adaptation}
+\note{\lab{5.Experiments.tex}, paragraph ``RQ1, storage adaptation''. The
+Token Passing half stays unchanged.}
+
+Demand storage makes Token Passing's
+orders faster at both fleets (Table 8.6). The gain is 18\,\%
+at 8 agents and 20\,\% at 16, and it shows on every seed. A single
+pick gains less, 15\,\% at 16 agents [11.3, 18.3]. The time saved is travel
+and the wait for an agent. Popular stock sits closer to the workstations,
+so a trip is shorter and the agent is free sooner. Time spent blocked stays
+near 2 steps per pick.
+
+\old{For the learned controllers demand storage has no clear effect on how much
+they serve. It raises the share for some and lowers it for others
+(Table~\ref{tab:exp:served}). Each rule has its own trained policy, so a
+change here mixes the rule with the training run.}
+\new{For the learned controllers RQ1 has no answer in service time, because
+no pair keeps up on every seed. What can be read is how much each policy
+serves under the two rules, on the same seeds. The decentralised policy
+under demand storage serves 0.246 more than its fixed storage counterpart
+[0.194, 0.297], on all 20 seeds. The centralised one serves 0.101 less
+[$-0.120$, $-0.082$], also on all 20 seeds. For the section-based policy
+and the one with messages the two rules cannot be told apart. Each rule
+has its own policy, so these differences mix the storage rule with the
+training run and say nothing about how fast orders are.}
+
+\note{The old text said ``no clear effect''. The intervals show two clear
+effects of opposite sign, so ``no clear effect'' understates them. The
+last sentence keeps the old caveat and adds that served share is not
+service time.}
+
+\subsection*{4. RQ1, the controller}
+\note{\lab{5.Experiments.tex}, paragraph ``RQ1, the controller''.}
+
+\old{The expected order, with the centralised
+controller first, does not hold. Under congestion-aware storage the three
+learned controllers serve about the same. Under fixed storage the
+centralised controller serves 0.78 and the section-based one 0.76. Under
+demand storage the section-based controller serves the most, 0.74, and the
+centralised one 0.68. Deciding for the whole fleet at once
+did not pay.}
+\new{How the gain differs between controllers cannot be measured either,
+since no learned controller has a gain. The three controllers are compared
+instead on how much they serve, a narrower question. Under fixed storage
+the centralised and section-based policies cannot be told apart, and each
+serves about 0.48 more of the work than the decentralised one. Under demand
+storage the section-based policy serves 0.056 more than the centralised one
+[0.006, 0.107], on 15 of the 20 seeds, and both serve more than the
+decentralised one. Under congestion-aware storage the three cannot be told
+apart. So the expected order, with the centralised controller first, does
+not show in these runs. Deciding for the whole fleet at once bought no
+served share over deciding per zone. With one training run per policy, a
+better run might still change that.}
+
+\note{Numbers from the table above (fixed 0.017 [$-0.051$, 0.085], 0.491
+and 0.474; demand $-0.056$ [$-0.107$, $-0.006$]). ``Did not pay'' becomes a
+statement about these checkpoints. The bold cells of \lab{tab:exp:served}
+mark the highest mean, which under fixed storage is not a real lead
+(question 4).}
+
+\subsection*{5. RQ4, communication}
+\note{\lab{5.Experiments.tex}, paragraph ``RQ4, communication''.}
+
+\old{Messages help the decentralised controller
+under fixed and demand storage. Its served share rises from 0.29 to 0.63
+under fixed storage and from 0.53 to 0.69 under demand storage. Under
+congestion-aware storage it stays about the same, 0.80 without messages and
+0.78 with them.
+Messages make locks rarer. Under fixed storage the decentralised
+controller locks on 9 seeds, and with messages on 2.}
+\new{The decentralised policy with messages is its own training run. So a
+difference between it and the policy without messages mixes the messages
+with the run and holds for these two checkpoints. Under fixed storage the
+policy with messages serves 0.342 more [0.247, 0.437], 0.63 against 0.29,
+and more on 19 of the 20 seeds. Under demand storage it serves 0.152 more
+[0.077, 0.227], 0.69 against 0.53, and more on 14 seeds. Under
+congestion-aware storage the two cannot be told apart, 0.78 against 0.80,
+a difference of $-0.018$ [$-0.058$, 0.022]. So the effect of messages changes with the storage rule.
+It is largest where the policy without messages serves least, and gone
+under congestion-aware storage. Under fixed storage the policy with
+messages also locks on fewer seeds, 2 against 9.}
+
+\note{Same means as before. ``Messages make locks rarer'' was causal and is
+now a count for the two checkpoints. The congestion-aware interval uses
+checkpoint\_000002. With checkpoint\_000003 it is $-0.021$ [$-0.092$,
+0.049], the same reading.}
+
+\subsection*{6. Discussion, ``What was expected'' (matching text)}
+\note{\lab{5.Experiments.tex}, \lab{sec:exp:discussion}, ``What was
+expected''. Only the centralised sentence. The messages sentence in the
+same paragraph belongs to T4. The Conclusion chapter has no RQ1 or RQ4
+answer, and the abstract is empty, so nothing there changes.}
+
+\old{The centralised controller did not gain the most. At 16 agents it
+serves about as much as the others under congestion-aware storage.}
+\new{Whether the centralised controller gains the most could not be tested,
+because no learned controller keeps up. By served share it did not come
+first. At 16 agents it serves about as much as the section-based policy
+under fixed and congestion-aware storage, and less under demand storage.}
+
+\note{``Gain'' is the measure the learned controllers lack, so the old
+sentence used it for something not measured.}
+
+\subsection*{Contradictions found}
+\begin{enumerate}[leftmargin=*]
+\item \lab{tab:exp:served}, with messages under congestion-aware storage,
+reads 0.78 (7). That is checkpoint\_000003. On 2026-11-23 the author chose
+checkpoint\_000002, the choice of the 0.9 rule, which serves 0.784 and keeps
+up on 6 seeds (\lab{SESSION_CONTEXT.md}, entry ``2026-11-23 19:40''). The
+figure \lab{fleet16_seeds.py} reads the same 000003 folder, and the lock
+count of 1 may come from it too.
+\item The Discussion says ``Messages helped only under fixed storage''. The
+results show a clear gain under demand storage too, 0.152 [0.077, 0.227].
+T4 drafts that sentence.
+\item The Discussion opens with ``18 to 20\,\% faster''. At 32 and 64 agents
+Token Passing gains 18.0 and 14.4\,\% (\lab{tab:exp:rq1}).
+\item The threat ``Playing one policy under every rule separates the two,
+and there the rule alone made no difference'' has no record behind it (task
+list). It is T5's, but the new RQ1 text relies on its opposite, that each
+rule has its own policy.
+\end{enumerate}
+
+\subsection*{Questions for T3}
+\begin{enumerate}[leftmargin=*]
+\item Should the policy with messages under congestion-aware storage be
+reported at checkpoint\_000002, as decided on 2026-11-23? Then
+\lab{tab:exp:served} reads 0.78 (6), and the new intervals use it.
+\item Is ``cannot be measured'' plain enough for the learned half of RQ1,
+or do you want the reason spelled out as ``no pair keeps up on every
+seed'' each time?
+\item Should the table of paired differences go in Chapter 8, or in
+Appendix L with only the numbers the text uses left in the chapter?
+\item Under fixed storage the centralised lead of 0.78 over 0.76 is not
+real by the paired interval. Should the bold in \lab{tab:exp:served} go?
+\item The demand storage interval for centralised against section-based,
+[$-0.107$, $-0.006$], only just clears zero, and 25 intervals are shown with
+no correction. Is one sentence saying so enough, or should the text treat
+it as ``cannot be told apart''?
+\item Is the bounded line ``Deciding for the whole fleet at once bought no
+served share over deciding per zone'' acceptable, or should it be dropped?
+\item Should the Discussion sentence on the centralised controller change as
+in item 6, or stay with T4's pass over that paragraph?
+\end{enumerate}

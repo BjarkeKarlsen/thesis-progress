@@ -1,0 +1,254 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\cite}[1]{[\lab{#1}]}
+\title{Proposed change, the section Tasks of the Problem Formulation}
+\date{2 December 2026, version 3}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new and \old{struck} text goes.
+\note{Notes in brackets} say why. Nothing below is in the thesis yet. The
+section is in \lab{thesis/Chapters/3.ProblemFormulation.tex}, lines 282 to 417.
+This version follows your answers on version 2. The four changes of this round
+are marked with \textbf{[v3]}. One question remains at the end.
+
+\section*{Proposed section}
+
+\subsection*{Opening}
+Orders and stock meet in tasks. A task moves \new{goods, meaning} \old{goods}
+units \new{of stock,} between two places, and one agent carries it.
+\new{The warehouse creates every task. \textbf{[v3]} The warehouse is the part of the
+model that holds the orders and the stock and applies the fixed rules of this
+section. It is not an agent.}
+\note{I dropped ``and the agent never chooses'', because once the warehouse
+creates the tasks the contrast is not needed. \textbf{[v3]} The thesis never said what
+``the warehouse'' is. It is said once here, so the later sentences can use the
+word. ``Goods'' and ``units'' are stated together once, and the text uses
+``units'' after that.}
+
+\subsection*{Orders}
+\old{An order is released when it comes in. Agents bring its goods to a
+workstation,} \new{When an order comes in, the warehouse starts to fill it.
+Agents take its units from the shelves and bring them to one workstation,} the
+goods-to-person setting of \cite{krnjaic2022warehouse_marl}. All order lines of
+an order go to the same workstation, which holds the units until the last order
+line is there. \new{A workstation stands for the packing of the order. Packing
+is not modelled, so the order is ready when its slowest order line arrives.}
+\old{So an order is ready only when its slowest order line arrives.} Then one
+agent carries the whole order to a dock, where it leaves the warehouse. An
+order is complete when it leaves.
+\note{Answers your question. The units come from shelves and go to a
+workstation, and the sentence now says both. The reason for one workstation is
+that packing is abstracted away.}
+
+\subsection*{What a task is}
+Agents move units in trips, and each trip is a \emph{task}. One agent serves a
+task. It moves to where the task picks up, takes the units and moves to where
+the task delivers. This is the task of multi-agent pickup and delivery of
+\cite{ma2017lifelong_mapf}.
+
+Units move through the warehouse in three ways, so there are three kinds of
+task. Stock comes in, and a \emph{put-away} carries one pallet from a dock to
+the shelf the storage rule chose. Orders are filled, and a \emph{pick} carries
+\old{units of one order line}\new{the units an order line asks for} from a shelf
+to the order's workstation. Finished orders go out, and a \emph{shipment}
+carries a whole order from its workstation to a dock. The table sums them up.
+\note{For the agent a pick is just units, so the order line only says where
+the units come from. ``Goods'' stays only inside ``goods-to-person''.}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Kind} & \textbf{Picks up at} & \textbf{Delivers to} & \textbf{Carries} & \textbf{Released} \\
+\midrule
+Put-away & a dock & a shelf & a pallet & at the storage update \\
+\midrule
+Pick & a shelf & a workstation & units of one SKU & when its order came in \\
+\midrule
+Shipment & a workstation & a dock & all units of one order & when the last pick is delivered \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\note{The column ``Created'' is removed and the old column ``Released'' is back,
+because ``released'' is the word the task definition uses. Who creates tasks
+is said once in the opening. The symbols $s_j$ and $g_j$ are not in the header,
+and ``from one shelf'' is not repeated, since the table says it already. The
+pick row now says ``units of one SKU''. One order line is told in the text.
+\textbf{[v3]} The put-away row says ``a pallet'', the word defined in Stock on the
+shelves, and a line separates every row.}
+
+\new{An agent carries any number of units in one trip. A real vehicle has a
+capacity, so this is a simplification. It keeps every task one trip, as in
+MAPD.}
+\old{An agent can carry any amount, so every task is one trip, as in MAPD.}
+The dock of a shipment or a put-away is drawn at random, because which dock a
+truck uses has nothing to do with where the stock is.
+
+\textit{The figure of the task route, the task definition with its five parts
+and the example $\tau_1$ stay as they are. The sentence after the definition,
+``The table gives $s_j$ and $g_j$ for each kind'', stays as it is.}
+
+\subsection*{Promised stock}
+A unit is promised to a pick when the pick is created, and it leaves the shelf
+when the agent picks it up. Between the two it is \emph{reserved}. It is still
+on the shelf and still takes up room, but no other pick can take it. Without
+this, two picks could be sent for the same last unit. Write $r_t(k,v)$ for the
+units of SKU $k$ on shelf $v$ promised to picks not yet picked up, so
+$x_t - r_t$ is the stock still free to promise.
+\note{Unchanged from the thesis. I removed my two additions, as you asked. You
+are right that the real gap is that stock on its way is not defined well. A
+proposal for that is in the next part.}
+
+\subsection*{Proposed change in Stock on the shelves, the stock on its way}
+\textit{Not in the Tasks section. It is the paragraph on lines 245 to 250 of
+the file.}
+
+\old{A pallet on its way already takes room on its shelf, so no other pallet
+can be given the same space. This keeps the room constraint simple, because a
+shelf never has to be checked again when a pallet arrives. No order can pick
+from it until it is on the shelf. These units are counted on their own. Write
+$x^{\mathrm{in}}_t(k,v)$ for the units of SKU $k$ on their way to shelf $v$ at
+time $t$.}
+
+\new{Stock on its way is stock that has been given a shelf but is not on it
+yet. A pallet is on its way from the storage update until a put-away delivers
+it. Write $x^{\mathrm{in}}_t(k,v)$ for the units of SKU $k$ on their way to
+shelf $v$ at time $t$. They are not in $x_t$, so no order can pick them. They
+still take room on the shelf, so no other pallet can be given the same space.
+A shelf therefore never has to be checked again when a pallet arrives.}
+
+\note{Says what stock on its way is, and from when to when. It keeps the
+reason for counting its room early. The alternative, counting a pallet only on
+arrival, would need a later check, but I left that out. Is this what you meant
+(question~1)?}
+
+\subsection*{Which shelf a pick takes from}
+An order line may find its SKU on several shelves. \new{The pickup rule below sets
+the shelf.} It takes the units from the shelf nearest the workstation first. If
+that shelf has enough free units, the order line becomes one pick. If not, the
+order line takes what that shelf has free and the rest from the next nearest
+shelf. \new{A pick can only take units from one shelf, because the warehouse
+decides what to take and from where.} Each shelf it takes from gives a pick of
+its own, and any free agent can take each of them. So two agents can serve one
+order line at the same time.
+\note{``Not the agent'' is gone. \textbf{[v3]} The pickup rule, not ``the warehouse'',
+is now the one that sets the shelf. The new sentence says what a pick can do and
+why. The multi-stop remark is removed here and moves to the limits, see below.}
+
+The figure and its example stay (4 tea at $W_1$, shelf $A$ with 1 tea, shelf
+$C$ with 5, picks served by $a_1$ and $a_2$).
+
+\subsection*{The pickup rule}
+This is the \emph{pickup rule}. \new{The warehouse takes units from the nearest
+shelf first. A shelf gives what the order line still misses, but never more
+than it has free. The units taken from the $i$-th nearest shelf are written
+$w_i$.}
+\old{Formally, take an order line for $q$ units of SKU $k$ at workstation $g$.
+List the shelves that hold free units of $k$ as $v_{(1)}, v_{(2)}, \dots$,
+nearest to $g$ first, by the distance $d_G(v_{(i)},g)$.}
+\new{Formally, take an order line for $q$ units of SKU $k$ at workstation $g$.
+Let $v_1, v_2, \dots$ be the shelves that hold free units of $k$, nearest to
+$g$ first. Then}
+\begin{equation}
+  \new{w_i = \min\Bigl(q - \sum_{l < i} w_l,\; x_t(k, v_i) - r_t(k, v_i)\Bigr)}
+  \old{q^{(i)} = \min\Bigl(q - \sum_{l < i} q^{(l)},\; x_t(k, v_{(i)}) - r_t(k, v_{(i)})\Bigr)}
+  \label{eq:pickuprule}
+\end{equation}
+\new{The first part is what is still missing, and the second part is what
+shelf $v_i$ has free.} Each shelf that gives units gives one pick. With the
+numbers of the figure, $A$ is $v_1$ and $C$ is $v_2$, so
+$w_1 = \min(4,1) = 1$ and $w_2 = \min(4-1,\,5) = 3$.
+\old{A storage rule may list the shelves in another order, as Section
+``The storage rule'' describes.}
+\note{Words first, then the formula, as you asked. The letter is $w_i$, for the
+units taken from shelf $i$. It is not in the notation table, so it is free.
+$q^{(i)}$ and $v_{(i)}$ are gone. The three named lines and the arrow comments
+are gone. The distance $d_G$ is dropped, because ``nearest first'' says it. The
+equation keeps its label \lab{eq:pickuprule}, which the Notation and the
+Experiments chapters use. On who decides, the warehouse takes the units, so it
+is neither the shelf, the task nor the storage rule that gives them.
+\textbf{[v3]} The sentence about the ranking is removed, so the rule reads complete on
+its own with nearest first.}
+
+\subsection*{The stock condition}
+\textit{Moved up, directly after the pickup rule.} \new{Every pick the rule
+gives meets the \emph{stock condition}.} When the pick is created, its shelf
+holds the units it asks for, and they are not promised to another pick.
+Formally, at the step $t$ the pick is created, before its own units are
+promised,
+\[ x_t(k_j,s_j) - r_t(k_j,s_j) \ge q_j . \]
+\old{An order line only takes free units, so every pick it creates meets the
+stock condition.}
+The reservation then keeps the units there until the agent arrives.
+\old{No pick is created for stock that is not on the shelf or is already
+promised.}
+\new{The warehouse creates a pick only for units that are on a shelf and not
+promised.}
+
+\subsection*{The put-away paragraph}
+\old{A put-away has no stock condition, because it takes nothing from a shelf.
+What it needs is room on its shelf, and the storage update set that room aside
+when it chose the shelf. Neither has a shipment, because its units are already
+at the workstation. Units on their way to a shelf are not free, so no pick can
+take them.}
+
+\subsection*{Running out}
+Picking uses stock up, and new stock only comes every $\Delta$ timesteps. So a
+SKU can run out. An order line that finds too few free units takes what there
+is and waits for the rest.
+\old{The rest becomes a pick when stock arrives. An order line whose units are
+still on their way waits for the put-away to be delivered.}
+\new{The warehouse keeps the waiting order line and tries the pickup rule on it
+again every step. A pick is created only when free units exist. This is after
+the put-away is delivered, because units on their way are not free. The oldest
+waiting order line is served first.}
+A pick made from an order line that waited keeps the release time of its order,
+so the wait for stock counts in the service time. It counts as waiting for an
+agent from the step it is created.
+\old{Until then its order line is one of the order lines waiting for stock, so
+the backlog $N_t$ never counts it twice.}
+
+\section*{Proposed change in The storage rule}
+\textbf{[v3]} The storage rule section already says that congestion-aware storage lists
+the shelves in another order, and it points back to the pickup rule. Only the
+symbol changes, because the pickup rule now writes $v_i$ and not $v_{(i)}$
+(lines 621 to 622 of the file).
+
+\old{In the pickup rule its shelves are then listed by
+$d_G(v_{(i)},g)+\hat\omega_t(v_{(i)})$ instead.}
+\new{In the pickup rule its shelves are then listed by
+$d_G(v_i,g)+\hat\omega_t(v_i)$ instead, and not by the distance alone.}
+
+\section*{Proposed change in Limits of the model}
+The limit you asked about already half exists. The item ``Goods to person only''
+says one agent never collects a whole order on one tour. I propose to add the
+split order line to it, and to leave the Tasks section without it.
+
+\textbf{Goods to person only.} Every task is one trip to one shelf. \new{An
+order line that takes units from two shelves gives two picks, and one agent
+could serve both in one trip with two stops. A task has one pickup and one
+delivery, so this is not modelled.} One agent never collects a whole order on
+one tour, as agents do in \cite{krnjaic2022warehouse_marl}.
+
+\section*{What I did not touch}
+The paragraph on \emph{A task's life} and the earlier sections are not in this
+review, except for the paragraph on stock on its way above.
+
+\section*{Question}
+\begin{enumerate}
+\item The pickup rule now says ``nearest first'' and names no distance symbol,
+while the storage rule still writes $d_G$. Is that fine, or should the storage
+rule also say only ``the distance'' in words?
+\end{enumerate}
+\end{document}

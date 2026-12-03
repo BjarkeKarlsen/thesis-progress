@@ -1,0 +1,488 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\title{Review: notation, the controller and what the Problem Formulation holds\\
+\large Problem Formulation and Method}
+\date{2 December 2026, version 5}
+\begin{document}\sloppy
+\maketitle
+
+\section*{What changed in version 5}
+\begin{itemize}[nosep]
+  \item The decentralised view is narrow in the Problem Formulation. The field of
+    view, the observation and the figure of the three views moved to the Method,
+    and a new picture of the zone split is in the Problem Formulation (part E).
+  \item (Version 4) The measures now sit in the Experiments setup, and the repeats are trimmed
+    (part D). The questions at the end are about the figure and the observation.
+  \item (Version 3) The Problem Formulation now holds definitions only. How the controllers
+    choose, the learning problem, the inputs of a learned agent, the loop between
+    the layers and the extra measures move to the Method (part A below).
+  \item ``Product'' is the units of all order lines of one order, collected.
+    The table, the shipment and the Terminology page use it (part B).
+  \item The two Token Passing sentences you asked me to reword sit in parts that
+    move to the Method, where Token Passing is known. They are not reworded.
+  \item The tmp text is rebuilt on all of this. Everything below is already in
+    \texttt{main\_tmp.pdf}.
+\end{itemize}
+
+\section*{What this is}
+Proposed text in \new{green}, removed text \old{struck}, my notes in
+\note{brackets}. Nothing is applied to the thesis. The questions are at the
+end. The tmp text of the whole thesis with these changes applied is
+\texttt{tmp\_controller\_storage/main\_tmp.pdf}, with the changed files beside it.
+
+\textbf{Already agreed in the discussion.}
+\begin{itemize}[nosep]
+  \item A controller is its routing rule only. Assignment is a fixed part of
+    the warehouse step.
+  \item $\Pi$ is stated once, after the three controllers are described.
+  \item The joint action and its example move to Agents and collisions.
+  \item Storage rule parts are $F_{\mathrm{place}}$ and $F_{\mathrm{rank}}$,
+    and $F$ is the rule of the two. The three rules are named in words, no
+    $F_{\mathrm{fix}}$ and so on. $\mathcal{F}$ and $\Pi$ are dropped
+    (version 2).
+  \item $\kappa(t)$ is the time the decision of the step takes, tasks and
+    moves together, so no method is named.
+  \item Table cells drop ``a''. The equal network and training sentence and
+    the ``compares as a whole'' sentence go to the Experiments setup.
+\end{itemize}
+
+\textbf{Corrections to the two notes.} The task table does use ``a dock'',
+``a shelf'' (the note said bare nouns). \texttt{R\_storage} would clash with
+$\mathcal{R}^{\mathrm{pick}}_T$ in the notation table, and $F$ against
+$\mathcal{F}$ is not a clash, so no new set symbol is needed once $\mathcal{F}$ is dropped. The
+three-line explanation of the storage update follows your pattern (words,
+then ``in the same order, are''), so only a small tidy is proposed there.
+
+% ------------------------------------------------------------------
+\section{Tasks: the table}
+Only the table cells change. The prose before it is kept.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{lllXX}
+\toprule
+kind & picks up at & delivers to & carries & released \\
+\midrule
+put-away & \old{a }dock & \old{a }shelf & a pallet & at the storage update \\
+pick & \old{a }shelf & \old{a }workstation & units of one SKU & when its order came in \\
+shipment & \old{a }workstation & \old{a }dock & \old{all units of one order}\new{one order, all its units} & when the last pick is delivered \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\note{The release column is kept as it is. A pick made from a waiting order
+line keeps the release time of its order, so ``when its order came in'' is
+true for it too. I do not add the sentence the note proposed before the
+table, because the table already says it.}
+
+% ------------------------------------------------------------------
+\section{The storage rule: notation}
+
+\textbf{Opening of ``The storage rule''.}
+
+A storage rule decides where arriving stock goes. This is the dynamic
+storage location assignment problem \citep{WaubertdePuiseau2022DynamicSL},
+described under Storage assignment in the Background. A storage rule has two
+parts. One places arriving stock, and the other ranks the shelves an order line
+takes its stock from. Write
+$F^{\mathrm{place}}$ \new{$F_{\mathrm{place}}$} and
+$F^{\mathrm{rank}}$ \new{$F_{\mathrm{rank}}$} for the two, and
+$F=(F_{\mathrm{place}},F_{\mathrm{rank}})$ for the whole rule. The thesis
+compares three\new{, fixed, demand and congestion-aware storage}.
+
+\textbf{The three list items.}
+\begin{itemize}[nosep]
+  \item Fixed storage \old{$F_{\mathrm{fix}}$} gives every SKU a home shelf \dots
+  \item Demand storage \old{$F_{\mathrm{dem}}$} puts the SKUs ordered most
+    often \dots
+  \item Congestion-aware storage \old{$F_{\mathrm{cng}}$} places stock like
+    demand storage \dots
+\end{itemize}
+
+\note{The rest of each item is unchanged. The reason for dropping the three
+symbols is that a subscript would then mean a part in $F_{\mathrm{place}}$
+and a rule in $F_{\mathrm{dem}}$. The cost is in other places, see question
+1.}
+
+\textbf{Places that use the old symbols.}
+\begin{itemize}[nosep]
+  \item Problem Formulation, the three list items (above).
+  \item Method, the three bold rule names in ``Storage'' (lines 113, 124, 131 of
+    \texttt{4.Implementation.tex}).
+  \item Experiments, the factor table and the gain formulas
+    (\texttt{5.Experiments.tex} lines 48, 130, 148, 614, 615). These need a
+    symbol or a word for the baseline, see question 1.
+  \item Notation table (\texttt{A.Notation.tex} line 87), the row is replaced
+    by two rows $F_{\mathrm{place}}$, $F_{\mathrm{rank}}$.
+\end{itemize}
+
+\textbf{How a storage rule ranks the shelves.} One clause added to the first
+sentence.
+
+The other job of a storage rule is to rank the shelves an order line takes
+from\new{, the job of $F_{\mathrm{rank}}$}.
+
+% ------------------------------------------------------------------
+\section{The storage update}
+
+\textbf{The arrow (your comment on equation \lab{eq:storageupdate}).}
+
+\old{Read it from left to right. The five inputs go in, and a count of pallets
+for every SKU and shelf comes out. The arrow does not count anything itself. It
+says what the rule turns its inputs into.}
+\new{Here $F_{\mathrm{place}}$ is a function. It takes the five inputs and
+returns the placement $\varphi_t$.}
+
+\textbf{The two conditions.} The words and the two equations stay, as in your
+approved pattern. One sentence moves into its own short paragraph, so the
+conditions paragraph says two things only.
+
+Two conditions must hold. No shelf may hold more than its capacity, with the
+stock on its way and the new pallets counted as already on their shelf. The
+rule places only the pallets that arrived. \old{It only adds pallets and never
+takes any away, and a pallet already on its way keeps the shelf it was given.}
+The two conditions, in the same order, are \dots \textit{(equations unchanged)}
+
+\new{The rule only adds pallets. It never takes one away, and a pallet already
+on its way keeps the shelf it was given.}
+
+The paragraph ``A pallet that fits on no shelf is left unplaced \dots'' keeps
+its wording. \note{The note proposed ``its units do not become available until
+the next storage update''. The text says the units do not count towards the
+SKU's next pallet, which is a different claim, so I keep the text.}
+
+% ------------------------------------------------------------------
+\section{The joint action moves to Agents and collisions}
+
+\textbf{Agents and collisions, after equation \lab{eq:actions}.}
+
+Write $u_i(t)$ for the choice agent $a_i$ makes at step $t$. It is one element
+of $\mathcal{U}(\ell_i(t))$. \new{The choices of all agents at one step form
+the \emph{joint action} $u_t = (u_1(t), \dots, u_m(t))$. For three agents,
+$u_t = (\mathrm{move},\, \mathrm{wait},\, \mathrm{move})$ means that agents 1
+and 3 move while agent 2 waits, all in the same timestep. Each choice is legal
+for its agent alone.}
+
+\note{The next paragraph of that section (``Because agents share the warehouse
+\dots'') then carries on from the last sentence. The definition is said once,
+here. The two later mentions (\emph{The learning problem}) already point to
+$u_t$ and need no change.}
+
+% ------------------------------------------------------------------
+\section{Who decides: the controller}
+
+\textbf{The opening of ``Who decides''.}
+
+Two things are decided, and they run on different clocks. The storage rule
+chooses where new stock goes, and it acts once every $\Delta$ steps.
+The controller is the part that runs the agents. It \old{decides which agent
+takes each waiting task and how each agent moves}\new{decides how each agent
+moves}. There are three controllers, and they differ in how much each decision
+covers. The controller acts each step.
+
+\textbf{Table \lab{tab:decisions}, controller row.} The cell ``Which agent
+takes each waiting task. Each agent's move.'' becomes \new{``Each agent's
+move.''}
+
+\textbf{The subsection ``The controller'', rewritten.}
+
+\old{A controller decides what the agents do, and it has two jobs. Assignment
+pairs free agents with the waiting tasks $\mathcal{Q}_t$ of Section \dots, for
+instance agent $a_1$ with task $\tau_3$. A task gets at most one agent. Not
+everyone has to be paired, because there may be more tasks than agents, or more
+agents than tasks. Routing picks one legal action for every agent at every
+timestep. Formally, a controller is the pair
+$\pi = (\pi^{\mathrm{assign}}, \pi^{\mathrm{route}})$ of an assignment rule and
+a routing rule, and $\Pi$ is the set of the three controllers below. Token
+Passing, the planner they are measured against, is not in it, because it
+assigns tasks by a rule of its own.}
+
+\new{A controller decides how the agents move. At every timestep it chooses
+the joint action $u_t$ of Agents and collisions, one legal action for every
+agent. Which agent takes which waiting task is not its decision. The warehouse
+pairs free agents with waiting tasks by one fixed rule, the same for every
+controller, as part of its step.}
+
+\old{The routing rule gives a \emph{joint action} $u_t = (u_1(t), \dots,
+u_m(t))$, one legal action \dots (example) \dots Whether the actions are chosen
+together or one agent after another is what sets the controllers apart.}
+\new{Whether the actions are chosen together or one agent after another is what
+sets the controllers apart.}
+
+\textbf{``What the controllers share'', cut down.} The heading goes too.
+
+\old{The thesis compares three controllers, and they share most of what they
+do. All three assign tasks by the same rule, one rule for the whole warehouse,
+so a difference in results never comes from assignment. All three route with a
+learned policy, built from the same kind of network and given the same training
+budget. Moves that still clash are settled the same way for all three, by the
+conflict resolution of Section \dots, Agents and collisions.}
+\note{Assignment is now said in the opening paragraph above. Conflict
+resolution is already said, for every controller, in Agents and collisions. The
+network and training sentence goes to the Experiments setup (below).}
+
+\new{The three controllers differ in how many agents one decision covers, the
+whole fleet, one zone or one agent.} Three things follow from that. These are
+what one decision sees, whether an agent knows the moves chosen before it, and
+whose reward an action is judged by. \old{A result compares the controllers as
+a whole, so it cannot say which of the three caused it.}
+
+\textbf{No $\Pi$ and no $\mathcal{F}$.} \new{Write $\pi$ for a controller, one of
+the three below} is added to the controller paragraph (above). The sentence
+``$\mathcal{F}$ holds every rule whose placement meets the two conditions \dots''
+is \old{removed}. \note{Both sets were used once, in the decision problem. The
+decision problem now says which values $F$ and $\pi$ take (below). A valid
+placement is already defined by its two conditions.}
+
+\textbf{The decision problem.}
+\[ (F^{\star}, \pi^{\star}) \in \arg\min_{\old{F \in \mathcal{F},\, \pi \in \Pi}\new{F,\, \pi}}
+  \mathbb{E}\bigl[\bar\zeta_T(F,\pi)\bigr] \]
+\new{where $F$ runs over the three storage rules and $\pi$ over the three
+controllers, and every choice meets the capacity condition \dots}
+\note{This is true to the experiments, which cross exactly these three and
+these three. It is a smaller claim than ``the best of all valid rules'', and
+the text already says the thesis does not search for the best pair.}
+
+\textbf{$\kappa(t)$.} \old{the wall-clock time the controller needs to produce
+the joint action at $t$, assignment and routing together}
+\new{the wall-clock time the decision of step $t$ takes, the pairing of tasks
+and the choice of moves together}.
+
+\textbf{Experiments and Method, the rule names.}
+\begin{itemize}[nosep]
+  \item Method, Storage: ``Fixed storage ($F_{\mathrm{fix}}$) gives'' becomes
+    \new{``Fixed storage gives''}, same for demand and congestion-aware.
+  \item Experiments, factor table: \new{fixed, demand, congestion-aware}.
+  \item Gain formulas: $\bar\zeta_T^{(n)}(\old{F_{\mathrm{fix}}}\new{\mathrm{fixed}},\pi)$, and the RQ1 table header
+    reads ``gain of demand'', ``gain of cng.'', ``cng. over demand''.
+  \item Notation table: rows for $\mathcal{F}$, $F_{\mathrm{fix}}$ and so on and
+    $\Pi$ removed, row for $\pi$ is \new{``One of the three controllers, which
+    chooses the joint action''}.
+\end{itemize}
+
+\textbf{The Learning problem, the sentence about the learned policy.}
+
+The assignment rule and conflict resolution are the same for every
+controller, so they are part of $P$, not of any policy. The learned policy
+$\pi_\theta$ is \old{therefore only the routing rule $\pi^{\mathrm{route}}$ of
+a controller}\new{therefore the whole of a controller}.
+
+\textbf{Other places the controller change reaches.}
+\begin{itemize}[nosep]
+  \item A task's life, opening: ``the two things a controller does. It assigns
+    waiting tasks to agents, and it moves the agents of the active ones.''
+    becomes \new{``the warehouse assigns waiting tasks to agents, and the
+    controller moves the agents of the active ones.''}
+  \item The mean decision time $\kappa(t)$: ``assignment and routing
+    together'' needs a decision (question 3).
+  \item Notation table, the row for $\pi = (\pi^{\mathrm{assign}},
+    \pi^{\mathrm{route}})$ is replaced by a row for $\pi$, a controller, one
+    of the three routing policies. Method, ``Who takes which task'' and the
+    opening of Method already hold assignment as fixed, no change.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{What moves to the Experiments setup}
+
+Both sentences keep their wording. They go to the Factors part of the setup
+(\lab{sec:exp:setup}), where the role of Token Passing was already moved
+([A137]).
+
+\new{All three controllers route with a learned policy, built from the same
+kind of network and given the same training budget. A result compares the
+controllers as a whole, so it cannot say which of the three caused it.}
+
+\note{The first sentence is a fairness condition of the study. The second is a
+threat to validity, which \texttt{style.md} section 6 puts in the Experiments
+chapter. The Problem Formulation keeps the three things that follow from the
+decision scope.}
+
+
+% ------------------------------------------------------------------
+\clearpage
+\section{Version 3, part A: what moves where}
+Moved text keeps its wording. Only the cuts and joins listed are new.
+
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X}
+\toprule
+Text & Goes to & Cuts and joins \\
+\midrule
+Who decides, the priority order, the three policy equations, the zone partition equation, the $a_2,a_1,a_3$ example
+ & Method, new section \emph{Choosing the joint action}, before \emph{Choosing together}
+ & The first sentence of each controller (who it decides for) stays in the Problem Formulation, so the moved paragraphs start at ``It does not pick the joint action in one go'' and the like. The section opens with two new sentences. \emph{Choosing together} now points to it. \\
+What a decentralised agent sees, the current target, crowding feature, messages and $o_i(t)$
+ & Method, new section \emph{What an agent reads}, before \emph{How an agent chooses its move}
+ & New intro of four sentences. The Problem Formulation keeps the field of view. \\
+The learning problem (game, policy, $P$, observation function, shared $\theta$, team reward)
+ & Method, section \emph{The learning problem}, before \emph{What an agent is rewarded for}
+ & The paragraph ``the three views fit inside each other'' stays in Who decides. One sentence says messages and earlier moves do not change the views. The table has $\Omega_i$ and $O_i$ as two rows. \\
+How the two layers close the loop
+ & Method, section before \emph{Where arriving stock goes}
+ & None. \\
+How a run is scored: keeping up
+ & Experiments setup, in \emph{The load and the keep-up check}
+ & Replaces ``Section \dots{} says what keeping up means''. The sentence ``keeping up is a property of a run \dots'' joins it. \\
+How a run is scored: where the time goes, orders finished, crowding, put-away time, $\kappa_T$, the table, why makespan is not used
+ & Experiments setup, before \emph{Scoring a condition}
+ & One new intro sentence. \\
+\bottomrule
+\end{tabularx}
+
+\textbf{What stays in the Problem Formulation.} Environment, agents and
+collisions, items and orders, stock, replenishment, tasks, a task's life, the
+storage rule, the controller (what it decides and what each of the three sees,
+Figure \lab{fig:controllers-example}), the field of view, and \emph{What a run
+costs}. That last section is the old scoring section cut down to the measured
+window, the order service time, its mean and the decision problem.
+
+\textbf{The controller subsection as it now reads.}
+
+\new{A controller decides how the agents move \dots{} Write $\pi$ for a
+controller, one of the three below.}\\
+\new{The three controllers differ in how many agents one decision covers, the
+whole fleet, one zone or one agent. What follows from that is what one decision
+sees.}\\
+\new{Centralised \dots{} sees the whole state $s_t$. Section-based \dots{} the floor is
+cut into zones that do not overlap \dots{} A zone sees its own part of the state
+and a strip just past its edge \dots{} The zones do not see each other's choices.
+Decentralised \dots{} from what that agent sees around it, its observation $o_i(t)$
+\dots{} The three views fit inside each other.}
+
+\note{``Whether the actions are chosen together or one agent after another''
+and ``whose reward an action is judged by'' are gone from the chapter, since
+they are how, not what.}
+
+% ------------------------------------------------------------------
+\section{Version 3, part B: product}
+\begin{itemize}[nosep]
+  \item Tasks: \new{The units of all its order lines together are the order's
+    \emph{product}. Then one agent carries the product to a dock}, where it was
+    ``carries the whole order''.
+  \item The task kinds paragraph, the table cell (\new{the product of one
+    order}) and the line on $q_j$ (\new{the whole product of the order}).
+  \item Terminology: new row Product. SKU was ``one kind of product'', now
+    \new{``one kind of item''}. Controller was ``gives tasks to the robots and
+    routes them'', now \new{``routes the robots''}.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Version 3, part C: things I did not settle}
+\begin{itemize}
+  \item \textbf{Figure of the observation.} Its caption mentions the target
+    ($W_1$ and the blue numbers) and the field of view paragraph says
+    communication uses the same range. Both are defined in the Method now.
+    I did not edit them.
+  \item \textbf{Labels.} Sections that moved keep their \texttt{sec:pf:} names
+    (\texttt{sec:pf:game}, \texttt{sec:pf:coupling}). They still resolve. A
+    rename would touch the appendices, and applying this needs
+    \texttt{sync\_xrefs.py --build}.
+  \item \textbf{Old forward reference.} The Problem Formulation still points to
+    the Method once, in Agents and collisions (conflict resolution). It was
+    there before.
+  \item \textbf{Applying it.} A \texttt{GAPS.md} entry, \texttt{[Axx]} tags, and
+    the notation table ($\Omega_i$, $O_i$ rows) in the same change.
+\end{itemize}
+
+
+% ------------------------------------------------------------------
+\section{Version 4, part D: the repeats trimmed in the Method}
+Removed text is struck. Each sentence is said once elsewhere.
+\begin{itemize}
+  \item \emph{The learning problem}: \old{All agents are alike, work toward the
+    same goal and share one set of parameters $\theta$. The aim is the reward
+    the whole team earns.} (said in \emph{How the controllers learn}.)
+  \item \emph{The learning problem}, the transition rule: \old{Conflicts are
+    resolved, the shared assignment rule pairs free agents with waiting tasks,
+    the storage update is applied, and newly arrived orders are added.} now
+    \new{These are the stages of Figure \lab{fig:methodloop} other than the choice of moves.}
+    ``The reward is left open here'' now \new{``defined in the next section''},
+    also in the table.
+  \item \emph{What an agent reads}, crowding: \old{Every controller reads the
+    crowding feature, not only the decentralised one, and each reads only the
+    agent's own value.} and \old{Put simply, the distance to the target says
+    which way is shorter \dots{}} (both said in \emph{How an agent chooses its
+    move}, under Crowding).
+  \item \emph{What an agent reads}, target: \old{The map of the warehouse never
+    changes \dots{} how far each vertex in view is from its target.} (said by the
+    distance label).
+  \item \emph{Choosing the joint action}: \old{An agent may only pick a move that
+    keeps the vertex and swap rules \dots{}} (the claim mask says it). Section-based:
+    \old{When an agent crosses into a neighbouring zone \dots{}} and \old{The zones
+    choose at the same time \dots{} the centralised one} (said in Who decides and in
+    \emph{At the border}). The zone sentence shortens to \new{The floor is cut into
+    $p$ zones $Y_1,\dots,Y_p$.} Decentralised: \old{Each agent chooses on its own,
+    so two agents may pick the same vertex} (said in Who decides).
+  \item \emph{How the two layers close the loop}: \old{Routing acts on every
+    timestep, and storage only at the storage updates} (said in Who decides).
+\end{itemize}
+\note{I left the two near repeats that carry an argument. The Crowding paragraph
+of \emph{How an agent chooses its move} keeps the Pham et al.\ reason. The
+section-based paragraph of \emph{Choosing together} keeps the halo.}
+
+
+% ------------------------------------------------------------------
+\section{Version 5, part E: what each controller sees}
+\textbf{In the Problem Formulation, in words only.}
+\begin{itemize}[nosep]
+  \item Section-based: \old{written $s^{(q)}_t$ for zone $Y_q$}. The zone sees its own part
+    of the state and a strip just past its edge.
+  \item Decentralised: \old{its \emph{observation} $o_i(t)$. It does not see the whole
+    warehouse or the choices of other agents} now \new{It sees only the part of the
+    warehouse near it, and it does not see the choices of other agents}.
+  \item The section \emph{What a decentralised agent sees} is gone from the
+    Problem Formulation. Nothing there mentions $d_{\mathrm{obs}}$, $o_i$ or
+    $s^{(q)}_t$ any more.
+\end{itemize}
+
+\textbf{The new picture} replaces the figure of the three views in the Problem
+Formulation. It shows the floor of a small warehouse cut into three zones, taken
+from the zone panel of the claim mask figure without the halo and the agents.
+Caption: \new{A small warehouse cut into three zones, blocks of neighbouring
+aisles.} The script is \texttt{scripts/images/zones\_split.py}, the output
+\texttt{zones\_split.png}.
+
+\textbf{In the Method.}
+\begin{itemize}[nosep]
+  \item \emph{What an agent reads} now opens with \new{A decentralised agent sees
+    only the part of the warehouse near it \dots{}} and the field of view
+    (equation \lab{eq:localsubgraph}, the observation figure and $d_{\mathrm{obs}}$)
+    as its first subsection, wording unchanged.
+  \item The figure of what each controller sees goes to \emph{The learning problem},
+    after the observation function, which is where the three views are defined.
+\end{itemize}
+
+\textbf{Your point on \emph{How an agent chooses its move}.} You think it is
+Implementation. I keep it in the Method for now, as agreed, and the chapter split
+can be looked at again when you read the tmp text.
+
+% ------------------------------------------------------------------
+\section*{Ready to apply}
+The zone picture stays zones only. A patch, the tags \texttt{[A176]}, a draft
+\texttt{GAPS.md} entry and the steps are in \texttt{tmp\_controller\_storage/}
+(\texttt{controller\_storage.patch}, \texttt{APPLY.md}). The patch applies cleanly
+to the current files and is not applied. Appendix I pointed to the removed section
+\texttt{sec:pf:observations} three times, and now points to \emph{What an agent reads}.
+The appendices were rebuilt with the new labels and have no undefined references.
+
+\section*{Questions}
+\begin{enumerate}
+  \item \textbf{SKU and ``product''.} The Terminology page said ``SKU, one kind of
+    product''. Entry [A175] says the page says piece and product. I changed the SKU
+    row to \new{``one kind of item''} so that product only means the order's product.
+    Is ``item'' fine for a SKU, since [A175] removed it for units and stock?
+  \item Apply now, or after you have read the tmp text?
+\end{enumerate}
+
+\end{document}

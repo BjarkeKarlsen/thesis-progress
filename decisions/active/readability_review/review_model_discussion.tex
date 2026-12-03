@@ -1,0 +1,642 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,graphicx,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\ref}[1]{\lab{#1}}
+\newcommand{\citep}[1]{[\lab{#1}]}
+\newcommand{\citet}[1]{\lab{#1}}
+\newcommand{\mockup}[1]{\fbox{\parbox{0.9\linewidth}{\small mockup: #1}}}
+\graphicspath{{../../../scripts/Images/}}
+\title{Proposed change, what the model should have done differently}
+\date{30 November 2026, version 7}
+\begin{document}\sloppy
+\maketitle
+
+\section*{What changed in version 7}
+\begin{itemize}[nosep]
+  \item Retraining on Kaggle is dropped (author, 30 November). The question of who
+    is in the way when a move is refused was answered from the traces we have
+    (new part ``what the traces say'', before the plan).
+  \item The reward paragraph of ``What the model should have done differently''
+    gets measured numbers, and three new paragraphs follow it: the pairs and how
+    they end, why Token Passing keeps up, and the large warehouse after the cap.
+    The sentence ``Why the agents wait this long was not traced'' is replaced.
+  \item Appendix K already has the subsection on the distance input (applied
+    2026-11-30). Questions 11 to 13 are new.
+\end{itemize}
+
+\section*{What changed in version 6}
+\begin{itemize}[nosep]
+  \item New part on the large map of Ma et al.: our Token Passing is faster
+    than the published one and the reason is not known. Proposed wording for
+    the end of the large warehouse section of Appendix K and one sentence in
+    the Results (question 10).
+\end{itemize}
+
+\section*{What changed in version 5}
+\begin{itemize}[nosep]
+  \item Correction from the config (\lab{configs/fleet_16/decentralised.yaml}):
+    wait 0.2, move 0.1, override 0.5, delivery 10, with the shaping of
+    about $+1$ per step closer to the goal. For an agent with a task a step
+    closer earns about $+0.9$, a chosen wait about $-0.2$, a refused move
+    about $-0.7$ and a step away about $-1.1$. So a refused move costs 3.5
+    times a wait, not ``a little more'', and waiting is cheaper only than a
+    detour, not than moving on. Parts 4 and 9 are rewritten on these numbers.
+  \item The current Discussion sentence ``Here waiting is the cheaper
+    choice'' holds only against a detour (question 9).
+  \item The decentralised model is not wrong. It works as PRIMAL and Pham
+    and Bera do (a colliding move is not carried out and costs a penalty,
+    about four times a wait there). Asking to follow pays when the agent
+    ahead moves in more than about 31\,\% of cases, so many refused moves are
+    a sensible bet, not a failure to learn. A retrain is not needed to be
+    correct, only to test an improvement.
+\end{itemize}
+
+\section*{What changed in version 4}
+\begin{itemize}[nosep]
+  \item Part 9 corrected. The centralised and section-based controllers
+    already mask cells held or chosen by another agent (the claim mask), so
+    they are never overridden. Only the decentralised controllers, with and
+    without messages, lack such a mask, on purpose, so an agent can follow
+    one that leaves. The weakness is theirs, not the whole model's.
+  \item Part 9 adds a fourth option, masking only cells held by an agent that
+    stood still, which a robot can see.
+  \item The benchmark with messages is queued on the Lenovo.
+\end{itemize}
+
+\section*{What changed in version 3}
+\begin{itemize}[nosep]
+  \item New part 8, the blocked time split, merged into the code as PR
+    \#219.
+  \item New part 9, conflict resolution and the action mask. The author
+    asks whether they would work with real robots, and what the best choice
+    is. No change yet, only the question, the options and what to build.
+  \item New part 10, the plan to 17 December: what runs now, what needs
+    building, and what waits.
+  \item Part 6 adds the benchmark with messages and the conditions for a
+    fine-tune on the benchmark map.
+\end{itemize}
+
+\section*{What changed in version 2}
+\begin{itemize}[nosep]
+  \item Part 6 is corrected. Version 1 read the first benchmark run as a
+    learned habit of standing still. That came from a fault in the check:
+    Ma et al.'s map marks each task cell as a shelf and a workstation at
+    once, a double role no trained policy has seen. With task cells as
+    shelves only, the decentralised controller stands still 4.8 steps per
+    task, not 31, and nearly keeps up. The habit reading is withdrawn.
+  \item The check itself is now verified. On our own test warehouse the
+    benchmark's code gives exactly the result of the normal evaluation, for
+    the centralised and the decentralised controller.
+\end{itemize}
+
+\section*{How to read this}
+This review collects what was agreed in the chat on 26 November. It covers
+the dead-end sentence of the Problem Formulation (already applied as [A145]),
+a new section of Appendix D that sets our warehouse next to the MAPF benchmark
+maps, a new paragraph of the Discussion on the modelling, a fix to the
+sentence on Pham and Bera, and a new check that plays the trained controllers
+on a benchmark map. The fleet reward result goes into the Results first and
+waits for the run with messages, so it stays a mockup here.
+
+Black text stays, \new{green} is new and \old{struck} text goes.
+\note{Notes in brackets} say where a number comes from. Nothing below is in
+the thesis yet, except part 1. The questions are at the end.
+
+\section{Problem Formulation, the dead ends (applied, [A145])}
+In the paragraph on positions with a special role, after ``All four are
+subsets of $V$.''
+
+\new{Each of them is a dead end next to an aisle. An agent comes in from the
+aisle position beside it and leaves the same way.}
+
+\note{Reason: the Discussion leans on this fact, so the reader meets it where
+the warehouse is defined. Appendix D already said it. The layout was always
+built this way, so the model does not change.}
+
+\section{Appendix D, a new section}
+\new{\textbf{Our warehouses next to the MAPF benchmark maps}}
+
+\new{The MAPF benchmark maps are grids. An open cell joins every open cell
+beside it, so an agent can enter it from up to four sides.
+Figure~\ref{fig:app:benchmarkgrids} draws the small warehouse of
+\citet{ma2017lifelong_mapf}, a corner of a warehouse map of the MovingAI
+benchmark \citep{stern2019mapf} and our 16-agent warehouse in the same way. A
+grey line joins two cells an agent can move between.}
+
+\new{On the benchmark maps a task cell lies in a corridor, and other agents
+pass through it. In ours every shelf, workstation, dock and endpoint hangs off
+an aisle with a single neighbour. Table~\ref{tab:app:benchmarkgrids} counts
+this. The MovingAI map names no task cells, so the cells beside a rack are
+counted there.}
+
+\begin{center}
+\includegraphics[width=\linewidth]{benchmark_grids.png}
+
+\small Figure D.x. \new{Three warehouses drawn as grids. On the two benchmark
+maps a task cell lies in a corridor, in ours it is a dead end.}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+map & task cells & share with one neighbour & mean neighbours \\
+\midrule
+\citet{ma2017lifelong_mapf}, $21\times35$ & 200 & 0.00 & 3.0 \\
+MovingAI \lab{warehouse-10-20-10-2-1}, whole map & 2776 & 0.00 & 2.1 \\
+ours, 8 to 64 agents & 56 to 448 & 1.00 & 1.0 \\
+\bottomrule
+\end{tabular}
+
+Table D.x. \new{Task cells and their neighbours on each map.}
+\end{center}
+\note{Script \lab{thesis-progress/scripts/images/benchmark_grids.py}, map file
+in \lab{scripts/images/data/movingai/}. The figure is a first draft for the
+author to look at.}
+
+\section{Results, the fleet reward test}
+\mockup{The fleet reward result, written once the run with messages is
+tested (this evening). Without messages, recounted on the same seeds as the
+long run: served share 0.76 against 0.80 at 16 agents, better on 3 of 20
+seeds, 3 against 6 seeds keep up, locks of 200 steps on 3 against 0 seeds.
+At 32 agents 0.40 against 0.53, at 64 agents 0.07 against 0.32 with locks on
+19 of 20 seeds. One run per controller.}
+
+\section{Discussion, a new paragraph}
+Placed after ``What could have been done differently''.
+
+\new{\textbf{What the model should have done differently.} Three choices in
+the model likely made the learned controllers' task harder than it needed to
+be.}
+
+\new{The reward charges the agent that was stopped, not the agent in the
+way. When conflict resolution refuses a move, the refused agent pays, although
+the agent standing in its way caused the wait. A better reward would also
+charge the agent that causes the delay. The simulator already knows which
+move each agent wanted, where each agent stands and whom conflict resolution
+refused, so it can name the agent in the way. An agent that waits for a good
+reason, in line at a workstation, would not pay, and in a chain only the
+agent at the front would. \citet{pham2024optimizingcrowdawaremultiagentpath}
+train their network to predict which agent blocks another, as an extra
+target and not as a reward. Charging the blocker through the reward is
+suggested here and was not tested.}
+
+\note{Removed from version 1: ``waiting costs less than moving''. For an agent
+with a task a chosen wait costs about $-0.2$ and a step closer earns about
+$+0.9$, so waiting is cheaper only than a detour.}
+
+\new{A shared reward is not the fix. With a bonus shared by the fleet the
+decentralised controller served less, and it locked more as the fleet grew
+(Section~\ref{sec:exp:results}).} \mockup{one sentence pointing to the
+Results.} \new{Most of a shared bonus comes from what the other agents do, so
+it tells an agent little about its own move. It is also paid whether the
+agent works or waits.}
+
+\new{The warehouse is harder than a benchmark grid. Every shelf, workstation,
+dock and endpoint is a dead end, and some aisles end blind. One agent standing
+in front of a dead end closes it, and an agent inside must leave the way it
+came. On the MAPF benchmark maps a task cell lies in a corridor with two or
+three neighbours (Appendix~\ref{app:instances}). Token Passing reserves its
+path ahead, so it never meets such a block. A learned agent sees it only when
+it arrives.}
+\mockup{one or two sentences from the benchmark check (part 6). First result
+after the fix: on the open map of Ma et al.\ the decentralised controller
+nearly keeps up with Token Passing and stands still 4.8 steps per task,
+against 13 to 26 per pick in our warehouse.}
+
+\textbf{In the threats to validity}, the last item:
+
+\old{A shared reward for the decentralised controller, which would give it a
+reason to back out, is left to future work.}
+\new{A shared reward was tried for the decentralised controller and did not
+help (Section~\ref{sec:exp:results}).}
+
+\section{Discussion, the sentence on Pham and Bera}
+In ``Relation to earlier work''.
+
+\old{They add a reward for the whole team, a penalty for hindering others and
+a reward for avoiding crowds,}
+\new{Every agent gets a team reward once all agents reach their goals and a
+reward for leaving a crowded area, and the network is also trained to predict
+which agent blocks another,}
+and their success falls sharply at 32 and 64 agents once the crowd-aware
+reward is removed.
+
+\note{Checked in the paper (arXiv 2309.10275v3). Their reward, Section III-D,
+Eq.~8, has five terms: move $-0.3$, collision $-2$, standing still $-0.5$
+away from the goal, team reward $+20$ when all agents reach their goals, and
+the crowd term $\pm0.5$. There is no hindering penalty in the reward. The
+blocking label is in Section III-B, an agent on another's shortest path that
+forces a detour of at least ten steps, trained as an extra supervised loss
+(Eq.~5). The ablation claim at 32 and 64 agents has NOT been checked against
+Section IV-D yet, see question 4.}
+
+\section{A new check, the trained controllers on a benchmark map}
+\note{For Appendix K (checks), next to the Token Passing check on the same
+map. Not part of an RQ. It tests why the learned controllers fall behind.}
+
+\new{\textbf{The learned controllers on the map of Ma et al.} The trained
+16-agent policies play the small warehouse of \citet{ma2017lifelong_mapf}
+with their sequence of 500 tasks, next to Token Passing on the same
+sequence. Everything that belongs to the controller stays as trained, the
+windows, the messages, the conflict resolution and the assignment rule. Only
+the map and the task stream change. The map has no stock and no orders, and a
+task cell is both where a task is picked up and where it is delivered.}
+
+\new{The policies never trained on a grid. A weak result can come from the
+grid itself or from how far a policy carries over, as in the test of scale.}
+
+\new{Every task cell of the map is given the role of a shelf. A task then
+goes from shelf to shelf, which the model already has, since a pick starts
+at a shelf and a put-away ends at one.}
+\note{Ma et al.'s map, as the Token Passing check builds it, marks each task
+cell as a shelf and a workstation at once. No trained policy has seen that,
+and the centralised policy then never stepped onto its target (an agent
+swung between two cells four steps from its pickup, no pickup in 300 steps).
+Token Passing reads no roles, so its runs are the same either way. Stock on
+every shelf was tried and changed nothing.}
+
+\textbf{Verification.} One episode of our own 16-agent test warehouse (seed
+200000, 300 steps) was played through the normal evaluation and through the
+benchmark's code. Throughput, served share, service, travel and blocked
+time, backlog and longest stand-still are all the same, for the centralised
+and the decentralised controller.
+
+First result after the fix, one seed (10 agents, one task every 5 steps,
+seed 0), all 500 tasks finished by every controller:
+
+\begin{center}\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & makespan & service time & wait for an agent & travel & blocked \\
+\midrule
+learned, decentralised & 2578 & 84 & 36 & 43 & 4.8 \\
+learned, centralised & 4035 & 800 & 721 & 73 & 6.0 \\
+Token Passing & 2549 & 34 & 1.3 & 32 & 0.7 \\
+Ma et al.\ Table 1, Token Passing & 2532 & 38.5 & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Reading.} On the open grid the decentralised controller nearly keeps
+up. Its makespan is 1\,\% above Token Passing's, and it stands still 4.8
+steps per task, against 13 to 26 per pick in our warehouse. That supports
+the layout point of part 4. The centralised controller finishes every task
+but travels more than twice as far as it needs to (73 against 32), so it
+wanders on the grid. Its pooling reads the whole map, 635 cells against
+about 368 in training, which may be why it carries over worse.
+
+\mockup{Running on the Lenovo on the fixed code: the learned centralised
+controller at 10, 30 and 50 agents, one task every 5 and every 2 steps,
+seeds 0 to 4, with Token Passing on each sequence. Our warehouse has about
+23 positions per agent. Ma et al.'s map has 63 at 10 agents, 21 at 30 and 13
+at 50, so 30 agents is about as crowded as ours.}
+
+\textbf{Not done yet.}
+\begin{itemize}[nosep]
+\item The other learned controllers (section-based, decentralised, with
+  messages) on the same grid of runs.
+\item Token Passing with our oldest-first assignment. Token Passing takes the
+  nearest task, ours the oldest, so part of the gap in service time is the
+  assignment rule.
+\item Why the centralised controller wanders on the grid. A trace of where
+  its agents go, as for the double-role fault.
+\item The large map of Ma et al.\ ($81\times81$, 100 to 500 agents, 1000
+  tasks, only Token Passing reported there), later.
+\end{itemize}
+
+\textbf{Also to run.} The decentralised controller with messages on the same
+grid, since RQ4 is about messages.
+
+\textbf{A fine-tune on the map (discussed, not planned).} Training a few
+iterations on Ma et al.'s map asks a different question, how fast a policy
+adapts, and is a fair test only as its own condition. The budget is fixed
+before any result is seen. Training and validation use other task sequences
+and seeds than the test. Both the untrained and the fine-tuned result are
+reported. Ideally the same budget is also trained from random weights. The
+untrained test stays the main side result, because it asks the same question
+as the test of scale, whether a policy carries over without new training.
+\note{References to check before citing: PRIMAL trains on random grids and
+tests on maps it never saw. Transfer in reinforcement learning, for example
+the survey of Taylor and Stone (2009). PRIMAL2, Damani et al.\ (2021), for
+learned lifelong MAPF.}
+
+\textbf{What ``normal'' is.} Ma et al.\ ran 10 to 50 agents on the small map
+and 100 to 500 on the large one. One-shot MAPF benchmarks and newer lifelong
+work go to hundreds or thousands of agents \note{from memory, not checked,
+not to be cited without a source}.
+
+\section{The large map, our Token Passing is faster than the published one (new in version 6)}
+\note{For Appendix K, the end of the section on the large warehouse, and one
+sentence in Chapter 8 (Results). Task B of \lab{bench\_large\_tasks.md}. Nothing
+here is applied to the thesis.}
+
+\textbf{Why it is worth keeping.} The large map does two jobs. It checks our
+Token Passing against the published numbers, and it tests how far the 16-agent
+policies carry over to a map about 18 times larger. The second job does not
+depend on the first. The best learned arm, decentralised, is $2.7$ times
+slower than the \emph{published} Token Passing at 100 agents (1267 against
+463) and still $1.7$ times slower at 500 (487 against 284). Our faster Token
+Passing makes the gap larger, so the conclusion holds against either.
+
+\textbf{What was checked (2026-11-29).}
+\begin{itemize}[nosep]
+\item The paper defines service time as the mean steps from a task joining the
+  task set to its finish. Ours is the same. The arXiv text and the authors'
+  slides give the same numbers and the same ``$81\times81$''.
+\item Figure 7 of the paper shows finished tasks per 100 steps. Read by eye,
+  the 100-agent curve holds about 1000 tasks and gives a mean service time of
+  about 470 (table 463). So it is the same measure.
+\item The slides give the small map as $21\times35$, which our pattern gives
+  exactly. The large map is the same picture as in the paper. It shows 8 shelf
+  blocks across and agents on both sides, which is our $81\times101$ map.
+\item No code and no map is published. The MAPF benchmark sites list only
+  one-shot maps. A Zenodo record with the same acronym is a different problem.
+\item The paper leaves open the order the token is given in, how ties are
+  broken, and which of the 632 cells the agents start on.
+\item Our path search keeps a cell for one step before and after an agent,
+  which the paper's does not. That should make ours slower, not faster.
+\item The curves differ from the start. Their first task finishes after about
+  45 steps and ours after about 25. Their runs also have a long tail, from
+  step 600 to about 1050 at 100 agents. Ours ends at about 880.
+\end{itemize}
+
+\textbf{Appendix K, the end of the section on the large warehouse.}
+
+\old{Token Passing finishes all 1000 tasks on every seed, and its seeds agree
+closely. Its service time is $20\%$ to $42\%$ shorter than the published one,
+and the gap grows with the fleet. On the small warehouse the gap was $8\%$. The
+large warehouse is therefore not a check of Token Passing.}
+
+\new{Token Passing finishes all 1000 tasks on every seed, and its seeds agree
+closely. Its service time is $20\%$ to $42\%$ shorter than the published one,
+and the gap grows with the fleet. On the small warehouse the gap was $8\%$.
+The reason is not known.}
+
+\new{The definition of service time is the same as in the paper, and the plot in
+the paper agrees with its own table, so it is the same measure. The map
+follows their figure, and the figure shows agents starting on both sides, as
+ours do. The paper leaves three things open. It does not say in which order
+the agents are given the token, how ties are broken, or which of the 632 cells
+the agents start on. No code or map is published. Our path search is also
+stricter than theirs, since it keeps a cell for one step before and after an
+agent. That should make ours slower, not faster.}
+
+\new{The published curves show one more difference. Their first task finishes
+after about 45 steps and ours after about 25, and their runs have a long tail.
+So their agents are slower from the start, and more so with larger fleets. The
+cause stays unexplained, and the large warehouse is therefore not a check of
+Token Passing.}
+
+\new{This does not change what the table says about the learned controllers.
+They are slower than both versions of Token Passing at every fleet size. The
+comparison in the thesis uses our own Token Passing on the same tasks.}
+
+\old{Where the agents start explains only a small part. \ldots{} So the choice
+moves the result by up to about 35 of the 90 steps of the gap at 100 agents.}
+\new{(Kept, cut to one clause.) Where the agents start moves the result by up
+to about 35 of the 90 steps at 100 agents, and cannot explain a gap that grows
+with the fleet.}
+\note{The rough path count that follows in the appendix stays as it is.
+Positions from the figure are read by eye, so the text says ``about''.}
+
+\textbf{Chapter 8, Results, one sentence.}
+\new{On the small map our Token Passing is within about 10\,\% of the
+published one. On the large map it is faster than the published one for a
+reason we could not find, and the learned controllers are slower than both.}
+
+\section{Lock thresholds, for the record}
+Replays at 50 and 100 steps are done (all 215 match their rows), see
+\lab{results/L_results/scaling/perf/locks_README.md}, ``Step 2c''. The order of
+the controllers is the same at 50, 100 and 200. At 50 the decentralised
+controller already ``locks'' on 11 of 20 seeds at 8 agents, where Token
+Passing waits at most 20 steps, so 50 counts normal waiting. Nothing in the
+thesis changes until the threshold is chosen (question 5).
+
+\section{The blocked time split (merged, PR \#219)}
+Blocked time counts every step an agent stands still while it holds a task,
+a wait it chose and a move that conflict resolution turned into a wait
+alike. The thesis defines it so (``Where the time goes'', eq:waiting). Each
+row now also holds the two parts, the overridden waits and the chosen ones,
+which add up to the blocked time. Nothing else changes. One episode played
+on the old and the new code gives the same value for every earlier field.
+
+First reading, one episode of our warehouse (decentralised, test seed
+200000, 1000 steps): blocked 10.8 steps per pick, of which 7.8 overridden
+and 3.0 chosen. So the decentralised agents mostly stand still because a
+move they asked for was refused, not because they chose to wait.
+
+\note{The main results get the split only by a replay with the new code, as
+for the lock measure, where each replay must give its original row back.
+The benchmark rows from now on carry it.}
+
+\section{Conflict resolution and the action mask (open)}
+\textbf{The author's question.} Would our way of handling conflicts work
+with real robots, and what is the best choice?
+
+\textbf{What the model does.} Two masks shape the choice
+(Method, \lab{sec:method:resolution}).
+\begin{itemize}[nosep]
+\item The action mask leaves every edge of an agent's vertex open, also into
+  a vertex another agent holds.
+\item The claim mask, for the centralised and section-based controllers
+  only, switches off a vertex an earlier agent of the same decision chose
+  and a vertex held by an agent that has not chosen yet. So conflict
+  resolution never overrides a centralised agent, and a section-based agent
+  only at a zone border.
+\item The decentralised controllers, with and without messages, have no
+  claim mask. Their agents choose at the same time, so an agent cannot know
+  whether the agent ahead will leave. It may ask for that vertex and follows
+  if the other one leaves. If not, conflict resolution refuses the move and
+  the agent pays the wait cost plus a small override penalty
+  (\lab{reward_function.py}: $c_{\mathrm{wait}} + n_{\mathrm{blocked}}$ against
+  $c_{\mathrm{wait}}$ for a chosen wait). The Method says any positive
+  weight is enough.
+\end{itemize}
+
+\textbf{What is realistic and what is not.}
+\begin{itemize}[nosep]
+\item Realistic: a robot that wants an occupied cell stops. A real robot
+  senses the other one and waits. The claim mask of the centralised
+  controller fits a central system that knows every robot.
+\item Not realistic for the decentralised controllers: conflict resolution
+  sees every agent's intended move at once and decides centrally. A fleet
+  that only talks to its neighbours has no such view.
+\item Why agents are refused so often: a decentralised agent cannot see
+  whether the agent ahead will move. Asking for its cell earns about $+0.9$
+  if it moves and costs about $-0.7$ if not, against $-0.2$ for waiting, so
+  asking pays whenever the agent ahead moves on in more than about 31\,\% of
+  cases. Many refused moves (7.8 of 10.8 blocked steps, one episode) are a
+  sensible bet, not a failure to learn. The penalty is of the same order as
+  PRIMAL's and Pham and Bera's, where a colliding move costs about four times
+  a wait (ours 3.5 times).
+\end{itemize}
+
+\textbf{The options for the decentralised controllers, to be checked in the
+literature first.}
+\begin{enumerate}[nosep]
+\item Mask every occupied neighbour. Simple and local, but an agent could no
+  longer follow one that leaves, so traffic in a line slows down.
+\item Mask only a neighbour held by an agent that stood still in the last
+  step. A robot can see that, and following a moving agent stays possible.
+\item Keep the masks, but charge a refused move clearly more than a wait (as
+  PRIMAL charges a colliding move), or charge the agent in the way (part 4).
+\item Reserve ahead, as Token Passing does. That needs central planning and
+  is the reference, not a learned controller.
+\end{enumerate}
+\note{Options 1 to 3 change the model and need new training of the
+decentralised arms, about 10 to 12 hours per arm on the PC. See part 10.}
+
+\textbf{For the Discussion.} Not ``our model is wrong'', but: the decentralised
+controllers have no mask from what they can see, the positions of their
+neighbours. They follow by asking for an occupied cell and are often refused,
+because they cannot see whether the agent ahead will move. A mask on
+neighbours that stood still in the last step would avoid most refusals and
+keep following possible. It was not tested. A retrain would test an
+improvement, it is not needed for the model to be correct.
+
+\section{Discussion, what the traces say (new in version 7)}
+Numbers from \lab{wait_cause_tasks.md}, W-2 and W-5 to W-8. Sampled replays of the
+16-agent test seeds (200000 to 200004, both decentralised controllers) and the
+large warehouse at 100 agents. Nothing here is in the thesis yet.
+
+\textbf{Replaces} the first green paragraph of ``What the model should have done
+differently'' (``The reward charges the agent that was stopped\ldots'').
+
+\new{The reward charges the agent that was stopped, not the agent in the way.
+In the sampled test runs at 16 agents one turn in seven is a refused move. In
+59 percent of these the agent in the way was itself refused, in 30 percent it
+moved, and in 11 percent it had chosen to wait. Following each chain of refused
+agents to its end, 13 percent end at an agent that chose to wait. Only there
+does the agent in the way pay nothing for staying, so only there would a charge
+on it help. Half end in a pair of agents that each want the other's vertex, or
+in the agents lined up behind such a pair. Both agents of a pair are refused and
+both pay, so nobody goes uncharged. A reward that charges the agent in the way
+would reach about one refused move in seven. It was not tested.}
+\note{237\,000 refused moves of 1.6 million agent-turns, 10 runs. Counted per turn,
+so a long standoff weighs more than a short one. Shares from
+\lab{w2\_blockers.py}: 59, 30, 11 percent, and by the end of the chain 49, 38,
+13 percent.}
+
+\new{\textbf{The pairs are short, and the policy's own randomness ends them.} Every
+ring of refused agents in these runs is a pair. An agent stays in one for a
+median of one turn, and 99 percent of the stays end within nine turns. The
+learned controllers sample their moves, so one of the two soon waits or steps
+aside. A controller that always takes its most likely move does not. In the ten
+runs played that way no task was finished, and in the two traces read the
+refused agents repeat the same move to the end. So nothing in the model breaks
+the tie, only the randomness of the policy does. A rule that lets exactly one of
+two agents keep its place, for example the one that stood still in the last
+step (option 2 of part 9), would end a pair at once. It was not tested.}
+\note{\lab{w2\_rings.py}: 83\,000 agent-turns on a ring, all of size 2, mean stay 1.7
+turns, 9 percent of ring turns in stays above 10 turns, longest 92. Greedy runs:
+\lab{w2/small/*\_greedy*}, longest stand-still 9723 to 9980 of 10\,000 steps.}
+
+\new{\textbf{Why Token Passing keeps up.} It reserves a path before an agent starts to
+move, so two agents never ask for the same vertex and no pair can form. Its
+blocked time is under 2 steps per pick, against 13 to 26 for the learned
+controllers. A learned agent chooses at the same time as the others and cannot
+know whether the agent ahead will move. Refused moves do not explain all of the
+difference. The centralised and the section-based controllers have a claim
+mask, so conflict resolution hardly ever refuses them, and neither keeps up at
+16 agents.}
+
+\new{\textbf{The large warehouse.} There the pairs play no part. After the distance input
+is capped (Appendix~\ref{app:repro:large:cap}) refused moves are 0.4 to 2.4
+percent of the turns of an agent with a task, and chosen waits 5 to 12 percent.
+Most turns move closer to the goal, 61 to 77 percent, but 11 to 14 percent move
+away and 5 to 11 percent move sideways. Closer minus away leaves a net progress
+of 0.48 to 0.65 steps per turn. The trips are long, 173 to 299 steps against 68
+to 98 for Token Passing, and at 100 agents most of the time of a task is spent
+waiting for a free agent. Why so many steps move away from the goal was not
+traced.}
+\note{Capped runs, seed 0, 3000 steps, 20 and 100 agents, both arms
+(\lab{w5\_turns\_capped.py}). A turn is counted when the agent has a task and is
+not on its goal, and distance is the path length on the graph.}
+
+\textbf{Replaces} in ``Why the learned controllers fall behind'':
+
+\old{Why the agents wait this long was not traced. A trace of where they stand and what
+their goal is would show whether they wait before goals that cost them, or for
+another reason.}
+\new{In the 16-agent warehouse more of the lost turns are refused moves (15
+percent of turns) than chosen waits (6 percent). On the large warehouse the
+waiting was traced to one input outside the range of training
+(Appendix~\ref{app:repro:large:cap}).}
+
+\section{Plan to 17 December}
+\textbf{Running now.}
+\begin{itemize}[nosep]
+\item PC: training of the fleet reward run with messages, iteration 23 of
+  42, ends about 17:00. Then its test (Lenovo) and its test of scale (PC),
+  tonight, by themselves.
+\item Lenovo: the centralised controller on Ma et al.'s map, 18 of 30 runs
+  done at 11:40.
+\end{itemize}
+
+\textbf{Needs only a run script, no new code.}
+\begin{itemize}[nosep]
+\item The benchmark with messages, with the split: queued on the Lenovo
+  behind the centralised runs. Section-based control after it, about an hour.
+\item The split for our own 16-agent test episodes, by replay. Congestion-aware
+  storage only would be 80 episodes, about 6 to 10 hours on the Lenovo.
+\end{itemize}
+
+\textbf{Needs reading first, then code and new training.}
+\begin{itemize}[nosep]
+\item Conflict handling (part 9) and the blocker cost (part 4). One option,
+  tested on one arm (decentralised, the arm that locks), is about a day of
+  code and 10 to 12 hours of training plus its test. More than one arm does
+  not fit before 17 December next to the writing.
+\end{itemize}
+
+\textbf{Later or future work.} The large map of Ma et al. A fine-tune on the
+benchmark map.
+
+\section*{Questions}
+\begin{enumerate}
+\item The fleet reward sentence in the Results waits for the run with
+  messages (tested this evening). Agreed?
+\item The layout point. The first corrected result supports it for the
+  decentralised controller. Decide its strength once the centralised runs and
+  the other controllers are in.
+\item The benchmark check. Appendix K with one sentence in the Discussion, as
+  drafted? All four learned controllers, or the centralised one and the
+  decentralised one only?
+\item The current sentence says Pham and Bera's success ``falls sharply at 32
+  and 64 agents once the crowd-aware reward is removed''. Their ablation
+  (Section IV-D) has not been checked, and a summary of it mentions 8 agents.
+  Check it before the sentence stays.
+\item The lock threshold: keep 200, or move to 100?
+\item Token Passing with oldest-first assignment as a second reference row,
+  worth the small code change?
+\item Conflict handling (part 9): read the literature and pick one option
+  (I would try 2 or 3) to test on the decentralised arm before 17 December,
+  or describe it only in the Discussion?
+\item The split for our own test episodes: replay now (about 6 to 10 hours on
+  the Lenovo), or only if the Discussion needs it?
+\item The Discussion sentence ``Here waiting is the cheaper choice, which may
+  be why decentralised agents stand still for so long'' (Relation to earlier
+  work). Waiting is cheaper only than a detour. Reword it, or drop it?
+\item The large map (new part): keep it, with the gap to the published Token
+  Passing stated as unexplained and the conclusion shown to hold against
+  either version? One sentence in the Results, as drafted?
+\item The reward paragraph with the measured shares (new part): replace the
+  first green paragraph with it? It still says the charge on the agent in the way
+  was not tested.
+\item The pairs and the tie. All rings are pairs and end in a turn or two when the
+  policy samples. Describe the stood-still rule only in the Discussion, or try it
+  at evaluation without retraining? The policy was not trained with the mask, so
+  a gain would be a lower bound and a loss would not count against the idea.
+\item The paragraph on the large warehouse says the extra steps away from the
+  goal were not traced. Leave it as a limit, or look at where they happen (aisle
+  ends, around a workstation) in the capped traces first?
+\end{enumerate}
+\end{document}

@@ -1,0 +1,311 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,tabularx,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9f}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\cite}[1]{[\lab{#1}]}
+\newcommand{\Fplace}{F^{\mathrm{place}}}
+\newcommand{\Frank}{F^{\mathrm{rank}}}
+\title{Proposed change, the section Who decides of the Problem Formulation}
+\date{2 December 2026, version 2}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new and \old{struck} text goes.
+\note{Notes in brackets} say why and name the comment of
+\lab{introduction1.md} they answer, here \#27 to \#42. Nothing below is in the
+thesis yet. The section is in \lab{thesis/Chapters/3.ProblemFormulation.tex},
+lines 481 to 646. The subsection The controller is not part of this review. This
+version follows your answers on version 1. The questions that remain are at the
+end.
+
+\section*{Checked first}
+\begin{itemize}[nosep]
+\item \textbf{Lost pallets already have a metric} (\#39). Appendix L has the
+section ``Stock that is lost'', and the Experiments chapter reports it. Nothing
+to add.
+\item \textbf{The occupancy alternative is already named} (\#36b). The limit
+``Crowding read at the shelf'' says that measuring crowding around the shelf or
+on single edges would be more direct. Nothing to add.
+\item \textbf{What $\hat\omega$ counts in the code.} For each shelf, the mean
+number of steps that the picks from it stood still, from assignment to delivery,
+for the picks that finished in a storage period. The Method then averages the
+last five periods. So the whole trip counts, the queue at a workstation
+included. The text said only ``recently'' and did not say this (\#36a).
+\item \textbf{The equations stay.} \lab{eq:estimates}, \lab{eq:storageupdate},
+\lab{eq:updateroom} and \lab{eq:updatearrived} keep their form, as you asked.
+Only the words around them change, and one symbol is renamed (the count of
+order lines, below).
+\item \textbf{The categories reason (\#3)} is already in the paragraph on why a
+rule has a job, and in Items and orders. I keep it.
+\end{itemize}
+
+\section*{Proposed section}
+
+\subsection*{Opening and the table of decisions (\#27, \#28)}
+Two things are decided, and they run on different clocks. The storage rule
+chooses where new stock goes, and it acts once every $\Delta$ steps.
+\new{The controller is the part that runs the agents. It decides which agent
+takes each waiting task and how each agent moves. There are three controllers,
+and they differ in how much each decision covers.} The controller acts
+\old{at every step}\new{each step}. The table sets them side by side.
+\old{The storage rule comes first and the controller after it.}
+\note{The controller is now introduced before the table, so it is not read as
+the warehouse with every agent in it (your first point). The last sentence only describes the text, so it goes. ``Every $\Delta$
+steps'' keeps its word, ``each step'' is lighter.}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+ & \textbf{Acts} & \textbf{Sees} & \textbf{Decides} \\
+\midrule
+\textbf{Storage rule} & \new{Every $\Delta$ steps} & \new{The} stock on the shelves and on its way, the pallets that arrived and two recent numbers & \new{A shelf for each pallet. Under congestion-aware storage, also the order of the shelves for each order line.} \\
+\midrule
+\textbf{Controller} & \new{Each step} & \new{The} whole warehouse, one zone or the surroundings of one agent, by controller & \new{Which agent takes each waiting task. Each agent's move.} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\note{Cells start with a capital, a line separates the rows and the ``decides''
+cell is two sentences, so the reader sees which decision belongs to whom. I did
+not add a row for who creates tasks, because Tasks now says that the warehouse
+creates them (\#19).}
+
+\subsection*{The storage rule, why it has a job (\#29)}
+A rule has a job because the most ordered SKUs change over time.
+\new{In a real warehouse they shift, for example with the season. A fast seller
+should sit where a trip is short, so a rule that follows the orders can cut the
+travel.} \old{If they never changed, fixed storage set well at the start would
+be as good as any rule that reacts.}\new{If they never changed, a fixed
+assignment set well at the start would lose little against a rule that
+reacts.} Categories give a rule a
+place to aim for. The SKUs of a category are only needed at its own
+workstations, so a shelf near them is a good shelf for those SKUs. If every SKU
+could be ordered to every workstation, a shelf close to one workstation would
+be far from the others. Every shelf would then be about as good as any other,
+and storage would have little to gain over placing stock at random.
+\note{``As good as any rule'' was too strong. A rule that reacts can still win
+under steady demand, for example by avoiding a crowded aisle. ``Lose little''
+says what the argument needs. The new sentences give the reason for having a rule that
+reacts, which was missing (your second point).}
+
+\subsection*{The three rules (\#30, \#31)}
+\begin{itemize}[nosep]
+\item Fixed storage $F_{\mathrm{fix}}$ \textit{(unchanged)}.
+\item Demand storage $F_{\mathrm{dem}}$ puts the SKUs ordered most often on the
+shelves with the shortest trip. The trip runs from the dock to the shelf and on
+to a workstation, so a good shelf is close to both. This is the classic slotting
+idea \cite{heskett1963coi,dekoster2007picking}.
+\new{Used alone, it can send the most ordered SKUs down the same few aisles,
+where agents then queue. The next rule is built for that.}
+\item Congestion-aware storage $F_{\mathrm{cng}}$
+\old{does the same, but it avoids}\new{places stock like demand storage, but
+avoids} shelves where agents often stand still, waiting for each other.
+\old{Demand storage alone sends the most ordered SKUs down the same few aisles,
+and agents then queue there.} How long agents stand still at a shelf also
+decides which shelf an order line takes its stock from, so the rule acts on
+every order line and not only when stock arrives. The classic problem has no
+traffic, so this rule adds it.
+\end{itemize}
+\note{``Does the same'' did not say as what (\#30). The sentence about the same
+few aisles is about demand storage, so it moves there (\#31). I wrote it as
+``can send'', since it is the reason for the rule and not a result. The example
+paragraph and the figure stay. The figure change is question 3.}
+
+\subsection*{What a storage rule reads (\#33 to \#37)}
+\textit{The heading was ``What the rule reads''.}
+\new{Demand storage reads the first number below. Congestion-aware storage reads
+both. Fixed storage reads nothing.} No rule knows how the orders will be drawn,
+so no rule knows which SKUs will be ordered most next. A rule only sees the
+orders that have already come in, as a real warehouse does.
+\old{Demand storage and congestion-aware storage choose shelves from what
+happened in the recent past. Fixed storage reads nothing.}
+\old{Demand storage reads only the first number. Congestion-aware storage reads
+both.}
+\note{The sentence on who reads what comes first now, and its old place at the
+end of the paragraph is cut (\#35b, \#37).}
+
+\textbf{The first number.} The first is how often each SKU was ordered. \new{Write
+$\lambda_s(k)$ for the order lines of SKU $k$ that come in at step $s$. The step
+$s$ runs over the last storage period, from $t-\Delta$ to $t-1$. Adding these
+counts gives all the order lines of SKU $k$ in the period, and dividing by
+$\Delta$ gives how many come in per step.} The order estimate $\hat\rho_t(k)$ is
+that average over the last storage period. Order lines are counted and not units,
+because an order line is one pick, so the count says how often a shelf is visited
+and not how much is taken. If tea was ordered 30 times in a period of 100 steps,
+$\hat\rho_t(\mathrm{tea})=0.3$. Formally, the order estimate is
+\[
+  \hat\rho_t(k) = \frac{1}{\Delta} \sum_{s=t-\Delta}^{t-1} \new{\lambda_s(k)} .
+  \qquad \old{\nu^{\mathrm{line}}_s(k)}
+\]
+\old{Write $\nu^{\mathrm{line}}_s(k)$ for the order lines of SKU $k$ that come in
+at step $s$. The order estimate $\hat\rho_t(k)$ is their average over the last
+storage period. The last period is the newest information a rule has.}
+\note{The equation is unchanged except for the letter (\#33 to \#35a).
+$\nu$ looks like the vertex $v$, so the count is now $\lambda_s(k)$. It is the
+count behind the load $\lambda_{\mathrm{task}}$, which is the average number of
+order lines per step over all SKUs. The two never meet in one formula, because
+$\lambda_{\mathrm{task}}$ has a name and no argument. So the letter is reused, and
+the Notation row says so in one clause. The words now say what $s$ runs over,
+what the sum gives and why it is divided by $\Delta$.}
+
+\textbf{The second number.} The second is how long agents stood still on their
+way to each shelf. An agent \old{that moves to a shelf to pick up an item loses
+time}\new{on its way to a shelf loses time} whenever another agent is in its way,
+and then it stands still. \old{This happens in a queue in an aisle, when two
+agents face each other, or in a queue at a workstation.}\new{This happens in a
+queue in an aisle, when two agents face each other, or in a queue at a
+workstation.} Write $\hat\omega_t(v)$ for \old{how many steps an agent picking
+from shelf $v$ recently stood still, on average, whatever the reason}\new{the
+average number of steps that picks from shelf $v$ stood still, from their
+assignment to their delivery, over the picks that finished in the last few
+storage periods. Any cause of standing still counts}. A shelf where this is high
+is one whose picks lose time on the way, so stock that is ordered often is better
+placed elsewhere. The measure follows the picks that go to the shelf, because
+those are the trips that its placement changes. \new{The whole trip counts, so a
+queue at a workstation counts for the shelf too.} It is only a rough sign of
+crowding at the shelf itself.
+\note{(\#36a) It now says which trips count, from where to where, and over which
+picks. The window is ``the last few periods''. The number five is in the Method
+and the Notation table. See question 4.}
+
+\subsection*{The storage update (\#38 to \#40)}
+At a storage update the rule gets \new{five inputs. The first two are the stock on
+the shelves $x_t$ and the stock on its way $x^{\mathrm{in}}_t$. The next is the
+units that arrive, $y_t$. The last two are the two numbers, $\hat\rho_t$ and
+$\hat\omega_t$.} It returns how many pallets of each SKU go to each shelf. Write
+$\varphi_t(k,v)$ for that number. It is a counting function like the storage
+state, \new{one value for every pair of a SKU and a shelf, so $\varphi_t$ is the
+whole placement.} \new{The layout of the warehouse and the categories never
+change, so they are not inputs.} Formally, the part of the rule that places stock
+is
+\begin{equation}
+  \Fplace:\ \bigl(x_t,\ x^{\mathrm{in}}_t,\ y_t,\ \hat\rho_t,\ \hat\omega_t\bigr)
+  \ \mapsto\ \varphi_t : \mathcal{K}\times V_{\mathrm{str}} \to \mathbb{N}_0 .
+  \tag{\lab{eq:storageupdate}}
+\end{equation}
+\new{Read it from left to right. The five inputs go in, and a count of pallets
+for every SKU and shelf comes out. The arrow does not count anything itself. It
+says what the rule turns its inputs into.}
+\note{Your fourth point. The math was not wrong, so the equation is the one of
+the thesis with $F$ written $\Fplace$ (the pair, your sixth point). The words
+now name each input and say what the arrow and $\varphi_t$ are, so the reader
+does not have to guess.}
+
+\new{Two conditions must hold.} No shelf may hold more than its room, with the
+stock on its way and the new pallets counted as already on their shelf. The rule
+places only the pallets that arrived. \new{It only adds pallets and never takes
+any away, and a pallet already on its way keeps the shelf it was given.} The two
+conditions, in the same order, are
+\begin{align}
+  x_t + x^{\mathrm{in}}_t + Q\,\varphi_t &\in \mathcal{X}
+    && \text{no shelf over its room}, \label{eq:updateroom}\\
+  \sum_{v \in V_{\mathrm{str}}} \varphi_t(k,v) &\le \frac{y_t(k)}{Q}
+    \quad \forall k \in \mathcal{K}
+    && \text{only pallets that arrived}. \label{eq:updatearrived}
+\end{align}
+\old{Three conditions must hold. [\dots] The first two, in the same order, are
+[\dots] The third holds because the rule only adds pallets.}
+\new{A placement that meets these two conditions is a valid one.}
+\note{The third condition followed from the others, so there are two, and the
+sentence on adding only is kept in the words (\#39). The two equations and their
+labels are unchanged, and the set $\Phi$ of version 1 is dropped. The paragraph
+on the lost pallet stays unchanged:}
+
+A pallet that fits on no shelf is left unplaced. An unplaced pallet is lost, and
+it is not kept at the dock for a later update. This keeps the model simple. In a
+real warehouse the pallet would wait at the dock, which would need a limit on the
+room at a dock. Its units do not count towards the SKU's next pallet, so an order
+line that waited for them waits for a later one. \textit{(figure unchanged)}
+
+\subsection*{The ranking, merged from ``Under congestion-aware storage'' (\#41)}
+\new{The other job of a storage rule is to rank the shelves an order line takes
+from.} Under congestion-aware storage an order line lists the shelves
+differently. For each shelf it adds the distance to the workstation and the steps
+picks there have recently stood still, $\hat\omega_t(v)$ above. It takes from the
+shelf with the smallest sum first. Say tea is on $A$ and $C$. Picks from $A$ have
+stood still 5 steps on average and picks from $C$ 1 step. Then the order line
+goes to $C$ if $C$ is at most 3 steps farther away. In the pickup rule its
+shelves are then listed by $d_G(v_i,g)+\hat\omega_t(v_i)$ instead, and not by the
+distance alone. \new{Fixed and demand storage keep taking the nearest shelf.}
+
+\old{Fixed and demand storage keep taking the nearest shelf, the plain rule of a
+warehouse that knows nothing about traffic. So the gap between demand and
+congestion-aware storage shows only what reading congestion adds.}
+\new{Congestion-aware storage differs from demand storage in two ways at once,
+where it places stock and how it ranks the shelves. A difference between their
+results therefore cannot be traced to one of the two.}
+\note{(\#41) ``Shows only what reading congestion adds'' was too strong. Two
+things change at once, and the gap cannot separate them. The text now says so, with no ``gap'' and no reference to a later chapter (your fifth point). A
+test that changes one at a time would need new runs, so I did not add it. A limit
+for it is proposed below (question 5).}
+
+\old{A storage rule therefore does two things. It places arriving stock at a
+storage update, and it ranks the shelves an order line takes from. From here on
+$F$ means both parts, and $\mathcal{F}$ holds every rule that places stock under
+the three conditions of a storage update and ranks the shelves for every order
+line.}
+\new{A storage rule therefore has two parts. $\Fplace$ places arriving stock at a
+storage update, and $\Frank$ ranks the shelves an order line takes from. Write
+$F=(\Fplace,\Frank)$ for the whole rule, and $\mathcal{F}$ for every rule whose
+placement is valid and that ranks the shelves for every order line.} The table
+sets the three rules side by side.
+
+\subsection*{The table of the three rules (\#42)}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Rule} & \textbf{Places new stock} & \textbf{Ranks shelves by} \\
+\midrule
+Fixed & At the SKU's home shelf & Distance \\
+Demand & Shortest trip, most ordered first & Distance \\
+Congestion-aware & Shortest trip, away from shelves where agents stand still & Distance plus standing still \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\old{The fourth column, ``what it reads'', and the long cells.}
+\note{Three short columns with a bold header and the small font. The ``reads''
+column is gone, because the paragraph on what a rule reads says it, and the bullets
+keep the reasons (\#42). The home shelf and the nearest shelf with room are
+told in the bullet, so the cell says only the home shelf.}
+
+\section*{Proposed change in Limits of the model (question 5)}
+\new{\textbf{Placement and ranking change together.} Congestion-aware storage
+differs from demand storage in where it places stock and in how it ranks the
+shelves. The two are not tested apart, so a difference between their results is
+the effect of both.}
+
+\section*{Notation table changes}
+Change the row of $\nu^{\mathrm{line}}_s(k)$ in \lab{A.Notation.tex} (line 91) to
+$\lambda_s(k)$, with the clause ``the same letter as the load
+$\lambda_{\mathrm{task}}$, which is its average over all SKUs''. Add $\Fplace$ and
+$\Frank$ next to $F$ (lines 83 and 85), and change the row of $F$ to the pair.
+The same two changes go into \lab{2.Notation.tex}. $\Phi$ and the symbols of the table of decisions are not added,
+because they are local to this section.
+
+\section*{Questions}
+Your answers settled the pair $F=(\Fplace,\Frank)$, the equation of the order
+estimate, the storage update and the sentence on the difference between the
+rules. Three questions from version 1 are still open.
+\begin{enumerate}
+\item The figure of the three rules. Panel (c) shows no pick, while (a) and (b)
+show the orange route to the shelf of the new tea. I propose to add the orange
+pick route to $B$ in panel (c), so all three panels read alike. Shall I redraw
+it?
+\item $\hat\omega$ says ``the last few storage periods'' and the Method gives
+five. Do you want the number in the Problem Formulation, or is ``the last few''
+fine?
+\item Do you want the limit ``Placement and ranking change together'' in the
+limits of the model? It costs nothing. A test that changes one at a time would
+need runs.
+\end{enumerate}
+\end{document}

@@ -1,0 +1,140 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,graphicx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\definecolor{movc}{HTML}{1f4e9f}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\renewcommand{\cite}[1]{[\lab{#1}]}
+\newcommand{\moved}[3]{\textcolor{movc}{\note{moved from #1 to #2} #3}}
+\title{Proposed change, the section A task's life of the Problem Formulation}
+\date{2 December 2026, version 2}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+Black text stays, \new{green} is new, \old{struck} text goes and
+\textcolor{movc}{blue} text moves. \note{Notes in brackets} say why. Nothing
+below is in the thesis yet. This version follows your answers on version 1. The
+section is in \lab{thesis/Chapters/3.ProblemFormulation.tex}, lines 427 to 489,
+and the paragraph on a free agent moves to The current target (line 808).
+
+\textbf{Decided:} keep $t_j^{\mathrm{pickup}}$, keep the long names of the time
+stamps, keep the $j$ and the $t$ in the equations, and say that Token Passing
+parks by its own rule.
+
+\section*{Proposed section}
+
+\subsection*{Opening}
+A task goes through three stages. It waits for an agent, then an agent serves
+it, then it is done. The stages follow the two things a controller does. It
+assigns waiting tasks to agents, and it moves the agents of the active ones.
+\old{Three times mark the changes, when the task is released, when it is
+assigned and when it is delivered. For the tea task $\tau_1$ of
+Figure~\ref{fig:taskroute} these are $5$, $9$ and $14$.}
+
+\subsection*{The three stages}
+\new{Three times mark the changes. A task is released when it comes in, it is
+assigned when an agent gets it and it is delivered when its agent drops it at
+the place it delivers to.} A task is waiting from its release until it is
+assigned. It is active from its assignment until it is delivered. After that
+it is completed. \new{Write $t_j^{\mathrm{released}}$, $t_j^{\mathrm{assigned}}$
+and $t_j^{\mathrm{finish}}$ for these three times of task $\tau_j$.} The three
+sets, in the same order, are the \emph{task stages} of the tasks that exist at
+$t$
+\[
+  \mathcal{Q}_t,\ \mathcal{B}_t,\ \mathcal{C}_t
+  \quad\text{(equation \lab{eq:lifecycle}, unchanged)}
+\]
+\old{Write $t_j^{\mathrm{assigned}}$ for the time task $\tau_j$ is assigned and
+$t_j^{\mathrm{finish}}$ for the time it is delivered.}
+\note{The words come first and carry no symbols. The symbols are given once,
+right before the equation, which keeps its $j$ and its $t$. The $j$ says which
+task and the $t$ says at which step, and a set of tasks that wait \emph{now}
+needs both. The old opening sentence with the three times and the numbers 5,
+9 and 14 is cut, because the figure shows them.}
+
+\begin{center}
+\includegraphics[width=0.85\linewidth]{../../../../scripts/Images/lifecycle.png}
+\end{center}
+\note{The figure is redrawn. The stage bar names the stages in words, so it no
+longer repeats the symbols of the equation. The three stages take three
+colours far apart, waiting yellow, active green and done grey. Active is one
+bar from the assignment to the delivery, because it is one stage. The moment of
+pickup stays as a tick on the line above. ``Done'' now sits under its own
+pale bar after the delivery, in line with ``waiting'' and ``active'', and not
+beside the arrow. The service time stays, because it is the worked example of
+what the section ends on. The caption stays: ``The life of the tea task
+$\tau_1$. Its service time runs from release to delivery, so the wait for an
+agent counts too.''}
+
+\subsection*{Active from assignment}
+A task becomes active when it is assigned, not when its agent reaches the shelf.
+So the trip to the shelf counts as being served. If other agents hold the agent
+up on the way, that time counts as being served, not as waiting. This keeps the
+wait for an agent apart from delays caused by crowding.
+\cite{ma2017lifelong_mapf} instead count a task as waiting until its agent
+reaches the shelf.
+
+\subsection*{The pickup time}
+The pickup time $t_j^{\mathrm{pickup}}$ is when the agent first reaches $s_j$,
+where the task picks up\new{, as the task definition gives it}. The task stays
+active. Only the agent's goal changes, from $s_j$ to where the task delivers,
+$g_j$.
+
+\subsection*{A free agent}
+Only a free agent, one with no active task, can get a new task, so $a_2$ can
+take its next task once $\tau_1$ is delivered.
+
+\subsection*{The service time}
+The service time of task $\tau_j$ is the time from its release until its
+delivery, as in \cite{ma2017lifelong_mapf}. Formally,
+\[ \zeta_j = t_j^{\mathrm{finish}} - t_j^{\mathrm{released}}
+\quad\text{(equation \lab{eq:servicetime}, unchanged)} \]
+
+\section*{Moved to The current target (a subsection of what a decentralised agent sees)}
+\moved{A task's life}{The current target}{%
+A free agent stays where it is. When it stands in another agent's way, it moves
+to the nearest free endpoint, until it gets there or gets a task. In the way
+means on a shelf, workstation or dock of an unfinished task, or on a vertex
+another agent was stopped from moving onto. Without this, an idle agent would
+stay where its last task ended, often on a dock or a workstation, and block the
+next agent that needs it.}
+
+\textit{The two lines after the target equation now read as follows.}
+
+\old{An agent with no task has a target too, the vertex it stands on or, when it
+is in the way, the nearest free endpoint, as in A task's life.}
+
+\new{An agent with no task has a target too. It is the vertex it stands on,
+unless it is in the way. It is in the way when it stands on the shelf,
+workstation or dock of an unfinished task, or on a vertex another agent was
+stopped from moving onto. Its target is then the nearest endpoint that no agent
+stands on or is sent to and that no unfinished task needs, and it keeps that target until it gets there or gets a task. An
+endpoint is a position where an agent can wait out of the way. Without this
+rule, an idle agent would stay where its last task ended, often on a dock or a
+workstation, and block the next agent that needs it. The warehouse sets this
+target for every learned controller. Token Passing parks its idle agents by its
+own rule.}
+
+\note{By this point tasks are defined, so ``an unfinished task'' is clear, and
+the back reference to A task's life is gone. The rule now says that it sets the
+agent's \emph{target}, which is what the code does (\lab{idle\_parking}, the
+parking leaf is the target). It defines an endpoint, which the section on the
+environment only names. The sentence that the warehouse sets it follows your
+wish that the rule belongs to the environment. The Token Passing sentence is
+what the code does and was not in the thesis.}
+
+\section*{Questions}
+\begin{enumerate}
+\item The figure is redrawn in \lab{thesis-progress/scripts/images/lifecycle.py}
+and written to \lab{thesis-progress/scripts/Images/lifecycle.png}. It is not yet
+in \lab{thesis/Images}. I copy it with the change. Are the colours (yellow, green, grey)
+what you wanted?
+\end{enumerate}
+\end{document}
