@@ -1,0 +1,156 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{G}
+
+\begin{document}
+\appendixpaper{Observation depth and reward weights}
+
+% -----------------------------------------------------------------
+\chapter{Observation depth and reward weights}
+\label{app:reward}
+
+% -----------------------------------------------------------------
+\section{Summary}
+\label{app:reward:summary}
+
+A decentralised agent sees only the part of the warehouse within a cost range
+$d_{\mathrm{obs}}$ of where it stands, and every learned controller is trained
+by a reward of several weighted terms (Sections~\ref{sec:method:reads} % [A108] [A176]
+and~\ref{sec:method:rl}). The question is how far an agent sees and how much
+each term of the reward weighs. The two step costs are taken from
+\citet{vanKnippenberg2021} and are not tested here. The observation depth has
+a source in their experiments, if it transfers to these warehouses. The
+delivery reward, the override penalty and the crowding weight have no
+source and are not tested. The discount is % [A142]
+the one of the PPO paper. The
+values this sets in the thesis are $d_{\mathrm{obs}}$, $n_{\mathrm{deliver}}$,
+$n_{\mathrm{override}}$, $n_{\mathrm{crowd}}$ and $\gamma$.
+A depth of 5 covers about 27 vertices at every fleet size. The delivery % [A142]
+reward, the override penalty and the crowding weight keep their values % [A142]
+without a test, the same for every controller. % [A142]
+
+% -----------------------------------------------------------------
+\section{Setting}
+\label{app:reward:setting}
+
+An agent's field of view is the part of the graph it can reach from where it
+stands at a cost of at most $d_{\mathrm{obs}}$ (Section~\ref{sec:method:reads}). Every % [A108] [A176]
+edge of the generated warehouses costs 1, so the range counts edges. One range
+serves observation, crowding and communication. A decentralised agent sees
+nothing beyond it. For the centralised and section-based controllers it does % [A108]
+not limit what they see. It still sets the area over which crowding is % [A108]
+measured and caps the difference in distance label the network reads at % [A108]
+$\pm d_{\mathrm{obs}}$. For the section-based controller it also sets how far % [A108]
+its window reaches past its zone. The crowding feature $\delta_i(t)$ is % [A108]
+the fraction of an agent's field of view that other agents occupy
+\eqref{eq:congestion}.
+
+The reward \eqref{eq:reward} has the six terms of Section~\ref{sec:method:rl}. The discount $\gamma$ sets how far % [A109] [A179]
+ahead the return looks.
+
+These values shape how the learned controllers route. The crowding term is
+not shaping, so it can change which behaviour is % [A108]
+best. Too small a weight next to the step costs does nothing, and too large a
+weight rewards avoiding crowds over delivering. The weight is the same for
+every controller (Section~\ref{sec:method:reads}). The field of view sets % [A108] [A176]
+what a decentralised agent can react to, which is part of how the
+controllers differ.
+
+% -----------------------------------------------------------------
+\section{Method}
+\label{app:reward:method}
+
+The observation depth is taken from \citet{vanKnippenberg2021} if it
+transfers. In their Table~5, on graphs of 1024 nodes, a depth of 5 scores best
+for 32, 64 and 128 agents and close to the best for 16 agents. They tried
+depths 1 to 5 only, and the score still rises at 5 for 32 agents and more, so
+5 is the largest depth they tested rather than a shown optimum. Their depth
+counts edges on a graph shaped like a train yard, and here the range also
+counts edges. To check that it covers a similar part of the graph, the mean
+number of vertices in the field of view at $d_{\mathrm{obs}} = 5$ is counted
+on each warehouse. A training run with depth 3 against depth 5 on the 8-agent
+warehouse is an optional further check.
+% Checked in thesis-progress/papers/knippenberg21a.pdf, Section 6.3 and
+% Table 5 (depth 4 scores 12.62 and depth 5 12.56 at 16 agents).
+
+The progress term restarts with every task. An earlier version charged a % [A138] moved from sec:method:rl
+new task's distance on the step it was handed out. Delivering then cost
+$30$ to $60$ at once against a bonus of $10$, and in training runs at $32$
+agents the agents learned to stop just before the workstation. Counting each
+task from its own start removed that charge (Section~\ref{sec:method:rl}).
+
+The step costs are those of Section~\ref{sec:method:rl}, from Table~1 of \citet{vanKnippenberg2021}. They are not tested % [A179]
+here. The same table pays $+10$ for completing an episode, once every agent
+has reached its goal. Here the delivery reward is paid for every completed
+task, so its size is a choice. It is set to 10, the value of their episode % [A142]
+reward. The override penalty only has % [A179]
+to make an override cost more than a chosen wait, which any
+$n_{\mathrm{override}} > 0$ does, so its size is open. Two training runs at % [A127] results/training/rl_review_2026-11-10
+32 agents set it to 0.1 and to 0, and neither changed the collapse those
+runs were testing. So the penalty did not cause the collapse. Whether it
+helps was not tested.
+
+% [A142] the crowding-weight sweep was never run and is removed.
+
+A discount of 0.99 is the value \citet{schulman2017ppo} use in every
+benchmark of their PPO paper (their Tables~3 to~5). It weighs rewards over
+about the next 100 steps, since $1/(1-\gamma) = 100$, which can be set
+against how long a task takes here.
+% Checked against arXiv:1707.06347, Appendix A.
+
+% -----------------------------------------------------------------
+\section{Results}
+\label{app:reward:results}
+
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the observation depth}
+\label{app:cal:depth}
+
+An agent sees about 27 vertices at every fleet size, because the warehouse % [A142]
+grows by adding blocks of the same depth. That is a seventh of the warehouse % [A142]
+at 8 agents and a fiftieth at 64 (Table~\ref{tab:app:window}). % [A142]
+% [A142] count: current generator, test seeds 200000 to 200004, review_results_red_text_files/window.py
+
+\begin{table}[H]
+  \centering
+  \caption{The field of view at observation depth 5 on each warehouse, as means over the vertices an agent can stand on and five test seeds.} % [A108] [A142]
+  \label{tab:app:window}
+  \begin{tabular}{rrrr}
+    \toprule
+    $m$ & $|V|$ & vertices in the field of view & share of $V$ \\ % [A108]
+    \midrule
+    8  & 184  & 25.9 & 14.1\,\% \\ % [A108] |V| as in tab:instances
+    16 & 368  & 27.5 & 7.5\,\% \\ % [A108]
+    32 & 736  & 27.3 & 3.7\,\% \\ % [A108]
+    64 & 1472 & 28.6 & 1.9\,\% \\ % [A108]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the reward weights}
+\label{app:cal:reward}
+
+The delivery reward, the override penalty and the crowding weight were not % [A142]
+swept. They keep the values of Table~\ref{tab:rlparams}, 10, 0.5 and 0.1, % [A142]
+and every controller trains with the same values. % [A142]
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the discount}
+\label{app:cal:discount}
+
+The discount keeps 0.99, the value of \citet{schulman2017ppo}, which weighs % [A142]
+rewards over about the next 100 steps (Section~\ref{app:reward:method}). % [A142]
+
+% -----------------------------------------------------------------
+\section{Conclusion}
+\label{app:reward:conclusion}
+
+The step costs are cited and are not tested. The observation depth of 5 % [A142]
+comes from \citet{vanKnippenberg2021}, and an agent sees about 27 vertices % [A142]
+at every fleet size. The discount of 0.99 comes from \citet{schulman2017ppo}. % [A142]
+The delivery reward, the override penalty and the crowding weight are set % [A142]
+without a test, and every controller trains with the same values. % [A142]
+
+\end{document}

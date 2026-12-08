@@ -1,0 +1,109 @@
+\ProvidesPackage{mymacros}[2026-09-29 v0.3 Standardized figure macros]
+
+% Required packages
+\RequirePackage{xparse}
+\RequirePackage{graphicx}
+\RequirePackage{caption}
+\RequirePackage{subcaption}
+\RequirePackage{float}
+\RequirePackage{wrapfig}
+
+%-------------------
+% Single Figure Macro
+%-------------------
+% Usage: \myfig[placement]{filename}{caption}{label}{width}
+\NewDocumentCommand{\myfig}{O{htbp} m m m O{1.0\linewidth}}{%
+  \begin{figure}[#1]
+    \centering
+    \includegraphics[width=#5]{#2}
+    \caption{#3}
+    \label{fig:#4}
+  \end{figure}
+}
+
+%-------------------
+% Wrapped Figure (default for single images narrower than the text)
+%-------------------
+% Usage: \mywrapfig[side]{filename}{caption}{label}[width]
+% side:  r (default) right side, placed exactly here. l for the left side.
+%        Uppercase R or L lets wrapfig move the figure to a later paragraph
+%        when it does not fit here. That avoids a clash with a page break,
+%        but it can drift several pages away from its text, so check it.
+% width: a fraction of the text width (0.45, the default) or a length
+%        (0.45\linewidth, 6cm). The image fills that width.
+% Place the macro between paragraphs, directly before the paragraph that
+% should wrap around it. It does not work inside lists, or right before a
+% section heading or display equation.
+\ExplSyntaxOn
+\dim_new:N \l_mymacros_wrap_dim
+\cs_new_protected:Npn \mymacros_set_wrap_width:n #1
+  {
+    \regex_match:nnTF { \A \s* [0-9]* \.? [0-9]+ \s* \Z } {#1}
+      { \dim_set:Nn \l_mymacros_wrap_dim { #1 \linewidth } }
+      { \dim_set:Nn \l_mymacros_wrap_dim { #1 } }
+  }
+\cs_set_eq:NN \MyMacrosSetWrapWidth \mymacros_set_wrap_width:n
+\cs_set_eq:NN \MyMacrosWrapWidth \l_mymacros_wrap_dim
+\ExplSyntaxOff
+\NewDocumentCommand{\mywrapfig}{O{r} m m m O{0.45}}{%
+  \MyMacrosSetWrapWidth{#5}%
+  \begin{wrapfigure}{#1}{\MyMacrosWrapWidth}
+    \centering
+    \includegraphics[width=\linewidth]{#2}
+    \caption{#3}
+    \label{fig:#4}
+  \end{wrapfigure}
+}
+
+%-------------------
+% Single Figure with Angle
+%-------------------
+% Usage: \myfigc[placement]{filename}{caption}{label}{width}{angle}
+\NewDocumentCommand{\myfigc}{O{htbp} m m m O{1.0\linewidth} m}{%
+  \begin{figure}[#1]
+    \centering
+    \includegraphics[width=#5, angle=#6]{#2}
+    \caption{#3}
+    \label{fig:#4}
+  \end{figure}
+}
+
+%-------------------
+% Two Subfigures
+%-------------------
+% Usage: \subfigtwo[placement]{file1}{caption1}{label1}{width1}{file2}{caption2}{label2}{width2}
+\NewDocumentCommand{\subfigtwo}{O{htbp} m m m O{0.48\linewidth} m m m O{0.48\linewidth}}{%
+  \begin{figure}[#1]
+    \centering
+    \begin{subfigure}[b]{#5}
+      \centering
+      \includegraphics[width=\linewidth]{#2}
+      \caption{#3}
+      \label{fig:#4}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{#9}
+      \centering
+      \includegraphics[width=\linewidth]{./Images/#6}
+      \caption{#7}
+      \label{fig:#8}
+    \end{subfigure}
+    %\caption{Main caption if needed}
+  \end{figure}
+}
+
+% ---------------------------------------------------------------------
+% Named equation references. Names live in styles/eqnames.tex.
+%   \nref{eq:x}      -> the vertex rule (3)
+%   \Nref{eq:x}      -> The vertex rule (3)   (sentence start)
+%   \eqnameof{eq:x}  -> vertex rule           (name only)
+%   \nameeq{eq:x}    -> vertex rule (3)       (tables, no article)
+% An equation with no name prints ??eq:x?? and warns in the log.
+% ---------------------------------------------------------------------
+\newcommand{\eqname}[2]{\expandafter\gdef\csname eqn@#1\endcsname{#2}}
+\newcommand{\eqnameof}[1]{%
+  \ifcsname eqn@#1\endcsname\csname eqn@#1\endcsname
+  \else\textbf{??#1??}\PackageWarning{mymacros}{No equation name for #1}\fi}
+\newcommand{\nameeq}[1]{\eqnameof{#1}~\eqref{#1}}
+\newcommand{\nref}[1]{the \eqnameof{#1}~\eqref{#1}}
+\newcommand{\Nref}[1]{The \eqnameof{#1}~\eqref{#1}}

@@ -1,0 +1,101 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{B}
+
+\begin{document}
+\appendixpaper{Parameters and where each value comes from}
+
+% -----------------------------------------------------------------
+\chapter{Parameters and where each value comes from}
+\label{app:params}
+
+Every parameter of the method is listed with its value and the source of
+that value, grouped by the part of the method that uses it. A value is
+\emph{cited} when it is taken from a paper, \emph{derived} when it follows
+from other values by a calculation, \emph{tested} when it is read off a
+calibration run, and \emph{open} when none of these holds yet. A value that
+is only a common default counts as open. \emph{Design} marks a choice of
+the method rather than a number, argued in the section that makes it. A
+reference after the source points to the subsection that holds the test or
+the calculation. Every trained run uses the values given here. The values of the warehouse and
+of the evaluation are in Appendix~\ref{app:instances}, \emph{Warehouse design}
+(Table~\ref{tab:evalparams}). % [A184] moved there with the table % [A109] was "TBD values are fixed before the main runs"
+
+\begin{table}[H]
+  \centering
+  \caption{Storage-rule parameters.} % [A109] no TBD left
+  \label{tab:storageparams}
+  \begin{tabularx}{\linewidth}{@{}l X l >{\raggedright\arraybackslash}p{0.3\linewidth}@{}} % [A108] was {llll}, ran off the page
+    \toprule
+    Parameter & Meaning & Value & Source \\
+    \midrule
+    $\beta$ & congestion weight in \nref{eq:storagegreedy} & 1 & a step standing still counts as a step of travel, \ref{app:cal:beta} \\ % model revision 07, D12, [A93]
+    readings of $\hat\omega_t$ & storage periods averaged in \nref{eq:standstill} & 5 & set, Section~\ref{sec:impl:storage} \\ % [A93] [A108] [A184] app:cal:beta does not set it, the estimate moved to the Implementation chapter
+    service level & share of storage periods the safety stock covers & 0.99 & set, \ref{app:cal:safety} \\ % [A75]
+    $\mathrm{cap}(v_{\mathrm{str}})$ & shelf capacity, the space the fullest starting shelf takes & 52, 56, 54, 52 & derived, \ref{app:storage:shelfcap} \\
+    $\Delta$ & storage period, stock arrives every $\Delta$ steps & 100 & half the drift period, \ref{app:cal:period} \\ % model revision 07, D12 [A108]
+    \bottomrule
+  \end{tabularx} % [A108]
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{RL formulation parameters.} % [A109] no TBD left
+  \label{tab:rlparams}
+  \begin{tabularx}{\linewidth}{@{}l X l >{\raggedright\arraybackslash}p{0.3\linewidth}@{}} % [A108] citations moved to Source, the Meaning column was one word wide
+    \toprule
+    Parameter & Meaning & Value & Source \\
+    \midrule
+    $n_{\mathrm{deliver}}, n_{\mathrm{override}}, n_{\mathrm{crowd}}$ & reward weights in \nref{eq:reward} & 10, 0.5, 0.1 & set, not tested, \ref{app:cal:reward} \\ % [A109] [A142] every config, deliver_reward, override_penalty, congestion_reward_weight
+    $c_{\mathrm{wait}}$ & wait cost in \nref{eq:reward}, below the cheapest edge & 0.2 & cited, \citet{vanKnippenberg2021}, their Table 1 \\ % [A30] [A43] [A108]
+    $c_{\mathrm{move}}$ & move cost in \nref{eq:reward} & 0.1 & cited, \citet{vanKnippenberg2021}, their Table 1 \\ % [A43] [A108]
+    $\gamma$ & discount in \nref{eq:objective} & 0.99 & cited, \citet{schulman2017ppo}, their Table 3, \ref{app:cal:discount} \\ % [A108] set by app:reward and app:training, every config
+    $d_{\mathrm{obs}}$ & cost range of \nref{eq:localsubgraph}, also bounds \nref{eq:commgraph} and \nref{eq:congestion} & 5 & cited, \citet{vanKnippenberg2021}, their Table 5, checked in \ref{app:cal:depth} \\ % [A108] set by app:reward:method, every config
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Model architecture parameters.}
+  \label{tab:modelparams}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth} X >{\raggedright\arraybackslash}p{0.13\linewidth} >{\raggedright\arraybackslash}p{0.17\linewidth}@{}} % [A109] was {lp{0.45\linewidth}ll}, ran off the page
+    \toprule
+    Parameter & Meaning & Value & Source \\
+    \midrule
+    $L$ & rounds of \nref{eq:msgpass} & 2 & open, not tuned, \ref{app:cal:rounds} \\ % [A109] num_rounds, every config
+    hidden width & $\mathrm{NBR}_r,\mathrm{UPD}_r$, FC layers & 32 & open, not tuned, \ref{app:cal:width} \\ % [A109] hidden_width
+    head width & hidden layer of the move, wait and value heads & 32 & open, not tuned, \ref{app:cal:width} \\ % [A109] head_hidden_width
+    one pass per agent & in the wider controllers, in priority order, with that agent's $\eta_i$, the earlier choices and shared weights & fixed & design \\ % [A8] [A29] [A32] [A109]
+    claim mask & $M^{\prec}_i$ of \nref{eq:claimmask}, wider controllers only & fixed & design \\ % [A32] [A109]
+    pooled embedding & mean over the vertices the controller owns, \nref{eq:pooledreadout}, none for the decentralised controller & fixed (ablation, none) & design \\ % [A29] [A109]
+    window padding cap & vertices per padded window, set to the largest window so that none is truncated & fixed & derived \\ % [A29]
+    zones $p$ & number of zones of \nref{eq:partition}, blocks of neighbouring aisles & 3 & set \\ % [A29] [A109] num_zones, every config, no sweep run
+    communication rounds & hops of $G^{\mathcal{A}}_t$ a message travels per timestep & 1, fixed & design \\
+    policy head & per-edge $\mathrm{SCORE}_\theta$ and $\mathrm{SCORE}^{\mathrm{wait}}_\theta$, \nref{eq:edgescore} & fixed & design \\ % [A17]
+    critic input & value head reads the policy's embedding $z_i$ in every controller & same window as the policy & design \\ % [A13] [A109]
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{PPO training parameters.}
+  \label{tab:trainparams}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth} X l >{\raggedright\arraybackslash}p{0.27\linewidth}@{}} % [A108]
+    \toprule
+    Parameter & Meaning & Value & Source \\
+    \midrule
+    learning rate, clip $\epsilon$, GAE $\lambda$ & PPO core & $3\times10^{-4}$, 0.2, 0.95 & cited, \citet{schulman2017ppo}, their Tables 3 and 1, \ref{app:training:method} \\ % [A108] set by app:training, every config
+    minibatch size, epochs per update & PPO core & 128, 5 & open, not tuned, \ref{app:cal:ppo} \\ % [A109] every config
+    rollout length & steps gathered per update, one whole episode per runner & 1 episode & set, \ref{app:cal:ppo} \\ % [A109] training/config.py, complete_episodes
+    entropy coeff., value-loss coeff. & PPO core & 0.02, 1.0 & open, not tuned, \ref{app:cal:ppo} \\ % [A109] every config
+    KL penalty, value-loss clip & starting weight and target of the KL penalty added to the clipped loss, clip of the value loss & 0.2, 0.01, 10 & open, RLlib default, \ref{app:cal:ppo} \\ % [A109] build_ppo_config leaves use_kl_loss, kl_coeff, kl_target, vf_clip_param at their RLlib 2.57.0 defaults
+    seed counts & disjoint training, validation and test seeds & 250, 5, 20 & set \\ % [A109] train/validation/test_seed_count, every config
+    training budget & environment steps per learned controller, one per timestep, on episodes of 2000 steps, equal across controllers & 500\,000 & set, \ref{app:cal:budget} \\ % [A32] [A109] training_budget_env_steps, horizon
+    longer training & more steps for the 16-agent runs, from their checkpoints, on episodes of 16\,000 steps & 2\,000\,000 & set, \ref{app:cal:budget} \\ % [A109] fleet_16/<arm>/<regime>_long
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}

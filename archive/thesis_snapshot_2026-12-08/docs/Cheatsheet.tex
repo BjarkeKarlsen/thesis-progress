@@ -1,0 +1,39 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+\onecolumn
+
+\footnotesize
+\begin{longtable}[H]{p{3cm} | p{4.5cm} | p{4.5cm}}
+\caption{Mathematical notation used in the thesis.} \label{tab:mathlist} \\
+
+\textbf{Symbol} & \textbf{Description} & \textbf{Definition / Notes} \\ \hline
+$\mathcal{O}$ & Joint observation space & $\mathcal{O} = \mathcal{O}^1 \times \mathcal{O}^2 \times \dots \times \mathcal{O}^n$ \\ \hline
+$\mathcal{O}^i$ & Observation space of agent $i$ & Local FOV observation: $10 \times 10 \times 4$ tensor (grid, obstacles, neighbors, neighbors’ goals) plus goal position [6][21] \\ \hline
+$\mathcal{A}$ & Joint action space & $\mathcal{A} = \mathcal{A}^1 \times \mathcal{A}^2 \times \dots \times \mathcal{A}^n$ \\ \hline
+$\mathcal{A}^i$ & Action space of agent $i$ & Five discrete actions: $\{\text{N}, \text{E}, \text{S}, \text{W}, \text{Stay}\}$ [6][21] \\ \hline
+$\mathcal{N}$ & Set of agents & $\mathcal{N} = \{1, 2, \dots, n\}$, where $n = |\mathcal{N}|$ is the number of agents [6] \\ \hline
+$a_i$ & Agent $i$ & Individual agent indexed by $i \in \mathcal{N}$ [6] \\ \hline
+$P_i$ & Planned path for agent $i$ & $P_i = \{p_0, \dots, p_T\}$, sequence of grid cells from start $s_i$ to goal $g_i$ [6] \\ \hline
+$s_i$ & Start position of agent $i$ & Grid cell where agent $i$ begins [6] \\ \hline
+$g_i$ & Goal position of agent $i$ & Target grid cell for agent $i$ [6] \\ \hline
+$o_t^i$ & Observation of agent $i$ at time $t$ & $o_t^i \in \mathcal{O}^i$, local FOV input to policy network at timestep $t$ [6] \\ \hline
+$a_t^i$ & Action of agent $i$ at time $t$ & $a_t^i \in \mathcal{A}^i$, one of five discrete moves at timestep $t$ [6] \\ \hline
+$r_t^i$ & Reward of agent $i$ at time $t$ & Scalar reward used in discounted return; CRAMP uses task-specific rewards and penalties [6] \\ \hline
+$\gamma$ & Discount factor & $\gamma \in [0,1)$, used in $R_t = \sum_{k=0}^\infty \gamma^k r_{t+k}$ [6] \\ \hline
+$R_t$ & Discounted return from time $t$ & $R_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$ [6] \\ \hline
+$\pi^i$ & Policy of agent $i$ & $\pi^i(a_t^i \mid o_t^i)$, probability of action given observation [6] \\ \hline
+$V(o_t^i)$ & Value estimate for agent $i$ & Critic output estimating expected return from $o_t^i$ [6] \\ \hline
+$A(o_t^i, a_t^i)$ & Advantage for agent $i$ & $A(o_t^i, a_t^i) = \sum_{k=0}^{K-1} \gamma^k r_{t+k}^i + \gamma^K V(o_{t+K}^i) - V(o_t^i)$ [6] \\ \hline
+$\mathcal{L}_\pi$ & Policy loss & $\mathcal{L}_\pi = \epsilon H - \sum_{t=0}^{T} \log(\pi(a_t \mid o_t)) A(o_t, a_t)$ with entropy term $H$ [6] \\ \hline
+$\mathcal{L}_{\text{value}}$ & Value loss & $\mathcal{L}_{\text{value}} = \sum_{t=0}^{T} (V(o_t) - R_t)^2$ [6] \\ \hline
+$\mathcal{L}_{\text{block}}$ & Blocking loss & Binary cross-entropy for predicting whether ego agent blocks others [6] \\ \hline
+$\mathcal{L}_{\text{valid}}$ & Validity loss & Loss for predicting action validity (collision / out-of-bounds) [6] \\ \hline
+$\mathcal{L}_{\text{total}}$ & Total training loss & $\mathcal{L}_{\text{total}} = \mathcal{L}_\pi + \mathcal{L}_{\text{value}} + \mathcal{L}_{\text{block}} + \mathcal{L}_{\text{valid}}$ [6] \\ \hline
+$G$ & Communication graph & $G = (V, E)$, where $V$ are agents and $E$ encode local proximity / communication links [6] \\ \hline
+$N$ & Number of agents in local FOV & Used in GNN embeddings: $N \times 512$ node feature matrix before pooling [6] \\ \hline
+
+\end{longtable}
+
+\end{document}

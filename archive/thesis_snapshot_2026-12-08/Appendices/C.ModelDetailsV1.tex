@@ -1,0 +1,883 @@
+% C.ModelDetails.tex
+% This need to be compared against the C.ModelDetails.tex and then end out with only one document
+
+\documentclass[../main.tex]{subfiles}
+
+\begin{document}
+
+\chapter{Model details}
+\label{app:details}
+
+This appendix gives the formal details behind the model of
+Chapter~\ref{chap:problem}. It is organised by the part of the system it
+completes: the core model, storage, controllers and learning, and evaluation.
+The main text states the objects needed to follow the research questions;
+this appendix gives the remaining formal definitions, worked examples and
+realisation details.
+
+%----------------------------------------------------------------------
+\section{Core model}
+\label{app:core}
+
+This section collects the formal definitions that complete the warehouse
+environment, the tasks, and the decision problem. It contains no
+implementation choices: those belong to the later sections on storage,
+controllers and evaluation.
+
+%----------------------------------------------------------------------
+\subsection{Warehouse graph and movement}
+\label{app:core:movement}
+
+The warehouse is a finite directed graph \(G=(V,E)\). Its vertices are
+positions and its edges are possible movements. Agents move on the movable
+vertices \(V_{\mathrm{mov}}\), while storage, delivery and receiving vertices
+are distinguished roles within this set.
+
+For a fixed range \(d_{\mathrm{obs}}\) and agent \(a_i\), its field of view at
+time \(t\) is the part of the graph reachable from its current position within
+cost \(d_{\mathrm{obs}}\):
+\begin{equation}
+\begin{aligned}
+V_{i}^{\mathrm{obs}}(t)
+&= \{v \in V_{\mathrm{mov}} :
+d_G(\ell_i(t),v) \le d_{\mathrm{obs}}\},\\
+G_i^{\mathrm{obs}}(t)
+&= G[V_i^{\mathrm{obs}}(t)].
+\end{aligned}
+\label{eq:localsubgraph}
+\end{equation}
+The range is a travel-cost bound rather than a number of edges. With unit edge
+costs, it counts edges; with non-unit costs, a long edge consumes more of the
+range than a short one.
+
+At a vertex \(v\), an agent may wait or move to one of its successors:
+\begin{equation}
+\mathcal{U}(v)
+= \{\text{wait}\}
+\cup \{\text{move to } w : w \in N^{+}(v)\}.
+\label{eq:actions}
+\end{equation}
+Waiting costs \(c_{\mathrm{wait}}\), while moving along an edge \((v,w)\in E\)
+costs \(c_{v,w}\). The realised one-step cost is therefore
+\begin{equation}
+c(v,w)=
+\begin{cases}
+c_{\mathrm{wait}}, & v=w,\\
+c_{v,w}, & (v,w)\in E.
+\end{cases}
+\label{eq:onestepcost}
+\end{equation}
+The separate wait cost is needed because a self-loop \(v,v\) is not an edge,
+so \(c_{v,w}\) is undefined for a wait.
+
+A single-agent transition is legal when the agent waits or moves along one
+edge:
+\begin{equation}
+\ell_i(t+1) =
+\begin{cases}
+\ell_i(t), & \text{if agent \(a_i\) waits},\\
+w, & \text{if agent \(a_i\) moves to } w \in N^{+}(\ell_i(t)).
+\end{cases}
+\label{eq:transition}
+\end{equation}
+
+Because agents share the warehouse, individually legal moves may still
+conflict. Two agents may not end a timestep on the same vertex:
+\begin{equation}
+\ell_i(t+1) \neq \ell_j(t+1)
+\quad \text{for all } i \neq j.
+\label{eq:vertexconflict}
+\end{equation}
+They may also not trade places across one edge:
+\begin{equation}
+\ell_i(t) \neq \ell_j(t+1)
+\quad \text{or} \quad
+\ell_j(t) \neq \ell_i(t+1)
+\quad \text{for all } i \neq j.
+\label{eq:swapconflict}
+\end{equation}
+The vertex rule alone would not prevent a swap, because the two agents occupy
+different vertices after the move.
+
+These are hard feasibility conditions on the realised movement of the fleet. A
+learned policy may propose an infeasible joint action, so a deterministic
+conflict-resolution mechanism enforces the rules after the agents have chosen.
+The same mechanism is used for every controller, so it belongs to the
+environment rather than to any policy.
+
+%----------------------------------------------------------------------
+\subsection{Tasks and the storage-routing coupling}
+\label{app:core:tasks}
+
+A task records when it is released, where it is picked up, where it is
+delivered, which SKU it carries, and how many units it carries:
+\begin{equation}
+j = (t_j^{\mathrm{released}}, s_j, g_j, k_j, q_j),
+\qquad
+k_j \in K,\ q_j \in \mathbb{N}.
+\label{eq:task}
+\end{equation}
+For a pick, \(s_j\) is a storage vertex and \(g_j\) a delivery vertex. For a
+put-away, \(s_j\) is a receiving vertex and \(g_j\) a storage vertex. For a
+shipment, \(s_j\) is a delivery vertex and \(g_j\) a receiving vertex.
+
+A task passes through three disjoint sets over its life:
+\begin{equation}
+\begin{aligned}
+Q_t &= \{j : t_j^{\mathrm{released}} \le t < t_j^{\mathrm{assigned}}\},\\
+B_t &= \{j : t_j^{\mathrm{assigned}} \le t < t_j^{\mathrm{finish}}\},\\
+C_t &= \{j : t_j^{\mathrm{finish}} \le t\}.
+\end{aligned}
+\label{eq:lifecycle}
+\end{equation}
+A task is waiting before assignment, active between assignment and delivery,
+and completed after delivery.
+
+An agent is free exactly when it has no active task:
+\begin{equation}
+\text{agent \(a_i\) is free at time \(t\)}
+\iff
+\nexists j \in B_t \text{ such that } j_i=i.
+\label{eq:free}
+\end{equation}
+
+The pickup rule determines how many units a line takes from each shelf:
+\begin{equation}
+q_i = \min\left(
+q-\sum_{l<i} q_l,\,
+x_t(k,v_i)-r_t(k,v_i)
+\right).
+\label{eq:pickuprule}
+\end{equation}
+
+The stock condition links storage to routing. When a task is created, its
+pickup vertex must hold enough unreserved stock:
+\begin{equation}
+x_t(k_j,s_j)-r_t(k_j,s_j) \ge q_j,
+\qquad t=t_j^{\mathrm{released}}.
+\label{eq:coupling}
+\end{equation}
+This is the formal link between the two layers: the spatial distribution of
+pickup vertices is a function of the storage configuration.
+
+%----------------------------------------------------------------------
+\subsection{Formal decision problem}
+\label{app:core:decision}
+
+The decision problem asks for the storage rule and controller with the
+shortest expected order service time among those that keep up:
+\begin{equation}
+\begin{aligned}
+\min_{F,\pi}\quad
+& \mathbb{E}\!\left[\overline{\mathcal{T}}_{F,\pi}\right]\\
+\text{subject to}\quad
+& \text{\eqref{eq:throughput}},\\
+& \text{\eqref{eq:feasiblestorage}},\\
+& \text{\eqref{eq:transition}},\\
+& \text{\eqref{eq:vertexconflict}},\\
+& \text{\eqref{eq:swapconflict}},\\
+& \text{\eqref{eq:coupling}}.
+\end{aligned}
+\label{eq:decisionproblem}
+\end{equation}
+
+The constraints do not all play the same role. The movement, vertex and swap
+rules hold for every controller by construction, because the same
+conflict-resolution mechanism applies to all of them. The storage feasibility
+and coupling constraints restrict which storage rules and task streams are
+allowed. The throughput constraint restricts which storage-controller pairs
+are compared on service time.
+
+%----------------------------------------------------------------------
+\section{Storage mechanics}
+\label{app:storage}
+
+Storage is decided when stock arrives, and stock already on a shelf never
+moves. The storage rule chooses where each arriving unit goes; it does not
+relocate existing stock.
+
+%----------------------------------------------------------------------
+\subsection{Capacity and feasible configurations}
+\label{app:storage:capacity}
+
+The storage state counts the units of every SKU on every storage vertex:
+\[
+x_t:K \times V_{\mathrm{str}} \to \mathbb{N}_0.
+\]
+A unit of SKU \(k\) consumes \(b_k\) units of capacity, and storage vertex
+\(v\) has capacity \(\mathrm{cap}_v\). The feasible storage configurations are
+\begin{equation}
+X = \left\{
+x \in \mathbb{N}_0^{K \times V_{\mathrm{str}}} :
+\sum_{k\in K} b_k x(k,v) \le \mathrm{cap}_v
+\ \forall v \in V_{\mathrm{str}}
+\right\}.
+\label{eq:feasiblestorage}
+\end{equation}
+
+\paragraph{Worked capacity example.}
+Consider three SKUs and three storage vertices:
+
+\begin{table}[H]
+\centering
+\begin{minipage}{0.55\textwidth}
+\centering
+\caption{A small storage matrix.}
+\label{tab:storagematrix}
+\begin{tabular}{lccc}
+\toprule
+ & A & B & C\\
+\midrule
+tea & 12 & 0 & 5\\
+coffee & 4 & 3 & 0\\
+mugs & 0 & 6 & 2\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\begin{minipage}{0.35\textwidth}
+\centering
+\caption{Per-unit capacity.}
+\label{tab:bk}
+\begin{tabular}{lc}
+\toprule
+SKU & \(b_k\)\\
+\midrule
+tea & 1\\
+coffee & 2\\
+mugs & 1\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+With vertex capacities
+\(\mathrm{cap}_A=20\), \(\mathrm{cap}_B=15\) and \(\mathrm{cap}_C=10\), the
+capacity check is
+\[
+\begin{pmatrix}
+1 & 2 & 1
+\end{pmatrix}
+\begin{pmatrix}
+12 & 0 & 5\\
+4 & 3 & 0\\
+0 & 6 & 2
+\end{pmatrix}
+=
+\begin{pmatrix}
+20 & 12 & 7
+\end{pmatrix}
+\le
+\begin{pmatrix}
+20 & 15 & 10
+\end{pmatrix}.
+\]
+The configuration is feasible. Vertex \(A\) is exactly full, while \(B\) and
+\(C\) have spare capacity.
+
+Capacity couples SKUs. Tea and coffee on the same shelf contribute to the same
+sum, so adding tea at \(A\) can force coffee elsewhere. Equation
+\eqref{eq:feasiblestorage} is therefore a system of \(|V_{\mathrm{str}}|\)
+knapsack constraints, one per storage vertex.
+
+The system starts from a given feasible configuration \(x_0\in X\), supplied
+as part of the problem instance.
+
+
+\subsection{Timing of arriving stock}
+\label{app:storage:timing}
+
+A unit that has been assigned to a shelf but has not yet been delivered is
+counted as occupying capacity at that shelf. It cannot yet be picked, because
+it is not physically present at the shelf until its put-away task is
+delivered.
+
+Let \(x_t^{\mathrm{in}}(k,v)\) denote the units of SKU \(k\) assigned to
+storage vertex \(v\) but not yet delivered. These units contribute to the
+capacity check at \(v\), but they are not part of the stock available for
+picks. A pick can therefore reserve only units that are already on the shelf
+and not promised to another task.
+
+When the put-away task carrying \(q\) units of SKU \(k\) to vertex \(v\) is
+delivered, the storage state changes as
+\begin{align}
+x_t(k,v) &\leftarrow x_t(k,v)+q,\\
+x_t^{\mathrm{in}}(k,v) &\leftarrow x_t^{\mathrm{in}}(k,v)-q.
+\end{align}
+From that timestep, the units are available for future picks.
+
+This timing rule is needed for a consistent simulation: it prevents the model
+from allowing an order to pick stock that has been assigned to a shelf but has
+not yet arrived there. It does not change the central coupling between storage
+and routing. Storage determines where future pickup tasks can be created; the
+timing rule determines when an assigned unit becomes eligible for such a task.
+
+%----------------------------------------------------------------------
+\subsection{Arrivals and starting stock}
+\label{app:storage:arrivals}
+
+How much arrives is set by the orders alone, so it is the same under every
+storage rule. Each SKU is filled up to what the last period’s orders suggest,
+with a margin and a floor, plus the units that order lines still wait for:
+\begin{equation}
+\begin{aligned}
+y_t(k)
+&= \max\left(
+0,\,
+x_t^{\mathrm{up}}(k)+q_t^{\mathrm{wait}}(k)
+-\sum_{v\in V_{\mathrm{str}}}
+\left(
+x_{t^-}(k,v)-r_t(k,v)+x_{t^-}^{\mathrm{in}}(k,v)
+\right)
+\right),\\
+x_t^{\mathrm{up}}(k)
+&= \max\left(
+x,\,
+(1+\alpha)\,\mathrm{unit}_t(k)
+\right).
+\end{aligned}
+\label{eq:arrivals}
+\end{equation}
+Units already on their way to a shelf count as stock, so stock is not ordered
+twice. Reserved units do not count, because they are already promised.
+
+The starting stock is computed once from the popularity at \(t=0\). Each SKU
+starts with what \eqref{eq:arrivals} would fill it up to if the orders of one
+period arrived as expected at \(t=0\). The storage vertices are ordered by
+mean distance to the delivery vertices, and the most popular SKUs fill the
+nearest vertex first.
+
+%----------------------------------------------------------------------
+\subsection{Storage objective and tie-breaking}
+\label{app:storage:objective}
+
+The storage rule chooses a feasible configuration that balances access cost
+against congestion exposure:
+\begin{equation}
+x_t^\star
+= \arg\min_{x}
+\left[
+D(x_t^\-,x)
++
+\lambda K(x_t^\-,x,w_t,\tau_t)
+\right],
+\label{eq:storageobjective}
+\end{equation}
+where the minimum is over the configurations satisfying the conditions of the
+storage update.
+
+The access term \(D\) penalises placing popular SKUs far from the receiving
+side or from the delivery vertices. The congestion term \(K\) penalises
+concentrating predicted traffic onto one corridor. The weights \(\alpha\) and
+\(\lambda\) determine how much each pressure is allowed to win.
+
+Because \eqref{eq:storageobjective} is an optimisation problem, it may admit
+more than one minimiser. The storage rule therefore uses a fixed tie-breaking
+rule, so that the update defines a function rather than a set-valued
+correspondence. The functional forms, weights and placement heuristic are
+specified in the Method chapter.
+
+%----------------------------------------------------------------------
+\subsection{Trip distance}
+\label{app:storage:trip}
+
+The trip distance of a storage vertex combines its distance from the receiving
+side and its distance to the delivery vertices:
+\begin{equation}
+d_{\mathrm{trip}}(v)
+=
+\frac{1}{|V_{\mathrm{rcv}}|}
+\sum_{g\in V_{\mathrm{rcv}}} d_G(g,v)
++
+\frac{1}{|V_{\mathrm{del}}|}
+\sum_{g\in V_{\mathrm{del}}} d_G(v,g).
+\label{eq:tripdistance}
+\end{equation}
+It is used to rank shelves by how expensive it is to serve them from the
+receiving side and to deliver from them.
+
+%----------------------------------------------------------------------
+\section{Controllers and learning}
+\label{app:controllers}
+
+The three learned controllers differ in how many agents one decision covers.
+They share the same assignment rule, conflict-resolution mechanism, encoder
+family and training budget.
+
+%----------------------------------------------------------------------
+\subsection{Controller windows}
+\label{app:controllers:windows}
+
+The warehouse floor is divided into \(p\) disjoint zones:
+\begin{equation}
+\mathcal{Y}
+=
+\{Y_1,\dots,Y_p\},
+\qquad
+\bigcup_{q=1}^{p}Y_q=V_{\mathrm{mov}},
+\qquad
+Y_q\cap Y_{q'}=\varnothing
+\text{ for } q\neq q'.
+\label{eq:partition}
+\end{equation}
+
+The halo of zone \(Y_q\) contains vertices outside the zone but within travel
+cost \(d_{\mathrm{obs}}\) of it:
+\begin{equation}
+H_q
+=
+\left\{
+v\notin Y_q :
+d_G(w,v)\le d_{\mathrm{obs}}
+\text{ for some } w\in Y_q
+\right\}.
+\label{eq:halo}
+\end{equation}
+
+A section-based agent’s field of view is not clipped at its zone boundary. A
+reading that reaches into the halo is still available, because the boundary
+protocol exists precisely to avoid a blind spot at a zone edge.
+
+%----------------------------------------------------------------------
+\subsection{Observation and communication}
+\label{app:controllers:observation}
+
+The current target of an active agent is its pickup vertex before pickup and
+its delivery vertex afterwards:
+\begin{equation}
+q_i(t)=
+\begin{cases}
+s_j, & t<t_j^{\mathrm{pickup}},\\
+g_j, & t\ge t_j^{\mathrm{pickup}},
+\end{cases}
+\qquad j\in B_t,\ j_i=i.
+\label{eq:currenttarget}
+\end{equation}
+
+The distance label gives the remaining travel distance from a visible vertex
+to the agent’s current target:
+\begin{equation}
+\delta_i(v,t)=d_G(v,q_i(t)).
+\label{eq:potential}
+\end{equation}
+
+One step can shorten this label by at most the cost of that step:
+\begin{equation}
+\delta_i(w,t)
+\ge
+\delta_i(v,t)-c_{v,w}
+\qquad
+\forall (v,w)\in E.
+\label{eq:potentialbound}
+\end{equation}
+A step on a shortest path meets the bound with equality. A step off every
+shortest path shortens the label by less, or lengthens it.
+
+The congestion feature is the share of an agent’s field of view occupied by
+other agents:
+\begin{equation}
+\kappa_i(t)
+=
+\frac{
+\left|\{a_j\in A\setminus\{a_i\} :
+\ell_j(t)\in V_i^{\mathrm{obs}}(t)\}\right|
+}{
+|V_i^{\mathrm{obs}}(t)|-1
+}.
+\label{eq:congestion}
+\end{equation}
+
+The communication graph has agents as nodes and an edge when one agent can
+hear another:
+\begin{equation}
+G_A^t
+=
+(A,E_A^t),
+\qquad
+(a_i,a_j)\in E_A^t
+\iff
+i\neq j
+\ \land\
+d_G(\ell_i(t),\ell_j(t))\le d_{\mathrm{obs}}.
+\label{eq:commgraph}
+\end{equation}
+
+The decentralised observation combines the field of view, the direction to the
+target and local crowding:
+\begin{equation}
+o_i(t)
+=
+\left(
+G_i^{\mathrm{obs}}(t),\,
+\delta_i,\,
+\kappa_i(t)
+\right).
+\label{eq:observation}
+\end{equation}
+
+\paragraph{Example.}
+For agent \(a_1\) with \(d_{\mathrm{obs}}=2\), the field of view is the
+subgraph within cost \(2\). If \(B\) and \(C\) are visible, with
+\(\delta_1(B,t)=4\) and \(\delta_1(C,t)=6\), and two of the five other
+movable vertices in view are occupied, then \(\kappa_1(t)=2/5=0.4\).
+
+%----------------------------------------------------------------------
+\subsection{Partially observable stochastic game}
+\label{app:controllers:posg}
+
+The learning problem is a partially observable stochastic game:
+\begin{equation}
+\mathcal{M}
+=
+\left(
+A,\mathcal{S},
+\{\mathcal{U}_i\}_{i=1}^{m},
+P,
+\{\mathcal{O}_i\}_{i=1}^{m},
+\{O_i\}_{i=1}^{m},
+\{R_i\}_{i=1}^{m},
+\gamma
+\right).
+\label{eq:posg}
+\end{equation}
+
+\begin{table}[H]
+\centering
+\caption{Elements of the partially observable stochastic game.}
+\label{tab:posg}
+\begin{tabular}{llp{0.45\textwidth}}
+\toprule
+Element & Role & Already defined as\\
+\midrule
+\(A\) & Agent set & The fleet \(\{a_1,\dots,a_m\}\)\\
+\(\mathcal{S}\) & State space & Locations, task sets, storage state and priority order\\
+\(\mathcal{U}_i\) & Per-agent action space & Wait plus \(d\) numbered moves, masked to \(\mathcal{U}_i(t)\)\\
+\(P\) & Transition kernel & Movement, conflict resolution, assignment and storage update\\
+\(\mathcal{O}_i\) & Observation space & The range of \(O_i\)\\
+\(O_i\) & Observation function & Architecture-dependent observation\\
+\(R_i\) & Reward function & Realised in the Method chapter\\
+\(\gamma\) & Discount factor & Training parameter\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The shared assignment rule and conflict-resolution mechanism belong to the
+transition kernel \(P\), not to any policy. The priority order used by
+conflict resolution is drawn once per episode and is part of the state, so the
+kernel is stochastic only through order arrivals.
+
+%----------------------------------------------------------------------
+\subsection{Policy, masking and message passing}
+\label{app:controllers:policy}
+
+The vertex features are
+\begin{equation}
+f_v(t)
+=
+\left(
+\operatorname{onehot}(\operatorname{role}(v)),\,
+\delta_i(v,t),\,
+\mathbf{1}\{v\text{ occupied by another agent}\},\,
+\mathbf{1}\{v\in V_i^{\mathrm{obs}}(t)\},\,
+\dots
+\right).
+\label{eq:features}
+\end{equation}
+
+The action mask removes moves that lead nowhere:
+\begin{equation}
+\begin{aligned}
+u_i(t)
+&=
+\operatorname{softmax}
+\left(
+\beta\logit + M(v,M_i(t),\dots)
+\right),\\
+M(v)
+&=
+\begin{cases}
+0, & \text{action}\in\mathcal{U}(v),\\
+-\infty, & \text{otherwise}.
+\end{cases}
+\end{aligned}
+\label{eq:mask}
+\end{equation}
+
+The claim mask prevents a later agent from moving onto a vertex already chosen
+by an earlier agent, onto an agent that has not yet chosen, or into a swap:
+\begin{equation}
+M_i(t,\text{move to }w)=
+\begin{cases}
+-\infty,
+& w\in V_i^{\mathrm{earlier}}(t),\\
+-\infty,
+& w=\ell_j(t)\text{ with }j\neq i\text{ and }a_j\text{ has not chosen},\\
+-\infty,
+& w=\ell_j(t)\text{ with }j\neq i\text{ and }a_j\text{ has chosen }\ell_i(t),\\
+0, & \text{otherwise}.
+\end{cases}
+\label{eq:claimmask}
+\end{equation}
+
+Message passing updates vertex embeddings using the local graph:
+\begin{equation}
+\begin{aligned}
+m_v^r
+&=
+\rho\left(
+h_v^{r-1},\,
+\operatorname{AGG}_{w}
+\left\{
+h_w^{r-1} : w\in G_i^{\mathrm{obs}}(t),\ (w,v)\in E \text{ or } (v,w)\in E
+\right\}
+\right),\\
+h_v^r
+&=
+\phi\left(h_v^{r-1},m_v^r\right),
+\qquad r=1,\dots,L.
+\end{aligned}
+\label{eq:msgpass}
+\end{equation}
+
+The message sent by agent \(a_j\) is its final-layer embedding:
+\begin{equation}
+z_j(t)=h_{\ell_j(t)}^L.
+\label{eq:message}
+\end{equation}
+
+The readout aggregates the messages received by agent \(a_i\):
+\begin{equation}
+z_i(t)
+=
+h_{\ell_i(t)}^L
++
+\operatorname{AGG}_{j}
+\left\{
+z_j(t) : (a_i,a_j)\in E_A^t
+\right\}.
+\label{eq:readout}
+\end{equation}
+
+The per-edge policy head scores each move by the vertex it leads to, and
+scores waiting separately:
+\begin{equation}
+\begin{aligned}
+\operatorname{logit}(\text{move to }w)
+&=
+\operatorname{SCORE}\left(z_i(t),h_w^L,w_t\right),\\
+\operatorname{logit}(\text{wait})
+&=
+\operatorname{SCORE}_{\mathrm{wait}}\left(z_i(t)\right).
+\end{aligned}
+\label{eq:edgescore}
+\end{equation}
+
+The pooled readout averages the final-layer embeddings over the vertices the
+router owns:
+\begin{equation}
+\bar h_i(t)
+=
+\frac{1}{|V_i^{\mathrm{pool}}|}
+\sum_{v\in V_i^{\mathrm{pool}}}h_v^L,
+\qquad
+z_i(t)=\bar h_i(t)+h_{\ell_i(t)}^L.
+\label{eq:pooledreadout}
+\end{equation}
+
+%----------------------------------------------------------------------
+\section{Evaluation}
+\label{app:evaluation}
+
+This section defines how a run is scored. The result is the service-time gain
+of demand-only storage over fixed storage under each controller, read as a
+share of the fixed-storage service time.
+
+%----------------------------------------------------------------------
+\subsection{Service time and its split}
+\label{app:evaluation:service}
+
+The service time of a task is the time from release to delivery:
+\begin{equation}
+\tau_j=t_j^{\mathrm{finish}}-t_j^{\mathrm{released}}.
+\label{eq:servicetime}
+\end{equation}
+
+The service time of an order is the time from its release until its shipment
+leaves at a dock:
+\begin{equation}
+\tau^{\mathrm{ord}}(z)
+=
+t_z^{\mathrm{finish}}-t_z^{\mathrm{released}}.
+\label{eq:ordercompletion}
+\end{equation}
+
+With \(Z_{\mathrm{done}}(T)\) the orders that left by \(T\), the mean order
+service time is
+\begin{equation}
+\overline{\mathcal{T}}
+=
+\frac{1}{|Z_{\mathrm{done}}(T)|}
+\sum_{z\in Z_{\mathrm{done}}(T)}
+\tau^{\mathrm{ord}}(z).
+\label{eq:meanservice}
+\end{equation}
+
+The service time of a completed task splits into waiting, travel and blocked
+time:
+\begin{equation}
+\tau_j
+=
+\underbrace{
+t_j^{\mathrm{assigned}}-t_j^{\mathrm{released}}
+}_{\text{wait before assignment}}
++
+\underbrace{
+\tau_j^{\mathrm{travel}}
+}_{\text{travel}}
++
+\underbrace{
+\sum_{t=t_j^{\mathrm{assigned}}}^{t_j^{\mathrm{finish}}-1}
+\beta_j(t)
+}_{\text{blocked time}},
+\label{eq:split}
+\end{equation}
+where \(\beta_j(t)=1\) when the serving agent is blocked at \(t\).
+
+The mean blocked time over completed picks is
+\begin{equation}
+\overline{WT}
+=
+\frac{1}{|C_{\mathrm{pick}}(T)|}
+\sum_{j\in C_{\mathrm{pick}}(T)}
+\sum_{t=t_j^{\mathrm{assigned}}}^{t_j^{\mathrm{finish}}-1}
+\beta_j(t).
+\label{eq:waiting}
+\end{equation}
+
+%----------------------------------------------------------------------
+\subsection{Throughput and keep-up}
+\label{app:evaluation:throughput}
+
+Throughput is the number of tasks completed per timestep:
+\begin{equation}
+\mathcal{T}=\frac{C(T)}{T}.
+\label{eq:throughput-def}
+\end{equation}
+
+The backlog contains tasks released but not completed, plus orders still
+waiting for stock:
+\begin{equation}
+B_t=Q_t\cup B_t\cup Z_t^{\mathrm{wait}}.
+\label{eq:backlog}
+\end{equation}
+
+The keep-up condition compares completed picks and put-aways with their
+release rates:
+\begin{equation}
+\frac{C_{\mathrm{pick}}(T)}{T}
+\ge
+f_{\mathrm{up}}\frac{C_{\mathrm{pick}}(T)+B_{\mathrm{pick}}(T)}{T},
+\qquad
+\frac{C_{\mathrm{put}}(T)}{T}
+\ge
+f_{\mathrm{up}}\frac{C_{\mathrm{put}}(T)+B_{\mathrm{put}}(T)}{T}.
+\label{eq:throughput}
+\end{equation}
+A run that does not keep up is reported by throughput and is not compared on
+service time.
+
+%----------------------------------------------------------------------
+\subsection{Crowding and reported costs}
+\label{app:evaluation:congestion}
+
+The mean crowding is the average congestion reading over all agents and
+timesteps:
+\begin{equation}
+\overline{\kappa}
+=
+\frac{1}{mT}
+\sum_{t=0}^{T-1}
+\sum_{i=1}^{m}
+\kappa_i(t).
+\label{eq:crowding}
+\end{equation}
+
+The mean put-away service time is computed like \eqref{eq:meanservice}, but
+over completed put-aways rather than orders. It reports what adaptive storage
+costs in robot time.
+
+The mean controller runtime is
+\begin{equation}
+\overline{\tau}^{\pi}
+=
+\frac{1}{T}
+\sum_{t=0}^{T-1}
+\tau_t^{\pi}.
+\label{eq:runtime}
+\end{equation}
+
+%----------------------------------------------------------------------
+\subsection{Research-question measures}
+\label{app:evaluation:rq}
+
+Under seed \(n\), the service-time gain of adaptive storage over fixed storage
+under controller \(\pi\) is
+\begin{equation}
+\mathrm{gain}_n(\pi)
+=
+\overline{\mathcal{T}}_n(F_{\mathrm{fix}},\pi)
+-
+\overline{\mathcal{T}}_n(F,\pi).
+\label{eq:gain}
+\end{equation}
+
+Adaptive storage shortens service time under \(\pi\) when both runs keep up
+under every seed and the confidence interval of the mean gain lies above zero.
+
+The relative gain compares controllers on the gain as a percentage of their
+fixed-storage service time:
+\begin{equation}
+\mathrm{gain}_{\%}(\pi)
+=
+100\,
+\frac{
+\mathrm{gain}(\pi)
+}{
+\overline{\mathcal{T}}(F_{\mathrm{fix}},\pi)
+}.
+\label{eq:relgain}
+\end{equation}
+
+%----------------------------------------------------------------------
+\section{What the model leaves out}
+\label{app:scope}
+
+The model deliberately leaves out task deadlines and re-tasking. Both would
+change what counts as a valid or well-scored solution, so each would be a
+change to the Problem Formulation rather than to the Method.
+
+\subsection{Deadlines}
+\label{app:scope:deadlines}
+
+Tasks carry no deadline. A late delivery only lengthens service time; no
+individual task can fail. Reintroducing deadlines would require adding a
+per-task deadline to \eqref{eq:task} and either a feasibility condition or a
+reported count of late tasks.
+
+\subsection{Re-tasking}
+\label{app:scope:retasking}
+
+Assignment is permanent once made. An agent serving an active task cannot be
+re-tasked before completing it. Reintroducing re-tasking would mean allowing
+the assignment rule to revise tasks in \(B_t\) whose server has not yet
+reached \(s_j\).
+
+\subsection{Capacity at the docks}
+\label{app:scope:docks}
+
+Delivery and receiving vertices hold an unlimited amount. Neither holds stock
+in the model, the vertex rule already allows only one robot to stand there at
+a time, and dock capacity would add a queue that no research question asks
+about.
+
+\end{document}
+

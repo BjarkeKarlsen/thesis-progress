@@ -1,0 +1,141 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+
+\begin{document}
+\onecolumn
+
+Theme:  Request for Thesis Supervision – Multi-Agent Systems & IoT Project
+
+
+
+\section{Mail}
+Hey Lucas
+
+Modern warehouses increasingly rely on fleets of autonomous mobile robots and coordinated human workers for order picking, replenishment, and internal transport. Two key decisions determine their efficiency: (i) where to store items inside the warehouse (the Storage Location Assignment Problem, SLAP, and its dynamic version (DSLAP), and (ii) how agents move and coordinate to pick up and deliver items (Multi-Agent Pickup and Delivery, MAPD, built on Multi-Agent Path Finding, MAPF).
+
+The storage location assignment problem determines how items are allocated to storage locations in order to reduce internal travel distances, balance space use, and keep fast-moving items near docks or picking areas. In contrast, MAPD considers a continuous stream of pickup and delivery tasks on a warehouse-like graph, where each task requires assigning one agent and planning collision-free paths for multiple agents over time. Most existing approaches treat SLAP/DSLAP and MAPD separately, assuming either a fixed storage layout for routing or fixed routing costs for storage optimisation.
+
+In practice, these two layers are tightly coupled. Storage policies shape where items are located and thus which paths are attractive; routing and task-allocation policies shape congestion patterns and thus which storage locations are convenient. Concentrating high-demand items near a single aisle can produce severe congestion and delays, while routing policies that overuse certain corridors can pull storage patterns towards these "desire lines", creating common overuse of shared resources. This raises a central question: can closed-loop, coupled policies for storage and routing self-organise into efficient global organisation, or do they risk degenerating into commons-like overuse of shared paths and storage nodes?
+
+The thesis is a simulation-based theoretical study of multi-agent self-organisation; the warehouse setting is used as a concrete graph-based test environment, not as an industrial engineering project. The core of the thesis will be implemented with a simple closed-loop heuristic for storage location assignment (SLAP) and rule-based MAPD controllers for task allocation and routing.  Questions 1–4 form the core research questions. As an optional extension, learning-based policies may be explored, for example using graph neural networks (GNNs), which naturally operate on the warehouse graph and support local communication between agents. Questions 5–7 are extensions that will be pursued if time permits, and Question 8 is a small exploratory pilot experiment.
+
+Research question:
+\begin{enumerate}
+  \item Does a closed-loop coupling between storage location assignment and MAPD reduce the average travel distance per completed task compared to a decoupled baseline?
+
+  \item Does the closed-loop coupling reduce average edge congestion (e.g., average queue length or waiting time on busy edges) compared to a decoupled baseline?
+
+  \item At a fixed number of agents and tasks, which controller architecture (centralised, section-based, or fully distributed) achieves the highest throughput?
+
+  \item As the number of agents and tasks increases, which architecture shows the slowest degradation in throughput and travel distance?
+
+  \item Under purely individual reward structures, do storage–routing policies concentrate traffic on a small set of storage locations and paths (commons-like overuse)?
+
+  \item Do congestion-sensitive rewards reduce this concentration and improve performance?
+
+  \item In distributed controllers, does enabling local communication improve throughput and reduce congestion?
+
+  \item When new agents are added, does the system maintain stable performance?
+\end{enumerate}
+
+Questions 1–4 form the core of the thesis and will be addressed with a baseline implementation (simple closed-loop storage heuristic and rule-based MAPD controllers). Questions 5–7 are extensions that will be pursued if time permits, and Question 8 is a small exploratory pilot experiment
+
+
+The proposed thesis addresses this question by modelling the warehouse as a graph with designated storage nodes and travel corridors, viewing the system as a closed-loop feedback system: storage policies choose where items live; MAPD policies choose how agents move them; the implementation and reward structures lead to stable, efficient organisations, and under which conditions do they produce unstable or commons-like patterns of overuse? The focus is on self-organising multi-agent behaviour: under which conditions do different controller architectures and reward structures lead to stable, efficient organisations, and under which conditions do they produce unstable or commons-like patterns of overuse? The focus is on self-organising multi-agent behaviour: under which conditions do different controller architectures and reward structures lead to stable, efficient organisations, and under which conditions do they produce unstable or commons-like patterns of overuse?
+
+
+
+The project investigates self-organising behaviour in multi-cooperative systems by jointly studying path optimisation and storage optimisation in a warehouse-like setting. The environment is modelled as a graph, where nodes represent storage locations, intersections, and stations, and edges represent feasible movement for agents. The core idea is to design and evaluate a closed-loop Multi-Agent system that couples the Storage Location Assignment Problem (SLAP) with the Multi-Agent Pickup and Delivery (MAPD) problem, and, if time allows, the dynamic extension (DSLAP).
+
+Storage decisions determine where items are placed, while MAPD assigns agents to pickup-and-delivery tasks and plans their paths on the same graph. The realised routes, travel times, and congestion patterns feed back into future storage decisions, so that storage and routing policies co-evolve over time. The core concept is to model the warehouse as a graph and investigate how learning-based, graph-neural policies for both storage decisions and pickup-and-delivery routing can self-organise compared to a centralised baseline. 
+
+
+
+The new project idea is the self-organising behaviour in multi cooperative systems. The idea is to look at path optimisation and storage optimisation for a multi cooperative system. The idea is to design and evaluate a closed-loop multi-agent system that couples Multi-Agent Pickup and Delivery (MAPD) with the Storage Location Assignment Problem (SLAP) or Dynamic Storage Assignment Problem (DSLAP) in a warehouse-like environment. 
+
+
+The new project idea is the self-organising behaviour in multi cooperative systems. The idea is to design and evaluate a closed-loop multi-agent system that couples Multi-Agent Pickup and Delivery (MAPD) with the Dynamic Storage Assignment Problem (DSLAP) in a warehouse-like environment. The core concept is to model the warehouse as a graph and investigate how learning-based, graph-neural policies for both storage decisions and pickup-and-delivery routing can self-organise, compared to a centralised baseline. 
+
+The research question would be:
+\begin{enumerate}
+    \item \textbf{Impact of closed-loop coupling}: How does explicitly modelling the closed-loop between storage location assignment and MAPD routing affect warehouse-level performance compared to treating storage and routing as separate, sequential problems
+    \item Centralised vs sectional vs distributed self-organisation: How do centralised, section-based, and fully distributed GNN-based policies for storage and routing differ in their ability to self-organise into efficient configurations as the number of agents and tasks increases? 
+    \item (Tragedy of the commons) Common-like effects and robustness to new agents: Under what reward structures and policy designs do storage-routing policies over-exploit high-value storage location and paths (analogous to a tragedy of the commons), and to what extent can local communication or regularisation via GNNs prevent such collapse when new agents join the system?
+\end{enumerate}
+
+The project would be carried out as a simulation study on standard MAPD-style 
+
+Modern warehouse 
+
+The storage location assignment problem (SLAP/DSLAP) decides how incoming items are placed into specific storage locations, with the goal of reducing internal travel distances, balancing utilisation, and keeping fast-moving items close to docks or picking areas. Classical solutions often rely on static rules (e.g. ABC classification) or optimiztion models (MILP, heuristics) 
+
+
+
+
+
+
+I wanted to ask if you’d be willing to be my main supervisor for my master’s thesis. I’m hoping to work in one of your areas of expertise multi‑agent systems.
+
+My current project idea focuses on designing and evaluating a multi-agent system for warehouse placement monitoring using IoT-based technologies. The core concept is to investigate how a distributed agent-based system can detect and manage misplaced inventory using data from different IoT technologies.
+-
+The two main goals for the project are: 
+* A primary focus on developing a multi-agent system for in-warehouse placement monitoring. 
+* A secondary focus is on comparing IoT label technologies (barcode, RFID, and BLE) within the system, analysing their impact on detection accuracy, responsiveness, and operational workload. 
+
+Either the project would be carried out as a simulation study or in collaboration with a small company that already allows the simulation to be explored in its warehouse setting. In addition, I am considering an optional 2D interface for visualising warehouse zones and item locations. This would not be the main focus of the thesis, but it could provide an additional qualitative perspective by examining whether a visual zone overview improves users’ ability to locate items and interpret MAS behaviour and misplacement events more efficiently than a simpler interface
+
+The overall goal is to evaluate how different sensing technologies influence the performance of a multi-agent system compared to a centralised baseline, using measurable metrics such as detection time, accuracy, and operational overhead. 
+
+I’d really appreciate your feedback, and it would be great if we could meet to talk about the project.
+
+
+
+The core idea is that I want to look into Multi Agent Systems where i can compare IoT based technologies 
+
+
+\section*{Thesis}
+
+Thesis idea: Multi-agent supply chain management with IoT label scanning and warehouse placement monitoring
+
+Research Angle: Can a multi-agent IoT system reduce misplaced inventory and improve warehouse visibility compared with a centralized monitoring
+
+Outside supply chain: https://smythos.com/developers/agent-development/multi-agent-systems-in-supply-chain/
+
+
+
+Sources: 
+
+https://arxiv.org/html/2309.10275v3
+
+https://docs.ray.io/en/latest/rllib/index.html
+
+https://www.youtube.com/watch?v=enDMje2i_F4
+
+https://users.cecs.anu.edu.au/~cwang/aaai-dc09.pdf
+
+Not read yet: 
+https://www2.cs.sfu.ca/~hangma/pub/crr22.pdf
+
+https://arxiv.org/abs/2408.16717
+https://idm-lab.org/project-p/material/overview.pdf
+
+https://dl.acm.org/doi/10.5555/3091125.3091243
+
+https://doaj.org/article/64f0d581367f4c2bbf70875773606bc3
+
+https://www.optioryx.com/blog/storage-location-assignment-problem
+https://www.sciencedirect.com/science/article/abs/pii/S0360835224008891
+
+https://dl.acm.org/doi/epdf/10.5555/3398761.3398959 % Important!
+https://www.semanticscholar.org/paper/Dynamic-Storage-Location-Assignment-in-Warehouses-Puiseau-Nanfack/cbdff7d1eba9d472097d9fd5ebd3ac7981bf1c48
+https://forum.comses.net/t/multi-agent-reinforcement-learning-modeling-validation-and-policy-simulation-of-the-tragedy-of-the-commons-from-the-perspective-of-computational-economics/10978
+
+Already done systems:
+https://yodaplus.com/blog/designing-multi-agent-systems-for-warehouse-coordination/
+https://dl.acm.org/doi/10.1287/trsc.2018.0826
+https://ieia.ristek.or.id/index.php/ieia/article/view/64
+
+\end{document}
+
+t has to be about the path optimization problem and the storage optimisation problem. It will no longer be about making it in real life and testing it but more about the Graph Neural Network. Here we will see if a agent will give space for a new agent and if the agent will adapt to the change. This meaning if a new agent comes in will it then give space for the agent or will it not give space, or will it destroy the existing organisation when a new agent joins. The overall problem would be Self-orangising beahouvir in multicooparive system. Maybe i will use aspects from looking into the tragedy of the commons. Then more will start with defining how to test it centralised, section based and fully distributed. We will use a predefined model at the start. How do i find that? Tell me if you need more clarification before giving out a project statement and reaserch question. Find if this system already exists and in which form

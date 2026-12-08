@@ -1,0 +1,184 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\title{Proposed change, the order of ``What an agent reads'' and three fixes in the Problem Formulation}
+\date{8 December 2026, version 2}
+\begin{document}\sloppy
+\maketitle
+
+\section*{The problem}
+An outline from another agent was checked against the chapters. Most of it is already
+in place. Two order problems are real.
+
+First, \emph{What an agent reads} is written for the decentralised agent and corrected
+afterwards. It describes one agent with a field of view. The centralised and section-based
+controllers appear in two short asides. A reader takes ``an agent sees only its field of
+view'' as the rule for everyone. The code agrees with the intended rule. Every controller
+passes a window, and the crowding feature is always counted over the agent's own field of
+view (\texttt{environment/observation.py}).
+
+Second, the third vertex fact uses ``choose one after another'' 230 lines before that is
+explained. The order of the chapter stays. The reader gets the case in words, with a reason
+for the pointer.
+
+Three smaller faults are in the Problem Formulation. The chapter order is not changed.
+
+\section*{How a first-time reader meets it}
+The Problem Formulation has already told the reader three things about the controllers. One
+decision covers the whole fleet, one zone or one agent. Each has a window. The decentralised
+agents may choose clashing moves, and a clashing move is not carried out. So the Method must
+not tell this again. It only has to say what is new, which is how a policy reads a window, how
+it scores a move and how agents that choose in turn keep apart.
+
+The reader's walk through the Method is then this.
+\begin{enumerate}
+  \item The opening says there is one learned policy, a graph neural network, that gives each
+    legal move a probability. This is the informal game.
+  \item The storage rule and the task assignment come first because a task meets them first.
+    Nothing in them needs the policy.
+  \item \emph{What an agent reads} answers ``what does the policy see'', within the window the
+    reader already knows. The reader has no question about the network yet, so the facts come
+    before the network. This order is natural and I would keep it.
+  \item \emph{The network} answers ``how are the facts turned into a score for a move''.
+  \item \emph{The controllers} answers ``how do several agents choose without a clash''. The
+    question is posed in the Problem Formulation (the decentralised clash) and answered here
+    (choosing in turn and the claim mask).
+  \item The reward, then the learning, with the formal game as the frame.
+\end{enumerate}
+The only place the reader is lost is step 3, where a fact that belongs to step 5 appears
+(part 3 below). Everything else is in a reading order that works.
+
+\section*{0. Method, the opening of the controllers section and the route sentence}
+Old, first paragraph of \emph{The controllers}:
+
+\old{A decision covers a group of agents. It is the whole fleet under the centralised controller, one zone under the section-based controller and one agent under the decentralised controller. The group sets what the decision sees, how it chooses and, in the credit, whose reward it shares.}
+
+\new{A decision covers a group of agents, as in the Problem Formulation. The group sets what the
+decision sees, how it chooses and, in the credit, whose reward it shares.}
+
+\note{The three sizes of group are in the Problem Formulation, so they are not listed again. The
+two sentences that follow (the symbol $\mathcal{A}_i(t)$ and who chooses in turn) stay.}
+
+Old, route sentence in the opening: ``\ldots and the controllers that let agents choose together, to the reward and the training.''
+
+\new{\ldots and the controllers, which decide how agents that choose in turn keep apart, to the
+reward and the training.}
+
+\note{``Choose together'' was read as ``choose in turn'', and the decentralised agents choose at
+the same time.}
+
+\section*{1. Method, opening of \emph{What an agent reads}}
+Old:
+
+\old{The policy picks the move of an agent from what the agent reads. The controllers differ in their window and in whether agents choose together or one after another.}
+
+\new{Every agent picks its move from what it reads. How much of the warehouse one decision
+reads is the window of its controller, as in the Problem Formulation. Whatever the window, an
+agent reads three things. They are the part of the warehouse in its window, the vertex it is
+heading for and how crowded its own area is. The smallest window is the area around a single
+agent, so it comes first.}
+
+\note{The Problem Formulation already says who each controller decides for and what it sees,
+so the windows are not listed again. Only the pointer stays. The reader now knows the field of
+view is the smallest window and not the rule for everyone. The remark on choosing together or
+in turn leaves this sentence and goes to the vertex facts (part 3), where it is needed.}
+
+\section*{2. Method, \emph{What an agent sees}}
+Old, first paragraph:
+
+\old{An agent sees three things. They are the part of the warehouse near it, the vertex it is heading for and how crowded its area is.}
+
+\new{The first thing is the part of the warehouse near the agent. This is its field of view.}
+
+Old, the paragraph on the section-based controller:
+
+\old{Under the section-based controller, an agent reads its zone and a strip past the edge as wide as the field of view. Its own field of view is therefore never cut at the zone edge.}
+
+\new{Under the section-based controller, the strip past the edge of the zone is as wide as the
+field of view, so the field of view of an agent is never cut at the zone edge.}
+
+\note{Only the width of the strip is new. The zone and the whole warehouse are in the Problem
+Formulation.}
+
+Old, at the end of the crowding paragraph, after the figure:
+
+\new{The crowding feature is always counted over the agent's own field of view, whatever the
+window, so it means the same under every controller.}
+
+Old, the closing paragraph of the subsection:
+
+\old{The three pieces together form the decentralised observation of agent $a_i$, (equation) The centralised controller reads the whole warehouse and the section-based controller its zone and a strip. Both get the same target and the same crowding, counted in the agent's own field of view.}
+
+\new{The three pieces together form the \emph{decentralised observation} of agent $a_i$,
+(equation, unchanged). A larger window replaces the first piece by the zone or the whole
+warehouse. The target and the crowding feature stay as they are.}
+
+\note{Nothing is lost. The sentence on the target and the crowding now comes earlier and is
+said once. The name ``decentralised observation'' is kept because the equation and the code
+use it.}
+
+\section*{3. Method, \emph{What each vertex is told}}
+Old, after the list of five facts:
+
+\old{The third fact is only used when agents choose one after another, and is always no otherwise.}
+
+\new{The third fact needs a word of explanation. Under the centralised and section-based
+controllers the agents of one decision choose one at a time, in the priority order, so a later
+agent can see where the earlier ones have chosen to go. This fact is how the network sees it.
+Under the decentralised controller all agents choose at the same time. Nobody has chosen
+earlier, so the fact is always no. The rule behind it is explained under the controllers, in
+\emph{Choosing one after another}.}
+
+\note{This is still a pointer forward inside the chapter, now with its reason and the case. The
+other option, moving the group and \emph{Choosing one after another} before this section, was
+rejected. The reader would meet the claim mask before any network or vertex fact it hangs on.}
+
+\section*{4. Problem Formulation, three fixes}
+\textbf{a) The override paragraph in the conflict resolution section.}
+Old:
+
+\old{The override flag is used in two places. It gives the override term in the reward of a learned agent, and together with a chosen wait it counts towards the mean blocked time (eq:waiting).}
+
+\new{(cut)}
+
+\note{This points forward to the reward and to an equation that sits in Appendix~C. The
+Problem Formulation points back only. The Method already says that the flag gives the override
+term in the reward (reward section, and \emph{What is learned and from whose reward}). To be
+checked before applying, that the mean blocked time is said in the same place with its
+pointer. If it is not, one sentence moves there.}
+
+\textbf{b) The order estimate.}
+Old:
+
+\old{Order lines are counted and not units, because an order line is one pick, so the count says how often a shelf is visited.}
+
+\new{Order lines are counted and not units, because every order line leads to at least one pick.
+A line that is split over several shelves gives one pick for each, so the count is a lower
+bound on how often shelves are visited.}
+
+\note{The picks are given for each shelf in the paragraph on which shelf a pick takes from, so
+``one pick'' was false for a split line.}
+
+\textbf{c) Left as it is.}
+\emph{Nearest first is the order unless the storage rule ranks the shelves otherwise.} [A198]
+added it on purpose and it is only a pointer. The sentence at the start of the chapter that looked
+cut off is whole. An inline comment splits it in the source.
+
+\section*{Questions for the author}
+\begin{enumerate}
+  \item Is it right that the opening now names the three windows in words, or should it only
+    point back to the Problem Formulation and its figure?
+  \item In part 4a, the check on the blocked time pointer may move one sentence to the Method.
+    Is that all right?
+  \item The size of the change is two small edits in the Method and two in the Problem
+    Formulation. Nothing moves between sections. Should any of the tag numbers and the GAPS
+    entry be written when applied, as usual?
+\end{enumerate}
+\end{document}

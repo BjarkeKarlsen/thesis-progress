@@ -1,0 +1,70 @@
+\ProvidesPackage{audkcolors}[2024/02/29 v0.5 colors used in designs at Aarhus University]
+
+%% Copyright (C) 2024-     by Lars Madsen
+%% 
+%% This work may be distributed and/or modified under the
+%% conditions of the LaTeX Project Public License, either
+%% version 1.3c of this license or (at your option) any later
+%% version. The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.3c or later is part of all distributions of
+%% LaTeX version 2008/05/04 or later.
+%% 
+%% This work has the LPPL maintenance status "maintained".
+%% 
+%% This Current Maintainer of this work is
+%% Lars Madsen (daleif at math.au.dk)
+%% 
+%% This work consists of the main source file audkcolors.sty
+
+
+% Data taken primarily from
+% https://medarbejdere.au.dk/en/administration/communication/guidelines/guidelinesforcolours
+
+\RequirePackage{xcolor}
+
+% powerpoint colors
+
+\def\@makePPAarhusColor#1#2#3{\definecolor{AUPPBG#1}{RGB}{#2}\definecolor{AUPPFG#1}{RGB}{#3}}
+\def\@makePPAarhusColorAlias#1#2{\colorlet{AUPPBG#1}{AUPPBG#2}\colorlet{AUPPFG#1}{AUPPFG#2}}
+
+\@makePPAarhusColor{blue}{10,37,67}{0,61,115}
+\@makePPAarhusColor{purple}{40,28,65}{101,90,159}
+\@makePPAarhusColor{cyan}{0,62,92}{55,160,203}
+\@makePPAarhusColor{turquoise}{0,69,67}{0,171,164}
+\@makePPAarhusColor{green}{66,88,33}{139,173,63}
+\@makePPAarhusColor{yellow}{99,75,3}{250,187,0}
+\@makePPAarhusColor{orange}{95,52,8}{238,127,0}
+\@makePPAarhusColor{red}{91,12,12}{226,0,26}
+\@makePPAarhusColor{magenta}{95,0,48}{226,0,122}
+\@makePPAarhusColor{gray}{75,75,74}{135,135,135}
+\@makePPAarhusColorAlias{default}{blue}
+\@makePPAarhusColorAlias{grey}{gray}
+
+% normal colors
+
+\definecolor{AUblue}{RGB}{0,61,115}
+\definecolor{AUblueDark}{RGB}{0,37,70}
+\definecolor{AUpurple}{RGB}{101,90,159}
+\definecolor{AUpurpleDark}{RGB}{40,28,65}
+\definecolor{AUcyan}{RGB}{55,160,203}
+\definecolor{AUcyanDark}{RGB}{0,62,92}
+\definecolor{AUturquoise}{RGB}{0,171,164}
+\definecolor{AUturquoiseDark}{RGB}{0,69,67}
+\definecolor{AUgreen}{RGB}{139,173,63}
+\definecolor{AUgreenDark}{RGB}{66,88,33}
+\definecolor{AUyellow}{RGB}{250,187,0}
+\definecolor{AUyellowDark}{RGB}{99,75,3}
+\definecolor{AUorange}{RGB}{238,127,0}
+\definecolor{AUorangeDark}{RGB}{95,52,8}
+\definecolor{AUred}{RGB}{226,0,26}
+\definecolor{AUredDark}{RGB}{91,12,12}
+\definecolor{AUmagenta}{RGB}{226,0,122}
+\definecolor{AUmagentaDark}{RGB}{95,0,48}
+\definecolor{AUgray}{RGB}{135,135,135}
+\definecolor{AUgrayDark}{RGB}{75,75,74}
+\colorlet{AUgrey}{AUgray}
+\colorlet{AUgreyDark}{AUgrayDark}
+\colorlet{AUdefault}{AUblue}
+\colorlet{AUdefaultDark}{AUblueDark}
+

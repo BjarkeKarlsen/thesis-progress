@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\ti}[1]{\emph{#1}}
+\title{Review, the symbols of the field of view}
+\date{8 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+Nothing in the chapter is changed by this page. It shows the equations of the field of view as they
+are, and as they would read if the label $(d_{\mathrm{obs}})$ were dropped.
+
+\section*{Why the label does not fit}
+Every other symbol of the chapter that carries a name is written in one of two ways. A label that
+says which kind is an upright word without brackets, as in $d^{\mathrm{put}}$, $\hat\rho^{\mathrm{pick}}$,
+$x^{\mathrm{in}}$, $V_i^{\mathrm{pool}}$ and $\pi^{\mathrm{cen}}$. A bracket is used only for a counter that
+changes, as in $h_v^{(r)}$, the vector after round $r$. The label $(d_{\mathrm{obs}})$ is a bracket that
+does not count anything. $d_{\mathrm{obs}}$ is one number for the whole run and the same for every agent,
+so the label tells the reader nothing. It looks like a round index and is not one.
+
+\section*{The two equations}
+\textbf{Now}
+\begin{equation*}
+  \begin{aligned}
+  \old{V^{(d_{\mathrm{obs}})}_i(t)} &= \{ v \in V : d_G(\ell_i(t), v) \le d_{\mathrm{obs}} \}, \\
+  \old{\mathcal{G}^{(d_{\mathrm{obs}})}_i(t)} &= G\bigl[\old{V^{(d_{\mathrm{obs}})}_i(t)}\bigr].
+  \end{aligned}
+\end{equation*}
+\textbf{Proposed}
+\begin{equation*}
+  \begin{aligned}
+  \new{V_i(t)} &= \{ v \in V : d_G(\ell_i(t), v) \le d_{\mathrm{obs}} \}, \\
+  \new{\mathcal{G}_i(t)} &= G\bigl[\new{V_i(t)}\bigr].
+  \end{aligned}
+\end{equation*}
+Same two objects, same meaning. The vertices are the set the crowding feature counts, and the graph adds
+the edges between them, which the message passing needs. Only the label is gone. The range is still named
+in the equation as $d_{\mathrm{obs}}$.
+
+\section*{Where it appears}
+\begin{tabular}{p{4.3cm}p{9.6cm}}
+\textbf{place} & \textbf{change} \\[0.3em]
+\ti{What an agent sees}, field of view & the equation above \\[0.3em]
+crowding feature & numerator $\ell_j(t)\in \old{V^{(d_{\mathrm{obs}})}_i(t)}\;\new{V_i(t)}$, denominator $|\old{V^{(d_{\mathrm{obs}})}_i(t)}\;\new{V_i(t)}|-1$ \\[0.3em]
+decentralised observation & $o_i(t) = (\old{\mathcal{G}^{(d_{\mathrm{obs}})}_i(t)}\;\new{\mathcal{G}_i(t)},\; v^\star_i(t),\; \delta_i(t))$ \\[0.3em]
+message passing, round $r$ & the neighbours $w\in\old{\mathcal{G}^{(d_{\mathrm{obs}})}_i(t)}\;\new{\mathcal{G}_i(t)}$ \\[0.3em]
+\texttt{A.Notation.tex}, two rows & the same two symbols, one row each \\
+\end{tabular}
+
+\vspace{0.6em}
+Six places in all, none in the Problem Formulation. The Introduction, Experiments and appendices do not use the
+symbol (checked with a search).
+
+\section*{Option, one symbol instead of two}
+The vertex set could go as well, so that the field of view is only the graph $\mathcal{G}_i(t)$ and the crowding
+counts its vertices. I would not do it. The crowding formula then reads $|V(\mathcal{G}_i(t))|-1$ and the
+text has to say that $V(\cdot)$ means the vertices of a graph. That is heavier than the set it saves.
+
+\section*{Questions}
+\begin{enumerate}
+  \item Drop only the label and keep $V_i(t)$ and $\mathcal{G}_i(t)$ (my recommendation)?
+  \item Or take the further step to one symbol?
+  \item Is there another symbol in the chapter you find out of line in the same way?
+\end{enumerate}
+\end{document}

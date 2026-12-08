@@ -1,0 +1,170 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,tabularx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\lab}[1]{\textsf{\footnotesize\detokenize{#1}}}
+\newcommand{\vs}{v_{\mathrm{str}}}
+\newcommand{\vw}{v_{\mathrm{work}}}
+\newcommand{\vd}{v_{\mathrm{dock}}}
+\title{Proposed change, one letter for each kind of vertex}
+\date{8 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{The problem}
+In the thesis the letter $v$ means two things. It is any position of the graph
+($v,w\in V$, as in $d_G(v,w)$, the field of view and the distance label). It is
+also a shelf, in every formula of the storage part ($x_t(k,v)$,
+$\varphi_t(k,v)$, $\mathrm{cost}(k,v)$, $\hat\omega_t(v)$). A reader cannot tell
+from the letter whether a shelf or any position is meant.
+
+Two more letters clash. The letter $g$ is a workstation in the pickup rule and in
+the table of rankings, and it is a dock in the trip equation I added to the
+Method. The letter $w$ is a neighbouring position in the graph part, a
+workstation in the pick trip, and the units taken from a shelf in the pickup
+rule ($w_i$).
+
+\section*{The proposal}
+The thesis already names the three sets $V_{\mathrm{str}}$, $V_{\mathrm{work}}$ and
+$V_{\mathrm{dock}}$. A position of each set gets the set's own name as a subscript.
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+\textbf{what} & \textbf{now} & \textbf{proposed}\\
+\midrule
+any position & $v,w\in V$ & $v,w\in V$ \new{(unchanged)}\\
+a shelf & \old{$v$} & \new{$\vs\in V_{\mathrm{str}}$}\\
+a workstation & \old{$g$, \; $w$} & \new{$\vw\in V_{\mathrm{work}}$}\\
+a dock & \old{$g$} & \new{$\vd\in V_{\mathrm{dock}}$}\\
+units taken from the $i$-th shelf & \old{$w_i$} & \new{$n_i$}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Kept as they are. The task places $s_j$ and $g_j$ (a task's pickup and delivery
+place, any kind of position), the home shelf $v^{\mathrm{home}}_k$ (its
+superscript already says it is a shelf), the set $h(k)\subseteq V_{\mathrm{work}}$,
+and every formula of the graph and the network parts.
+
+\note{$n_i$ for the units taken is free in the notation table except for the
+reward weights $n_{\mathrm{deliver}}$, $n_{\mathrm{override}}$, $n_{\mathrm{crowd}}$,
+which carry a subscript. Question 3.}
+
+\section*{Where it changes}
+
+\subsection*{Problem Formulation}
+\begin{itemize}[nosep]
+  \item Storage state. \old{$x_t(k,v)$ \ldots{} on shelf $v$}
+    $\to$ \new{$x_t(k,\vs)$ \ldots{} on shelf $\vs$}.
+  \item Capacity. \old{$\mathrm{cap}(v)$, $\forall v\in V_{\mathrm{str}}$}
+    $\to$ \new{$\mathrm{cap}(\vs)$, $\forall \vs\in V_{\mathrm{str}}$}, and the sum
+    \old{$b_k x(k,v)$} $\to$ \new{$b_k x(k,\vs)$}.
+  \item Stock on its way and reserved stock. \old{$x^{\mathrm{in}}_t(k,v)$,
+    $r_t(k,v)$} $\to$ \new{$x^{\mathrm{in}}_t(k,\vs)$, $r_t(k,\vs)$}.
+  \item Standing still. \old{$\hat\omega_t(v)$} $\to$ \new{$\hat\omega_t(\vs)$}, and
+    ``the picks from $v$'' $\to$ \new{``the picks from $\vs$''}.
+  \item Placement. \old{$\varphi_t(k,v)$} $\to$ \new{$\varphi_t(k,\vs)$} and the
+    condition \old{$\sum_{v\in V_{\mathrm{str}}}\varphi_t(k,v)$} $\to$
+    \new{$\sum_{\vs\in V_{\mathrm{str}}}\varphi_t(k,\vs)$}.
+  \item Pickup rule. Now
+    \old{``an order line for $q$ units of SKU $k$ at workstation $g$. Let
+    $v_1,v_2,\dots$ be the shelves \ldots{} nearest to $g$ first, by $d_G(v_i,g)$''}
+    and
+    \old{$w_i=\min\bigl(q-\sum_{l<i}w_l,\;x_t(k,v_i)-r_t(k,v_i)\bigr)$}.
+    Proposed
+    \new{``\ldots{} at workstation $\vw$. Let $\vs^{1},\vs^{2},\dots$ be the shelves
+    \ldots{} nearest to $\vw$ first, by $d_G(\vs^{i},\vw)$''} and
+    \new{$n_i=\min\bigl(q-\sum_{l<i}n_l,\;x_t(k,\vs^{i})-r_t(k,\vs^{i})\bigr)$}.
+    \note{An index on a subscript letter is hard to read, so the $i$-th shelf is
+    written with a superscript. Question 4.}
+\end{itemize}
+
+\subsection*{Method, the storage rules section}
+\begin{itemize}[nosep]
+  \item The put-away trip.\\
+    \old{$d^{\mathrm{put}}(v)=\frac{1}{|V_{\mathrm{dock}}|}\sum_{g\in V_{\mathrm{dock}}} d_G(g,v)$}\\
+    \new{$d^{\mathrm{put}}(\vs)=\frac{1}{|V_{\mathrm{dock}}|}\sum_{\vd\in V_{\mathrm{dock}}} d_G(\vd,\vs)$}
+  \item The pick trip.\\
+    \old{$d^{\mathrm{pick}}(k,v)=\frac{1}{|h(k)|}\sum_{w\in h(k)} d_G(v,w)$}\\
+    \new{$d^{\mathrm{pick}}(k,\vs)=\frac{1}{|h(k)|}\sum_{\vw\in h(k)} d_G(\vs,\vw)$}
+  \item The shelf cost.\\
+    \old{$\mathrm{cost}(k,v)=\hat\rho^{\mathrm{pick}}_t(k)\,d^{\mathrm{pick}}(k,v)+\hat\rho^{\mathrm{put}}_t(k)\,d^{\mathrm{put}}(v)$}\\
+    \new{$\mathrm{cost}(k,\vs)=\hat\rho^{\mathrm{pick}}_t(k)\,d^{\mathrm{pick}}(k,\vs)+\hat\rho^{\mathrm{put}}_t(k)\,d^{\mathrm{put}}(\vs)$}
+  \item The congestion-aware cost.\\
+    \old{$\mathrm{cost}^{\mathrm{ca}}(k,v)=\mathrm{cost}(k,v)+\beta\,\hat\rho^{\mathrm{pick}}_t(k)\,\hat\omega_t(v)$}\\
+    \new{$\mathrm{cost}^{\mathrm{ca}}(k,\vs)=\mathrm{cost}(k,\vs)+\beta\,\hat\rho^{\mathrm{pick}}_t(k)\,\hat\omega_t(\vs)$}
+\end{itemize}
+The table of rankings changes in the same way. For a put-away the shelf is
+ranked by \new{$\mathrm{cost}(k,\vs)$}. For a pick it is ranked by
+\old{$d_G(v,g)$} $\to$ \new{$d_G(\vs,\vw)$}, and under congestion-aware storage by
+\old{$d_G(v,g)+\hat\omega_t(v)$} $\to$ \new{$d_G(\vs,\vw)+\hat\omega_t(\vs)$}. The
+sentences ``a pick for workstation $g$'' become \new{``a pick for workstation $\vw$''}.
+The sentence ``the shelf where fixed storage keeps SKU $k$, its home shelf'' keeps
+$v^{\mathrm{home}}_k$.
+
+\subsection*{Notation table (\lab{A.Notation.tex})}
+The rows that change are the shelf rows: storage state, reserved stock, stock on
+its way, vertex capacity, shelf cost, congestion-aware cost, the two trips,
+standing still and the placement. One row is new, and the row for $v,w$ says
+``any position'':
+\begin{center}
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+\new{$\vs,\ \vw,\ \vd$} & \new{shelf, workstation, dock} &
+\new{A position of $V_{\mathrm{str}}$, $V_{\mathrm{work}}$ or $V_{\mathrm{dock}}$.
+Any other position is written $v$ or $w$}\\
+\new{$n_i$} & \new{units taken} &
+\new{Units the pickup rule takes from the $i$-th nearest shelf}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Appendices}
+\begin{itemize}[nosep]
+  \item Appendix B (Parameters), the row \old{$\mathrm{cap}(v)$} $\to$
+    \new{$\mathrm{cap}(\vs)$}.
+  \item Appendix D (Warehouses), the trip of a shelf \old{$d^{\mathrm{trip}}(v)$, with
+    $g\in V_{\mathrm{dock}}$ and $w\in V_{\mathrm{work}}$} $\to$
+    \new{$d^{\mathrm{trip}}(\vs)$, with $\vd$ and $\vw$}.
+  \item Appendix C, the subsection on the storage section. It points to the Method
+    equation and uses $h(k)$, so no letter changes.
+  \item Appendices E to J. To be searched for the same letters. I found none in the
+    parts of E and the ones I have read.
+\end{itemize}
+
+\subsection*{Code}
+The code keeps its own identifiers (\lab{vertex}, \lab{shelf}, \lab{v}). Only the
+docstrings that quote a formula (\lab{storage/arrival.py}, \lab{storage/demand.py},
+\lab{storage/congestion.py}) would be updated, in a later pull request.
+
+\section*{What it costs and what it gains}
+\begin{itemize}[nosep]
+  \item Gain. The symbol shows which set a position comes from. The three clashes
+    ($g$ as dock and workstation, $w$ as neighbour, workstation and units taken)
+    disappear.
+  \item Cost. Longer formulas, for example $\mathrm{cost}(k,\vs)$. About 30
+    places in the two chapters, a dozen rows in the notation table and two
+    appendices. A \lab{[Axx]} tag and an entry in \lab{GAPS.md} are needed.
+\end{itemize}
+
+\section*{Questions}
+\begin{enumerate}[nosep]
+  \item Do you want the subscript in every formula, or only where the role matters
+    and plain $v$ elsewhere? I assumed every formula of the storage part.
+  \item Should $v_{\mathrm{work}}$ replace $g$ in the pickup rule and the table, or
+    should $g$ stay for a workstation and only the dock change?
+  \item Is $n_i$ a good letter for the units taken from the $i$-th shelf, or do you
+    prefer another?
+  \item For the $i$-th nearest shelf, is the superscript form $\vs^{i}$ acceptable,
+    or should the pickup rule be written with the order of the shelves in words?
+  \item Are the task places $s_j$ and $g_j$ left alone, since they can be any kind
+    of position?
+\end{enumerate}
+\end{document}

@@ -1,0 +1,116 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+% Note this is a subfile of main.tex, which is the root document. It is compiled independently only for previewing, and the preamble is inherited from main.tex. The preamble is not repeated here to avoid duplication.
+% So it is not a standalone document, but a part of the main document. It is included in the main document using \subfile command.
+% [A164] Rewritten from readability_review/review_introduction_v2_2026-11-30.pdf.
+% The chapter Project Description is gone, its content sits in the Experiments
+% setup (the load, the hypotheses) and in the terminology page.
+\chapter{Introduction}
+\label{sec:introduction}
+Order picking is the most labour-intensive and costly activity in almost
+every warehouse, as much as 55\% of its operating
+cost~\citep{dekoster2007picking}. In warehouses where mobile robots fetch the
+goods, such as Kiva systems~\citep{weidinger2018kiva}, how fast orders are
+picked depends on where the stock sits and how the robots move.
+
+% [A179] cut: ', and they depend on each other'
+Two kinds of decision are behind this. The
+storage layer decides where stock-keeping units (SKUs) are kept. The transport
+layer gives pickup and delivery tasks to robots and routes them through shared
+aisles. The first is studied as the Storage Location Assignment Problem
+(SLAP)~\citep{reyes2019slap_review}. The second is studied as Multi-Agent Path Finding
+(MAPF) and Multi-Agent Pickup and Delivery (MAPD)~\citep{ma2017lifelong_mapf}. % [A179] the Background defines them
+
+Storage and routing affect each other. Where the stock sits decides where the
+robots must go, and the traffic decides how long a shelf really takes to
+reach. Suppose storage puts the most ordered SKUs on the shelves closest to the
+workstations. On paper this gives the shortest trips. In practice every robot
+now goes to the same few aisles, they block each other, and orders take longer
+than before. So neither layer can be planned well on its own.
+
+Earlier work has mostly treated the two layers apart. Storage work adapts
+where stock goes to demand, or to the picking tour of one picker. Routing work
+takes the pickup places as given. To our knowledge, no earlier work lets the
+traffic of robots that react to each other change where stock is kept
+(Chapter~\ref{sec:related}).
+
+% [A179] the question is asked in Research questions
+The thesis compares three storage rules. Fixed storage sends every SKU to one home shelf. Demand
+storage gives the shelves with the shortest trips to the SKUs ordered most.
+Congestion-aware storage does the same and also steers stock and picks away
+from shelves where robots are blocked. That last rule closes the loop between
+the two layers, because the movement of the robots then changes where stock
+goes and where it is taken from.
+
+The transport layer is run by a controller, and the thesis compares three. The
+controllers learn their moves from experience. They
+differ in how many robots one decision covers. The
+centralised controller decides for the whole fleet, the section-based one for
+one zone of the warehouse and the decentralised one for a single robot. Orders
+are judged by service time, the mean time from when an order is placed until
+it leaves the warehouse.
+
+\section{Research questions}
+\label{sec:pd-rq}
+The main research question is: \newline
+\textbf{RQ:} How much does demand storage shorten the service time of orders,
+how does that gain differ between the three controllers, and does closing
+the loop add to it?
+\\
+
+% [A179] cut: two sentences on which rules are compared, told above
+It is split into four questions.
+\begin{description}
+  \item[RQ1:] Does demand storage shorten order service time compared with
+  fixed storage, and does that gain differ between the three controllers?
+  \item[RQ2:] Does closing the loop, so that storage also avoids shelves
+  where robots get blocked, let the fleet finish its orders sooner or
+  serve more of them than demand storage does?
+  \item[RQ3:] Can a controller trained at one warehouse size be used at other
+  sizes, with the fleet and the orders growing in step?
+  \item[RQ4:] Do learned messages between nearby robots let the
+  decentralised controller serve more of the arriving work, and does that
+  depend on the storage rule?
+\end{description}
+
+\section{Contributions}
+\label{sec:pd-contributions}
+The thesis makes three contributions.
+\begin{enumerate}
+\item One model in which storage assignment, task assignment and path
+  finding share the same warehouse graph and the same stock
+  % [A179] cut: 'so a decision in one layer changes the problem the others face'
+  (Chapter~\ref{sec:problem}).
+\item Congestion-aware storage, a rule that reads the traffic of the robots.
+  It adds the time robots stand blocked at a shelf to the classic score that
+  puts the most ordered SKUs nearest the workstations
+  (Section~\ref{sec:method:storage}).
+\item A simulation environment built on that model, in which the storage rule
+  and the controller can be changed one at a time while the warehouses and the
+  orders stay the same. It builds the warehouse at several sizes, so the same
+  task can be run with a larger fleet and more orders.
+\end{enumerate}
+
+\section{Scope and outline}
+\label{sec:pd-scope}
+The study is a simulation of identical robots in a warehouse drawn as a graph.
+The robots carry one task at a time, there are no human workers, every allowed
+move succeeds, and stock that is already stored never moves. Robots that join
+or leave during a run are not studied. Section~\ref{sec:pf:scope} lists all
+the limits.
+
+The rest of the thesis follows this order. The Background gives the ideas it
+builds on, and Related Work places the thesis against earlier work.
+Chapter~\ref{sec:problem} states the model, and Chapter~\ref{sec:method} gives
+the storage rules, the controllers and how they are trained.
+Chapter~\ref{sec:implementation} describes how the simulator and the controllers
+were built and run, and Chapter~\ref{sec:experiments} the experiments and their
+results. Chapter~\ref{sec:exp:discussion} discusses what the results mean for the
+model and the method and where they are limited. The appendices, each a paper of
+their own, give the values the Method uses and the experiments that set them.
+The Conclusion answers the research questions.
+
+\end{document}

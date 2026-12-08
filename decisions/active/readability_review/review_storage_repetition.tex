@@ -1,0 +1,156 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,tabularx}
+\usepackage[normalem]{ulem}
+\newcommand{\citep}[2][]{[#2]}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\eqn}[1]{\par\smallskip\hfill\textsf{\footnotesize [equation \detokenize{#1}, unchanged]}\hfill\null\par\smallskip}
+\newcommand{\vs}{v_{\mathrm{str}}}
+\newcommand{\vw}{v_{\mathrm{work}}}
+\newcommand{\ctrip}{\mathrm{cost}^{\mathrm{trip}}}
+\newcommand{\cca}{\mathrm{cost}^{\mathrm{ca}}}
+\newcommand{\rp}{\hat\rho^{\mathrm{pick}}_t}
+\title{Proposed cuts, Storage rules: what is repeated}
+\date{8 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{The problem}
+Read from the first paragraph to the figure, the section says several things twice.
+This review shows the section as it would read. Text in green is new, grey struck
+text is removed, black text is unchanged. The equations, the table and the figure are
+unchanged except where a note says so. The questions are at the end.
+
+\section*{The section as it would read}
+
+At every storage update, stage 6 of the timestep, the storage rule places the pallets that
+arrived, which gives the placement $\varphi_t$. The storage rule also ranks the shelves for the
+picks until the next update. Fixed storage is the baseline, demand storage follows the orders,
+and congestion-aware storage also follows the traffic.
+
+Every storage rule gives each pallet that arrived a shelf, one SKU at a time. It puts each
+pallet whole on the first shelf in the ranking of its SKU that still has room for it. The
+storage rules differ in the order in which they take the SKUs and in how they rank the shelves
+of a SKU.
+
+Demand and congestion-aware storage rank the shelves for a put-away by the \emph{shelf cost}.
+\old{Fixed storage keeps each SKU on one home shelf and uses the shelf cost only when that shelf
+has no room.} \note{cut 1. Said again in the paragraph on fixed storage and in the table.}
+A good shelf keeps the travel of a SKU short, and the shelf cost measures it. The shelf cost adds
+two trips, the put-away of a pallet and the picks of its units (Table~\ref{tab:taskkinds}).
+A pallet is put away once, but its units leave in many picks, so the pick trip is walked far
+more often. \old{Each trip is weighted by how often it is walked.} \note{cut 2. The sentence
+before the equation says how, with the put rate and the pick rate.}
+The put-away trip has length $d^{\mathrm{put}}(\vs)$, the mean distance from the docks to
+shelf $\vs$. The pick trip has length $d^{\mathrm{pick}}(k,\vs)$, the mean distance from shelf
+$\vs$ to the workstations of the category of SKU $k$. Both distances are means, because the dock
+of a pallet is drawn at random and an order may use any workstation of the category of its SKU.
+Write $V_{\mathrm{work}}(k)\subseteq V_{\mathrm{work}}$ for these workstations. Formally, with
+$d_G$ the travel distance along the aisles,
+\eqn{eq:tripdistance}
+\old{The put-away trip is walked once for every pallet that arrived.}
+\note{cut 3. The paragraph above says a pallet is put away once.}
+A pallet holds $Q$ units, so the put rate $\hat\rho^{\mathrm{put}}_t(k)$ is the units of SKU $k$
+ordered per step over the last storage period, divided by $Q$. Formally, with $\Delta$ the
+storage period and $\lambda^{\mathrm{unit}}_s(k)$ the units of $k$ in the order lines that come in
+at step $s$,
+\eqn{eq:putrate}
+The pick rate $\rp(k)$ is the order estimate of the Problem Formulation, the number of order
+lines of $k$ per step over the same period. Formally, with $\lambda^{\mathrm{line}}_s(k)$ the
+order lines of $k$ that come in at step $s$,
+\eqn{eq:estimates}
+Say tea came in on 30 order lines over a period of 100 steps, and the units on these lines add up
+to 60. The pick rate is then $\rp(\mathrm{tea})=30/100=0.3$ lines per step. With pallets of
+$Q=10$ units, the 60 units are 6 pallets, so the put rate is
+$\hat\rho^{\mathrm{put}}_t(\mathrm{tea})=6/100=0.06$ pallets per step.
+
+The shelf cost follows classic slotting \citep{heskett1963coi,dekoster2007picking}, which puts the
+SKUs picked most often nearest to the workstations. Classic slotting counts the pick trip only.
+Here a pallet is also put away, so the shelf cost adds that trip. It weights the put-away trip by
+the put rate and the pick trip by the pick rate. It is
+\eqn{eq:shelfscore}
+\old{A lower shelf cost is a better shelf.} \note{cut 4. The paragraph above already says a good
+shelf keeps the travel short and the shelf cost measures it. The table says lowest first.}
+\old{The most ordered SKUs choose first, and each takes the shelves with the lowest shelf cost,
+which are the ones close to the workstations of its category.}
+\new{Demand storage puts the SKUs that are ordered most on the shelves with the lowest shelf cost,
+close to the workstations of their category.}
+\note{change 5. It is about demand storage only, because the congestion-aware rule uses another
+cost, and it is the consequence that leads to crowding. The order in which the SKUs are taken is
+said once, in the paragraph on demand storage below.}
+The shelf cost looks only at distance, so it cannot see where agents hold each other up. An agent
+that serves a pick can stand still, often because another agent is in the way, and every such step
+is lost time. If the picks from one shelf keep standing still, the aisle in front of it is
+crowded, as in the crowding example of the Introduction, and a short trip to it is not short in
+practice. Congestion-aware storage therefore adds the standing still of a shelf to its pick trip.
+Formally, the standing-still estimate $\hat\omega_t(\vs)$ is the average number of steps that
+picks from shelf $\vs$ stood still. It is measured on the picks from the shelf, so it belongs to
+the pick trip. A shelf where it is high is one whose picks lose time on the way, so stock that is
+ordered often is better placed elsewhere. The weight $\beta\ge 0$ says how many steps of travel
+one step stood still counts for. The \emph{congestion-aware shelf cost}, written $\cca$, is the
+shelf cost plus a standing-still term. Every pick from the shelf meets the standing still, so the
+term is weighted by the pick rate, like the pick trip it is added to. Formally,
+\eqn{eq:storagegreedy}
+
+Table~\ref{tab:rulerank} gives how each storage rule ranks the shelves for a put-away of SKU $k$
+and for a pick at workstation $\vw$. The lowest comes first and ties go to the lower vertex number.
+Write $v^{\mathrm{home}}_k$ for the shelf where fixed storage keeps SKU $k$, its home shelf.
+\par\smallskip
+\textsf{\footnotesize [table, unchanged except the caption] Caption: How each storage rule
+ranks the shelves\old{, lowest first}.} \note{cut 6. The sentence above the table says it.}
+\par\smallskip
+
+A pick does not weigh the put-away trip, because the stock is already there. A congestion-aware
+pick adds the steps stood still as they are, so that a step stood still counts as a step of
+travel. \note{kept. The table shows what a pick ranks by, this says why.}
+
+Fixed storage, the dedicated storage of the Background, gives every SKU a home shelf once, at the
+start. At the start the SKUs are taken from most to least popular, in the ranking the warehouse has
+before any order has come in, and each gets the free shelf nearest the workstations that serve it.
+When pallets arrive, the SKUs are taken in index order. A pallet that does not fit on the home
+shelf goes to the next shelf with capacity in the ranking.
+
+Demand storage and congestion-aware storage take the SKUs from most to least ordered, by the pick
+rate $\rp(k)$. \old{Each SKU takes the shelves with the lowest cost of its rule, the shelf cost for
+demand storage and the congestion-aware shelf cost for congestion-aware storage.}
+\note{cut 7. The table gives the cost of each rule.}
+
+Figure~\ref{fig:storageexample} shows tea that has become the most ordered SKU. New tea goes to
+its home shelf C under fixed storage, \new{to shelf A under demand storage and to shelf B under
+congestion-aware storage.} \old{and to shelf A under demand storage. Under congestion-aware
+storage it goes to shelf B, because picks stood still at A.}
+\note{change 8. The reason is given in the next paragraph, with the numbers.}
+\par\smallskip
+\textsf{\footnotesize [figure, unchanged]}
+\par\smallskip
+
+One storage period after demand storage sent the tea to A, \old{the shelf with the shortest trip,}
+agents queue there. Demand storage ranks the shelves for the next pick by distance alone, so it
+takes A again. Congestion-aware storage adds the steps stood still to the distance, $4+5=9$ for A
+(4 moves and 5 steps stood still) against $6+1=7$ for C (6 moves and 1), so the next pick takes
+C. \new{The new tea goes to B for the same reason. Picks from A stood still, which raises the
+congestion-aware shelf cost of A above that of B.}
+\old{and the new tea goes to B, where no pick has stood still.}
+\note{change 9. This says why B, which the numbers for A and C do not. The words "shelf with the
+shortest trip" repeat the sentence above the figure's explanation.}
+With the pallets on their shelves, tasks have to find an agent.
+
+\section*{Questions}
+\begin{enumerate}[leftmargin=1.5em]
+\item Cut 4, "A lower shelf cost is a better shelf.", is the sentence you joined to the next
+paragraph earlier. The reason it is now repeated is the sentence "A good shelf keeps the travel
+of a SKU short, and the shelf cost measures it." Do you agree it goes?
+\item Change 9 says the shelf cost of A is raised above B by the standing still. I have not
+checked the numbers of B against the figure source, so I will check before applying. Is that the
+reason you want for B?
+\item Cut 1 removes the only sentence in the first half that says fixed storage uses the shelf
+cost. The table and the fixed paragraph still say it. Is that enough?
+\item Change 5 gives the demand rule a sentence of its own about the crowding. Do you want the
+order of the SKUs only in the later paragraph, as drawn here?
+\end{enumerate}
+\end{document}

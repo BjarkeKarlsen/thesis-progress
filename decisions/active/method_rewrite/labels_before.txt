@@ -1,0 +1,47 @@
+10:\label{sec:method}
+55:  \label{fig:methodloop}
+64:\label{sec:method:storage}
+102:  \label{eq:tripdistance}
+109:  \label{eq:putrate}
+115:  \label{eq:estimates}
+129:  \label{eq:shelfscore}
+150:  \label{eq:storagegreedy}
+162:  \label{tab:rulerank}
+210:\label{sec:method:assignment}
+227:  \label{eq:assignmentrule}
+258:\label{sec:method:reads}
+278:  \label{eq:localsubgraph}
+299:  \label{eq:currenttarget}
+314:  \label{eq:congestion}
+324:  \label{eq:observation}
+348:  \label{eq:potential}
+367:  \label{eq:relativeeta}
+384:\label{sec:method:model}
+403:  \label{fig:network}
+424:  \label{eq:msgpass} \\
+434:  \label{fig:round}
+441:\label{sec:method:messages}
+455:  \label{eq:commgraph}
+469:  \label{eq:message}
+492:\label{sec:method:scoring}
+504:  \label{eq:readout}
+518:  \label{eq:edgescore}
+529:  \label{fig:heads}
+561:\label{sec:method:controllers}
+623:  \label{eq:pooledreadout}
+633:  \label{eq:centralisedpolicy}
+645:  \label{eq:partition}
+654:  \label{eq:sectionpolicy}
+667:  \label{eq:halo}
+698:  \label{eq:decentralisedpolicy}
+711:\label{sec:method:rl}
+738:  \label{eq:taskpotential}
+808:  \label{eq:reward}
+819:\label{sec:method:learning}
+828:\label{sec:method:game}
+838:  \label{eq:posg}
+863:  \label{eq:obsfunction}
+872:\label{sec:method:training}
+885:  \label{eq:objective}
+902:  \label{eq:credit}
+917:\label{sec:reward}

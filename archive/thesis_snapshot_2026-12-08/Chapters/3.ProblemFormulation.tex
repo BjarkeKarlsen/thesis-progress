@@ -1,0 +1,835 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+\chapter{Problem Formulation}
+\label{sec:problem}
+
+This chapter states the problem, apart from any way of solving it. It % [A168]
+describes the warehouse, the orders and the stock, the tasks, who decides and
+what each decision may see, and how a run is measured. % [A170] [A176]
+
+Robots carry goods between shelves and workstations while customer orders % [A86] [A87] [A98]
+keep arriving. Three decisions run the warehouse. Storage assignment
+chooses the shelf for each incoming unit. Task assignment chooses which
+robot fetches each ordered unit. Path finding chooses every robot's next
+move so that no two collide. From here on a robot is called an agent.
+
+The first is the dynamic storage location assignment problem and the other % [A103] [A164]
+two together are multi-agent pickup and delivery (see the Background). Here
+they form one problem.
+
+Storage runs on a much slower clock than the other two. A storage rule
+updates now and then, and between updates tasks are assigned and a controller
+moves the agents. % [A213] assignment is fixed and not part of the controller (A202) The stock must fit on the shelves, no two agents may
+collide, and a pick may only take stock that is on its shelf. The storage % [A103] [A169]
+rule and the controller are what is decided. What is measured is the time a customer
+order takes, from its release until it leaves at a dock. % [A161] [A168] the keep-up sentence is cut, the term is defined later the sentence that pointed ahead to the measures is cut
+
+
+% -----------------------------------------------------------------
+\section{The warehouse} % [A191] was The environment, the section describes the warehouse, the environment is the simulation that evolves it
+\label{sec:pf:env}
+
+
+The warehouse is the modelled physical system, its graph, shelves, workstations,
+docks, stock, agents and tasks. The environment is the simulation that evolves
+this warehouse over time. % [A184]
+
+The warehouse is a network of positions joined by moves. A position is a % [A86]
+place an agent can stand, such as an aisle position, a shelf, a % [A103]
+workstation or a dock. A move takes an agent from one position to the next. Some aisles are
+one-way, so a move from one position to another does not mean the move back
+exists. Formally, the
+warehouse is a directed graph $G=(V,E)$, where an edge $(v,w) \in E$ is a
+move from $v$ to $w$.
+
+The model uses a general graph and not a lattice, a regular grid of aisles, because real warehouses have % [A97]
+one-way aisles and blocks of odd shape. Appendix~\ref{app:instances} shows % [A168]
+complete warehouses. The positions are numbered once,
+$V=\{v_1,\dots,v_{|V|}\}$. The numbers are only used to break ties, for example between two shelves that
+are equally near. % [A170]
+
+Some positions have a special role. Shelves $V_{\mathrm{str}}$ hold the % [A86]
+stock. Workstations $V_{\mathrm{work}}$ are where the units of an order are
+gathered. Docks $V_{\mathrm{dock}}$ are where new stock comes in and
+finished orders leave. Endpoints $V_{\mathrm{ep}}$ are where an idle agent
+waits out of the way. All four are subsets of $V$.
+Each of them is a dead end next to an aisle. An agent comes in from the % [A145]
+aisle position beside it and leaves the same way. % [A145]
+Figure~\ref{fig:instance} shows the corner of one warehouse. % [A168]
+Several examples below use it. The layout does not change during a run.
+
+\myfig[H]{instance_corner.png}{The corner of one example warehouse. The lane at the bottom is one-way, and faded positions lie outside the corner.}{instance}[0.6\linewidth] % [A168] thesis-progress/scripts/images/instance_corner.py, replaces instance_simple.png
+
+Every move takes one timestep. An edge may carry a cost $c(v,w)$, as in % [A43] [A86] [A170]
+\citet{vanKnippenberg2021}. Every generated warehouse sets it to 1, so a
+distance counts moves and is also a number of timesteps.
+
+The travel cost between two positions is the cost of the shortest route % [A86] [A170]
+between them, following the one-way aisles. It is written $d_G(v,w)$.
+
+Some methods for MAPD can promise to finish every task only if the warehouse is % [A103] [A170] [A179] code: instances/generator.py layout v2, generate_valid_instance
+well-formed in the sense of \citet{ma2017lifelong_mapf}.
+Every generated warehouse is well-formed (Appendix~\ref{app:wellformed}). % [A179] the definition is in the Background
+A well-formed warehouse also lets every position reach
+every other, the condition \citet{vanKnippenberg2021} ask for.
+
+% What is commented out is not really providing important information.
+% First problem was we should just cite the litterature and then we dont argue for it, since it the default parts
+% Secondly here we had a lot of forward reference. The reading order was destroyed and cause more confusing 
+% Let readers understand one subject then you can introduce a new, then we rather later state a reference to the earlier section and not the other way around. This reduced complexity and removed confusion. 
+
+% -----------------------------------------------------------------
+\section{Agents and collisions}
+\label{sec:pf:agents}
+
+% Here you need to look at the notation and see if i killed any linking with the new section
+
+A fleet of $m$ agents of the same kind shares the warehouse, written % [A103]
+$\mathcal{A} = \{a_1,\dots,a_m\}$. Time runs in steps. At every step each agent stands % [A109]
+on one position and either waits there or moves along one edge to the next.
+This is the classical action model of multi-agent path finding
+\citep{stern2019mapf}. Write $\ell_i(t)$ for the position of agent $a_i$ at step $t$. % [A133] [A170]
+An agent at $v$ may choose from
+\begin{equation}
+\mathcal{U}(v)
+= \{\text{wait}\} \cup \{\text{move to } w : w \in N^{+}(v)\},
+\label{eq:actions}
+\end{equation}
+where $N^{+}(v)$ is the set of positions one move away from $v$. Write
+$u_i(t)$ for the choice agent $a_i$ makes at step $t$. It is one element of
+$\mathcal{U}(\ell_i(t))$. The choices of all agents at one step form the % [A176]
+\emph{joint action} $u_t = (u_1(t), \dots, u_m(t))$. For three agents,
+$u_t = (\mathrm{move},\, \mathrm{wait},\, \mathrm{move})$ means that agents 1
+and 3 move while agent 2 waits, all in the same timestep. Each choice is legal
+for its agent alone.
+
+Because agents share the warehouse, an agent's own legal move can still % [A103]
+clash with another agent's. Two agents may not end a step on the same
+position:
+\begin{equation}
+\ell_i(t+1) \neq \ell_j(t+1)
+\quad \text{for all } i \neq j.
+\label{eq:vertexconflict}
+\end{equation}
+They may also not trade places across one edge:
+\begin{equation}
+\ell_i(t) \neq \ell_j(t+1)
+\quad \text{or} \quad
+\ell_j(t) \neq \ell_i(t+1)
+\quad \text{for all } i \neq j.
+\label{eq:swapconflict}
+\end{equation}
+The vertex rule alone would not stop a swap, because the two agents occupy
+different vertices after the move. Figure~\ref{fig:conflicts} shows both % [A133] [A170]
+forbidden transitions and the way out, in which one agent waits.
+
+\myfig[H]{conflicts.png}{The two forbidden joint transitions and the feasible
+alternative. Which agent yields in panel~(c) is a decision, not a
+constraint.}{conflicts}[0.85\linewidth] % [A135] width
+
+The two rules are hard limits, and no run may break either one. % [A179] how a breach is handled moved to the Method
+
+\subsection{Conflict resolution} % [A184] moved from the Method (was When moves still clash), text kept
+\label{sec:conflict-resolution}
+
+The two rules above hold in every run. The environment % [A179] moved from sec:pf:agents, how a breach is handled
+enforces them after the agents have chosen, in the same way for every
+controller. When two chosen moves would break a rule, one of the agents waits
+instead. This is \emph{conflict resolution}. It is a mechanism of the
+environment and not a decision of a controller. % [A184]
+
+Agents that choose separately can still pick the same % [A126] [A179]
+vertex or try to swap. This happens when every agent decides its own move at
+the same time. It also happens when two parts of the warehouse are controlled
+separately and their agents meet at a border. A penalty in the % [A103] moved from sec:pf:agents
+reward would not be enough on its own, because a learned policy draws its
+actions at random and can still draw a forbidden move. A fixed rule % [A53] [A81]
+removes these clashes. An agent that wants the vertex of another agent is % [A126] the rule is the list
+handled after that agent, so it can follow an agent that leaves, as in % [A107]
+\citet{vanKnippenberg2021}. Take three agents in a row, each moving into the
+vertex of the one ahead. If the front agent moves on, the second follows into
+the vertex it left and the third after it, so all three move. If the front
+agent waits, the second is refused and waits, and so is the third.
+
+Sometimes two agents ask for the same vertex, and only one can have it, so the other
+waits. The agents are ranked once, at the start of each run, and the one that comes first in the
+ranking goes first. This ranking is the \emph{priority order}. It is drawn at random so that no
+agent is always favoured, and it stays the same for the whole run, so that a run can be repeated
+exactly. % [A217] the priority order is introduced here at the first need, with the question first, was one sentence naming it
+Formally, given the
+proposed joint action $(u_1(t),\dots,u_m(t))$, agent $a_i$ \emph{waits on}
+$a_j$ when $u_i(t)$ moves onto $\ell_j(t)$, and
+\begin{enumerate}
+  \item an agent is ready when it waits on no agent, or on an agent already
+    handled. Of the ready agents, the first in the priority order is % [A107]
+    handled next.
+  \item the vertex it asks for is accepted if it breaks neither the
+    vertex rule nor the swap rule against the moves already accepted.
+  \item otherwise its action becomes $\mathrm{wait}$ (always legal by
+    \nref{eq:actions}) and its override flag for $t$ is set.
+\end{enumerate}
+
+An agent is never ready when the agents it waits on form a circle, each
+wanting the next one's vertex, or when its chain of waiting runs into such % [A126] code: chain runs into a cycle
+a circle. A swap is the shortest such circle. These
+agents wait, with their override flag set, since none of them can move first.
+
+Agents can still lock each other at a workstation. The clearest case is a % [A91] [A109]
+workstation on an aisle one lane wide. The agent at the workstation can % [A109]
+leave only onto the aisle vertex in front of it, and the agent standing % [A109]
+there wants the workstation. Agents queuing behind fill the other vertices % [A109]
+next to it. The rule refuses every move onto a vertex whose agent stays. So % [A109]
+when one of the two asks to move and the other chooses to wait, the move is % [A109]
+refused. When both ask at once, they form a swap and both wait. Either way % [A109]
+nobody moves, and the lock ends only when an agent chooses to back out. % [A109]
+
+No rule is added to break the lock. A cap on the open tasks of a % [A109]
+workstation was rejected, because it would change the assignment rule that % [A109]
+every controller shares and works against orders whose lines all go to the % [A109]
+same workstation. Conflict resolution gets no rule for it either, such as % [A109]
+making the agent at the workstation back out, so that whether the learned % [A109]
+controllers learn to back out is part of what is measured. % [A184] pointer to the credit in the Method removed
+
+The rule always ends with no collision. An agent is only accepted onto a
+vertex whose agent was handled first and left, or onto an empty one. So no
+agent moves onto the vertex of an agent that waits, and a wait is always
+accepted.% [A138] accepted whole is said in sec:method:controllers [A179]
+
+The rule is a fixed function of the state, which includes the priority % [A12]
+order, with no added randomness. So the % [A109] [A126]
+warehouse is random only through the arrival of orders, the dock drawn % [A109]
+at random for each shipment and put-away, and at the start where the stock sits. So two runs with the same seed % [A126]
+and the same moves make the same decisions, which is what a comparison on
+the same seeds needs.
+
+The override flag is used in two places. It gives the override term in % [A24] [A184] logging pointer removed
+the reward of a learned agent, and together with a chosen wait it counts towards the mean blocked % [A126]
+time~\eqref{eq:waiting}.
+
+
+% [A133] the old commented-out text is in git
+
+
+% -----------------------------------------------------------------
+\section{Items and orders}
+\label{sec:pf:orders}
+
+Agents have work to do because customers keep ordering. Each order takes stock from the shelves, and new stock arrives to replace it. % [A170] [A190] the sentence on what the section describes is cut, the opening says how the three parts connect
+
+\subsection{SKUs and orders} % [A190] new subsection, the opening of the old section Items and orders
+\label{sec:pf:skus}
+
+The warehouse stocks many kinds of goods, such as tea, coffee and mugs. % [A103] [A176] [A190] was kinds of item
+Each kind is called a SKU, short for stock-keeping unit, and $\mathcal{K}$
+is the set of them. A unit is one piece of a SKU, such as one pack of tea.
+
+Customers keep sending orders. An order is a short shopping list, for % [A46] [A105]
+example two tea and one mug. Each entry on the list is an \emph{order line},
+a SKU and how many units of it. Orders come in at random. Each step a
+random number of new orders arrive. The average number of order lines they bring per step is the % [A169]
+\emph{load}. An order also picks its SKUs at random.
+
+Some SKUs are ordered much more often than others, and which ones are the % [A34] [A105]
+most ordered changes over time, for example with the season.
+
+Formally, an order $z \in \mathcal{Z}$ is a finite multiset of order lines, % [A105] [A175]
+\[
+  z = \{(k_1,q_1), \dots, (k_n,q_n)\},
+\]
+where $k_i \in \mathcal{K}$ is the SKU and
+$q_i \in \mathbb{N}$ the number of units of that order line. The orders of each timestep
+are drawn at random. % [A179] display, the inline set ran off the line
+The chance of each possible set of orders depends on the % [A169] [A170] the symbol P_ord,t is dropped
+step, because the most ordered SKUs change over time. The orders never depend
+on the stock. So with the same seed, every storage rule and every controller
+meets the same orders.
+
+Every SKU belongs to one category. % [A76] [A77] [A105] [A115] [A175] [A215]
+A category is like a department of the warehouse. Tea goes to the stations that
+handle drinks, and a phone goes to the stations that handle electronics. In the
+model, a category is a group of workstations, and every order line of its SKUs
+goes to one of them. No workstation belongs to two categories.
+Categories make the place of a shelf matter. If every workstation could receive
+every SKU, a shelf close to one workstation would be far from the others, and
+where stock is stored would change little. An order picks one workstation at
+random and asks only for SKUs of its category. The categories do not change
+during a run.
+
+% -----------------------------------------------------------------
+\subsection{Stock on the shelves} % [A190] was a section
+\label{sec:pf:stock}
+
+Every order line asks for stock. % [A170] [A190] the sentence that began This section describes is cut
+
+Stock is kept on shelves. An agent must move to a shelf to pick up stock, so % [A175]
+where the stock sits decides how far agents travel.
+The shelves never move. What changes over time is what each shelf holds.
+
+The storage state is a counting function. It says how many units of each % [A87]
+SKU sit on each shelf, for example 12 units of tea on shelf $A$. A shelf
+can hold several SKUs, and one SKU can sit on several shelves.
+Formally, $x_t(k,v_{\mathrm{str}})$ is the number of units of SKU $k$ on shelf $v_{\mathrm{str}}$ at % [A214] one letter for each kind of position
+time $t$:
+\begin{equation}
+x_t:\mathcal{K}\times V_{\mathrm{str}}\to\mathbb{N}_0 .
+\label{eq:storagestate}
+\end{equation}
+
+
+Each shelf has limited capacity. Capacity is an amount of space, counted in the % [A103] [A170] [A175]
+same unit on every shelf. Each unit of stock takes some of it, and a big
+unit takes more than a small one. The units on a shelf may together not
+take more capacity than the shelf has. Formally, let $b_k$ be the size of one unit
+of SKU $k$ and $\mathrm{cap}(v_{\mathrm{str}})$ the capacity of shelf $v_{\mathrm{str}}$. The storage
+states that fit are
+\begin{equation}
+\mathcal{X}=
+\left\{
+x\in\mathbb{N}_0^{\mathcal{K}\times V_{\mathrm{str}}}:
+\sum_{k\in \mathcal{K}}b_kx(k,v_{\mathrm{str}})\le\mathrm{cap}(v_{\mathrm{str}})
+\quad\forall v_{\mathrm{str}}\in V_{\mathrm{str}}
+\right\}.
+\label{eq:feasiblestorage}
+\end{equation}
+
+\paragraph{Example.}
+Table~\ref{tab:storagematrix} shows a small storage state. Tea and mugs % [A170]
+have size 1 per unit, and coffee has size 2. Shelves $A$, $B$ and $C$
+have capacity 20, 15 and 10. Shelf $A$ holds 12 tea and 4 coffee, % [A133]
+which take $12 + 8 = 20$, so it is exactly full. Shelf $B$ uses 12 of its
+15 and $C$ uses 7 of its 10.
+Capacity also ties SKUs together. Tea and coffee share the capacity of shelf $A$,
+so more tea there leaves less for coffee.
+
+\begin{table}[H]
+\centering
+\caption{A small storage state.}
+\label{tab:storagematrix}
+\begin{tabular}{lccc}
+\toprule
+ & \(A\) & \(B\) & \(C\)\\
+\midrule
+tea & 12 & 0 & 5\\
+coffee & 4 & 3 & 0\\
+mugs & 0 & 6 & 2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+\subsection{Replenishment} % [A190] was a section
+\label{sec:pf:replenish}
+
+Stock leaves the shelves when agents pick it for orders. New stock arrives % [A38] [A87] [A170] [A175] split from Stock on the shelves
+on pallets to replace it.
+
+\paragraph{Pallets and arrivals.}
+A pallet holds units of one SKU, and every pallet holds the same number of % [A103] code: storage/arrival.py, a pallet goes whole onto one shelf
+units, the pallet size $Q$. A pallet of SKU $k$ takes $Q\,b_k$ of capacity.
+Pallets arrive at a dock at fixed times, every
+$\Delta$ steps. Each arrival is a \emph{storage update}, the moment a shelf is
+chosen for every pallet. The $\Delta$ steps from one update to the next are a
+\emph{storage period}. % [A170]
+
+\paragraph{How many pallets arrive.}
+The warehouse reorders what it sells. This keeps the shelves stocked over a % [A97] [A103] [A105] [A170] [A175]
+long run. A SKU that is ordered more gets more pallets. A fixed amount per
+period would not follow the orders. It would overflow the shelves of the SKUs
+that sell less and leave the others short. Each SKU keeps a counter of the units
+ordered since its last pallet. Write $\chi_t(k)$ for its value at the storage
+update at $t$. The counter grows with the units ordered and shrinks by the units
+that arrive, including units of a pallet that is lost. At each update the SKU
+gets one pallet for every $Q$ units counted, and the rest is carried over. With
+pallets of 10 units and 23 units of tea ordered, two pallets of tea arrive and 3
+units are carried over. This keeps the stock of a SKU about level on average.
+It is a periodic-review rule that orders whole batches of $Q$
+\citep{axsater2015inventory}. Write $y_t(k)$ for the units of SKU $k$ that % [A169]
+arrive at the update at $t$. Formally, the \emph{arrivals} are
+\begin{equation}
+  y_t(k) = Q \left\lfloor \frac{\chi_t(k)}{Q} \right\rfloor .
+  \label{eq:arrivals}
+\end{equation}
+The arrivals follow the orders and the orders do not depend on the stock, so % [A170] [A175] one symbol, defined in words
+the same pallets arrive under every storage rule. Only the shelf they are given
+differs.
+
+\paragraph{From dock to shelf.}
+The storage rule chooses the shelf for each pallet.
+One agent
+carries each pallet in one trip from the dock to its shelf. This trip is a
+\emph{put-away}. All the put-aways of an update are created at that update, and
+no other placement is decided until the next one.
+
+\paragraph{Stock on its way.}
+Stock on its way has been given a shelf but is not on it yet. A pallet is on % [A47] [A103] [A170] [A171]
+its way from the storage update until the put-away delivers it. Write
+$x^{\mathrm{in}}_t(k,v_{\mathrm{str}})$ for the units of SKU $k$ on their way to shelf $v_{\mathrm{str}}$ at
+time $t$. They are not in $x_t$, so no pick can take them. They already take
+capacity on the shelf. Because the space is claimed at the storage update, a
+pallet always fits when the put-away delivers it to the shelf, and the put-away
+needs no capacity check.
+
+% -----------------------------------------------------------------
+\section{Tasks}
+\label{sec:pf:tasks}
+
+Orders and stock meet in tasks. A task moves goods, meaning units of stock, % [A170] [A171]
+between two places, and one agent carries it. The warehouse creates every
+task. Orders and stock are the warehouse layer. The tasks they
+create are the input of the multi-agent pickup and delivery layer, which decides
+how agents move.
+
+When an order comes in, the warehouse starts to fill it. Agents take its % [A68] [A86] [A105] [A171]
+units from the shelves and bring them to one workstation, the goods-to-person
+setting of \citet{krnjaic2022warehouse_marl}. All order lines of an order go
+to the same workstation, which holds the units until the last order line is
+there. A workstation stands for the packing of the order. Packing is not
+modelled, so the order is ready when its slowest order line arrives. The units of all its order lines together are the order's \emph{product}. Then one % [A176]
+agent carries the product to a dock, where it leaves the warehouse. An
+order is complete when it leaves.
+
+\paragraph{What a task is.}
+Agents move units in trips, and each trip is a \emph{task}. One % [A105] [A171]
+agent serves a task. It moves to where the task picks up, takes the units
+and moves to where the task delivers. This is the task of multi-agent
+pickup and delivery of \citet{ma2017lifelong_mapf}. % [A133]
+
+Units move through the warehouse in three ways, so there are three kinds of % [A47] [A68] [A105] [A171]
+task. Stock comes in, and a \emph{put-away} carries one pallet from a dock
+to the shelf the storage rule chose (Section~\ref{sec:pf:replenish},
+Replenishment). Orders are filled, and a \emph{pick} carries the units an
+order line asks for from a shelf to the order's workstation. Finished orders go out, and a
+\emph{shipment} carries the product of an order from its workstation to a dock. % [A176]
+Table~\ref{tab:taskkinds} sums them up.
+
+\begin{table}[H]
+\centering
+\caption{The three kinds of task. A put-away brings stock in, a pick fills an order line, and a shipment sends a finished order out.} % [A194] was only The three kinds of task
+\label{tab:taskkinds}
+\begin{tabularx}{\linewidth}{lll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+kind & picks up at & delivers to & carries & released \\
+\midrule
+put-away & dock & shelf & a pallet & at the storage update \\ % [A176]
+pick & shelf & workstation & units of one SKU & when its order came in \\
+shipment & workstation & dock & an order's product & when the last pick is delivered \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% [A161] the two sentences on load and on loading time are cut, the scope list says them
+The dock of a shipment or a put-away is drawn at random, because
+which dock a truck uses has nothing to do with where the stock is.
+
+\myfig[H]{instance.png}{Agent $a_2$'s route for $\tau_1$, from assignment ($t=9$) via pickup at $A$ ($t=11$) to the workstation $W_1$ ($t=14$), in a corner of the 8-agent warehouse.}{taskroute}[0.6\linewidth]
+
+A task is given by five things. These are when it was released, where the % [A105]
+agent picks up, where it delivers, which SKU it carries and how many units
+it carries. Formally, the \emph{task definition} is
+\begin{equation}
+  \tau_j = (t_j^{\mathrm{released}},\, s_j,\, g_j,\, k_j,\, q_j),
+  \qquad k_j \in \mathcal{K},\quad q_j \in \mathbb{N} .
+  \label{eq:task}
+\end{equation}
+\citet{ma2017lifelong_mapf} give a task by where it picks up, $s_j$, and % [A47] [A68] [A105]
+where it delivers, $g_j$. The release time, the SKU and the number of units
+are added here, so that a task moves real stock. Table~\ref{tab:taskkinds}
+gives $s_j$ and $g_j$ for each kind. $q_j$ is the number of units the agent
+carries. For a pick these are the units it takes from one shelf, for a
+put-away the $Q$ units of a pallet, and for a shipment the whole product of % [A176]
+the order. A shipment carries several SKUs, so its $k_j$ is not used. For
+instance, $\tau_1 = (5,\, A,\, W_1,\, \mathrm{tea},\, 1)$ is a pick
+released at $t=5$. It carries one tea from shelf $A$ to workstation $W_1$.
+Figure~\ref{fig:taskroute} shows it in full.
+
+\paragraph{Promised stock.}
+A unit is promised to a pick when the pick is created, and it leaves the % [A54] [A105]
+shelf when the agent picks it up. Between the two it is \emph{reserved}. It
+is still on the shelf and still takes up capacity, but no other pick can take
+it. Without this, two picks could be sent for the same last unit. Write
+$r_t(k,v_{\mathrm{str}})$ for the units of SKU $k$ on shelf $v_{\mathrm{str}}$ promised to picks not yet
+picked up, so $x_t - r_t$ is the stock still free to promise. Like $x^{\mathrm{in}}_t$ for incoming stock, $r_t$ reserves units for outgoing picks.
+
+\paragraph{Which shelf a pick takes from.}
+An order line may find its SKU on several shelves. The \emph{pickup rule} fills % [A39] [A46] [A105] [A171]
+it greedily. It takes as many free units as it can from the shelf nearest the
+workstation, then the rest from the next nearest, and so on. Nearest first is the
+order unless the storage rule ranks the shelves otherwise. Each shelf it takes
+from gives one pick, because a pick has one pickup place. Any agent without a task can
+take each pick, so two agents can serve one order line at the same time.
+Write $n_i$ for the units taken from the $i$-th nearest shelf. Formally, take an % [A214] was w_i, g and v_i. [A161] [A170] [A171] the formal rule, eq:pickuprule, is back from app:defs
+order line for $q$ units of SKU $k$ at workstation $v_{\mathrm{work}}$. Let $v_{\mathrm{str}}^{1}, v_{\mathrm{str}}^{2}, \dots$ be
+the shelves that hold free units of $k$, nearest to $v_{\mathrm{work}}$ first, by the distance
+$d_G(v_{\mathrm{str}}^{i},v_{\mathrm{work}})$. Then
+\begin{equation}
+  n_i = \min\Bigl(q - \sum_{l < i} n_l,\; x_t(k, v_{\mathrm{str}}^{i}) - r_t(k, v_{\mathrm{str}}^{i})\Bigr) .
+  \label{eq:pickuprule}
+\end{equation}
+The first part is what is still missing, and the second part is what shelf
+$v_{\mathrm{str}}^{i}$ has free.
+
+Figure~\ref{fig:pickuprule} shows an order line for 4 tea at workstation $W_1$.
+Shelf $A$ is 3 moves away and has 1 tea free. Shelf $C$ is 6 moves away and has
+5. So $A$ is $v_1$ and $C$ is $v_2$, and the rule gives $w_1 = \min(4,1) = 1$ and
+$w_2 = \min(4-1,\,5) = 3$. Agent $a_1$ serves the first pick and $a_2$ the second.
+
+\myfig[H]{pickup_rule.png}{One order line split into two picks. The nearer shelf has too little tea, so the rest comes from the farther shelf.}{pickuprule}[0.6\linewidth] % [A135] width
+
+Every pick the rule gives meets the % [A39] [A46] [A54] [A105] [A171]
+\emph{stock condition}. When the pick is created, its shelf holds the units
+it asks for, and they are not promised to another pick. Formally, at the
+step $t$ the pick is created, before its own units are promised,
+\begin{equation}
+  x_{t}(k_j,\, s_j) - r_{t}(k_j,\, s_j) \ge q_j .
+  \label{eq:coupling}
+\end{equation}
+The pickup rule meets it by construction, because $n_i \le x_t(k,v_{\mathrm{str}}^{i})-r_t(k,v_{\mathrm{str}}^{i})$.
+% [A179] cut: two sentences after the equation, the condition is in words above and Promised stock explains the reservation
+% [A161] "where storage and routing meet" is cut, sec:pf:coupling says it
+
+% [A171] the put-away paragraph is cut, it repeated Stock on the shelves
+
+\paragraph{Running out.}
+Picking uses stock up, and new stock only comes every $\Delta$ timesteps. % [A47] [A105] [A171]
+So a SKU can run out. An order line that finds too few free units takes what there
+is and waits for the rest. The warehouse keeps the waiting order line and
+tries the pickup rule on it again every step. A pick is created only when
+free units exist. This happens after a put-away delivers the pallet, because
+units on their way are not free. The oldest waiting order line is served first. A pick
+made from an order line that waited keeps the release time of
+its order, so the wait for stock counts in the service time and the pick % [A169]
+is waiting from the release of its order.
+
+
+% -----------------------------------------------------------------
+\section{A task's life}
+\label{sec:pf:lifecycle}
+
+A task goes through three stages. It waits for an agent, then an agent % [G5] [A105]
+serves it, then it is done. The warehouse assigns waiting % [A176]
+tasks to free agents, and the controller moves the agents of the active ones.
+
+A task is released when it comes in, it is % [A105] [A172]
+assigned when an agent gets it and it is delivered when its agent drops it at
+the place it delivers to. A task is waiting from its release until it is
+assigned. It is active from its assignment until it is delivered. After that
+it is completed. Write $t_j^{\mathrm{released}}$, $t_j^{\mathrm{assigned}}$ and
+$t_j^{\mathrm{finish}}$ for these three times of task $\tau_j$. The three
+sets, in the same order, are the \emph{task stages} of the tasks that exist at $t$ % [A169]
+\begin{equation}
+  \begin{aligned}
+  \mathcal{Q}_t &= \{\tau_j : t_j^{\mathrm{released}} \le t < t_j^{\mathrm{assigned}}\}
+    && \text{waiting}, \\
+  \mathcal{B}_t &= \{\tau_j : t_j^{\mathrm{assigned}} \le t < t_j^{\mathrm{finish}}\}
+    && \text{active}, \\
+  \mathcal{C}_t &= \{\tau_j : t_j^{\mathrm{finish}} \le t\}
+    && \text{completed}.
+  \end{aligned}
+  \label{eq:lifecycle}
+\end{equation}
+
+\myfig[H]{lifecycle.png}{The life of the tea task $\tau_1$. Its service time runs from release to delivery, so the wait for an agent counts too.}{lifecycle}[0.85\linewidth] % [A135] width
+
+A task becomes active when it is assigned, not when its agent reaches the
+shelf. So the trip to the shelf counts as being served. If other agents hold % [A177]
+the agent up on the way, that time counts as being served, not as waiting for
+an agent. \citet{ma2017lifelong_mapf} instead
+count a task as waiting until its agent reaches the shelf. Only a free agent, one with no active
+task, can get a new task, so $a_2$ can take its next task once $\tau_1$ is
+delivered. % [A133] [A135]
+
+A free agent can be in the way. It is in the way when it stands on a place where a waiting or
+active task still has to pick up or deliver, or on a vertex another agent was refused a move
+onto. Left there, it would block the next agent that needs that place. The warehouse then gives
+it an endpoint to wait at, the nearest endpoint that no agent stands on or has been given and
+that no waiting or active task needs. The agent keeps that endpoint until it gets there or gets
+a task, and its controller moves it there as it moves any agent. % [A206] the rule is in the Problem Formulation again, it is a rule of the warehouse and not a choice of the controller. [A172] had moved it to the Method, the Method now says only that this endpoint is the target
+
+The service time of task $\tau_j$ is the time from its release until its % [A105]
+delivery, as in \citet{ma2017lifelong_mapf}. Formally,
+\begin{equation}
+  \zeta_j
+  =
+  t_j^{\mathrm{finish}}
+  -
+  t_j^{\mathrm{released}}.
+  \label{eq:servicetime}
+\end{equation}
+
+A task stands still when its agent waits by choice or when its move was blocked. % [A198] moved from the storage rule subsection
+Formally, the \emph{blocked indicator} $\omega_j(t) \in \{0,1\}$ of task $\tau_j$ is
+\begin{equation}
+  \omega_j(t) = 1 \iff \tau_j \in \mathcal{B}_t \text{ and its agent stands still at } t .
+  \label{eq:blocked}
+\end{equation}
+
+% -----------------------------------------------------------------
+\section{Who decides}
+\label{sec:pf:controllers}
+
+Three decisions are made. The storage rule decides where new stock goes, once % [A170] [A173] [A176] [A202] three decisions, as in the opening of the chapter
+per storage period. Task assignment gives each waiting task to a free agent, by one
+fixed rule, the same in every run. It is not compared. The controller decides how the
+agents move, at every step. There are three controllers, and they differ in how much
+each decision covers. Table~\ref{tab:decisions} sets the three decisions side by side.
+
+\begin{table}[H]
+\centering
+\caption{The three decisions of the model.}
+\label{tab:decisions}
+\begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+ & \textbf{Acts} & \textbf{Sees} & \textbf{Decides} \\ % [A173]
+\midrule
+\textbf{Storage rule} & Every $\Delta$ steps & The stock on the shelves and on its way, the pallets that arrived, how often each SKU was ordered and how long picks from each shelf stood still & A shelf for each pallet, and the order of the shelves an order line takes from. \\
+\midrule
+\textbf{Task assignment} & Each step & The waiting tasks and where the free agents stand & Which free agent takes each waiting task. Fixed, the same in every run. \\ % [A202]
+\midrule
+\textbf{Controller} & Each step & The whole warehouse, one part of the floor or the surroundings of one agent, by controller & Each agent's move. \\ % [A176]
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The storage rule}
+\label{sec:pf:storagerule}
+
+A storage rule decides where arriving stock goes. This is the dynamic % [A87] [A103] [A133] [A170]
+storage location assignment problem \citep{WaubertdePuiseau2022DynamicSL},
+described under Storage assignment in the Background. A storage rule, written $F$, has two % [A173]
+jobs. One is to place arriving stock, and the other is to rank the shelves an order line
+takes its stock from, and the pickup rule follows this ranking. % [A199] the pickup rule named here, [A196] the symbols F_place and F_rank and the tuple are gone, no equation used them
+
+Storage rules matter because the most ordered SKUs change over time. A fast % [A105] [A170] moved from the order stream, wording kept [A173]
+seller should sit where a trip is short, so a rule that follows the orders can
+cut the travel.
+
+The thesis compares three storage rules. Fixed storage gives every SKU a home shelf.
+Demand storage puts the SKUs ordered most often on the shelves with the shortest
+trip. Congestion-aware storage does the same and also avoids shelves where agents
+stand still. % [A195] the longer description of each rule, the example with its figure arrival_storage and the ranking example moved to the Method (Storage rules), the rules are named here, how they work is design
+
+\paragraph{Inputs of a storage rule.}
+A rule reads two estimates, both taken from the past. The order estimate % [A26] [A93] [A103] [A170] [A173]
+$\hat\rho^{\mathrm{pick}}_t(k)$ says how often each SKU is ordered. The standing-still estimate
+$\hat\omega_t(v_{\mathrm{str}})$ says how long picks from a shelf stood still. Fixed storage
+reads the order estimate only to choose the shelf for pallets that do not fit on
+the home shelf. Demand storage reads it for every pallet, and congestion-aware % [A199] rank is kept for the pick job
+storage reads both estimates. A rule only sees orders that have already come in, as a real % [A194] was Fixed storage reads neither, the code uses the estimate for the overflow
+warehouse does.
+
+The order estimate is the average number of order lines of SKU $k$ per step % [A170] [A173] the count is a symbol, not words, renamed from nu
+over the last storage period. Order lines are counted and not units, because an
+order line is one pick, so the count says how often a shelf is visited. % [A196] the example and eq:estimates moved to the Method (the shelf cost), where it is used
+
+The standing-still estimate is the average number of steps that picks from
+shelf $v_{\mathrm{str}}$ stood still, from their assignment to their delivery, over the picks
+that finished in the last few storage periods. Standing still is counted by the
+blocked indicator $\omega_j(t)$ of~\eqref{eq:blocked}, and $\hat\omega_t(v_{\mathrm{str}})$ is the average of its sum over the steps of the picks from $v_{\mathrm{str}}$. % [A198] the indicator is defined in A task's life, the reason and the limit of the estimate moved to the Method and the Discussion
+
+% [A134] [A135] the order estimate moved up to its words [A173] who reads what is now said first
+
+\paragraph{The storage update.}
+At a storage update the rule decides where each arrived pallet goes. It knows % [A87] [A103] [A170] [A173]
+what is on the shelves, what is on its way, which units arrived and the two
+estimates above. It returns $\varphi_t(k,v_{\mathrm{str}})$, the number of pallets of SKU $k$
+sent to shelf $v_{\mathrm{str}}$. Like the storage state, it has one value for every pair of a
+SKU and a shelf, so $\varphi_t$ is the whole placement. Formally, the placement is
+\begin{equation}
+  \varphi_t = F\bigl(x_t,\ x^{\mathrm{in}}_t,\ y_t,\ \hat\rho^{\mathrm{pick}}_t,\ \hat\omega_t\bigr),
+  \qquad \varphi_t : \mathcal{K}\times V_{\mathrm{str}} \to \mathbb{N}_0 . % [A196] was F_place
+  \label{eq:storageupdate}
+\end{equation}
+A placement is valid if it fits and does not place more than arrived. The first
+condition says every shelf still fits, with the stock on its way and the new
+pallets counted as already on their shelf. The second says no more pallets are % [A176]
+placed than arrived. The two conditions, in the same order, are
+\begin{align}
+  x_t + x^{\mathrm{in}}_t + Q\,\varphi_t &\in \mathcal{X}
+    && \text{no shelf over its capacity}, \label{eq:updateroom}\\
+  \sum_{v_{\mathrm{str}} \in V_{\mathrm{str}}} \varphi_t(k,v_{\mathrm{str}}) &\le \frac{y_t(k)}{Q}
+    \quad \forall k \in \mathcal{K}
+    && \text{no more than arrived}. \label{eq:updatearrived}
+\end{align}
+
+A pallet that fits on no shelf is lost, and it is not kept at the dock for a % [A176]
+later update. This avoids modelling a dock queue, which a real warehouse would
+have. Its units do not count towards % [A123] [A170] code: _put_away, refill_amounts
+the SKU's next pallet, so an order line that waited for them waits for a later one.
+% [A97] [A135] [A173] the third condition followed from the others
+
+\myfig[H]{storage_update.png}{One storage update on the stock of Table~\ref{tab:storagematrix}. Shelf $A$ is full, so the third pallet is lost.}{storageupdate}[0.6\linewidth] % [A133] [A135] [A170] width, the example paragraph is in the caption
+
+% [A199] the paragraph How a storage rule ranks the shelves is cut, the two jobs sentence, the table of the two decisions and the pickup rule say it
+
+% [A180] the two-ways-at-once paragraph moved unchanged to sec:method:storage
+
+\subsection{The controllers}
+\label{sec:pf:controllerlist}
+
+A controller decides how the agents move. At every timestep it chooses % [A176] [A179] the symbols for the state and the joint action moved to the Method
+one legal action for every agent, the joint action $u_t$ of
+Section~\ref{sec:pf:agents}, Agents and collisions.
+Which agent takes which task is not its decision. Task assignment pairs
+free agents with the waiting tasks $\mathcal{Q}_t$ of
+Section~\ref{sec:pf:lifecycle}, A task's life, for instance agent $a_1$
+with task $\tau_3$. % [A176] [A202] the fixed rule is said once, in the sentence on the three decisions
+Write $\pi$ for a controller, one of the
+three below.
+
+The three controllers differ in how many agents one decision covers, the % [A176]
+whole fleet, one zone or one agent. What follows from that is what one
+decision sees, the \emph{window} of the controller. % [A192] the word window is defined here, it was in the Method
+
+\begin{description}
+  \item[Centralised] Decides for the whole fleet, and it sees the whole % [A176] [A179]
+    warehouse. That is where every agent stands, which tasks are waiting,
+    active or done, and where every unit is stored.
+  \item[Section-based] Decides for one zone at a time. The floor is cut % [A176]
+    into zones that do not overlap and together cover every vertex an agent can
+    stand on. A zone sees its own part of the warehouse and a strip just past its
+    edge. When an agent crosses into a neighbouring zone, that zone takes it
+    over, and its task stays with it. The zones do not see each other's
+    choices. With a single zone, the section-based controller is the
+    centralised one.
+  \item[Decentralised] Decides for one agent, from what that agent sees % [A176]
+    around it. It sees only the part of the warehouse near it, and it does not
+    see the choices of other agents, so two agents may choose moves that clash,
+    and a clashing move is not carried out.
+\end{description}
+
+The three views fit inside each other. The centralised controller sees % [A176]
+everything the section-based one sees, and that one sees everything a
+decentralised agent sees. Figure~\ref{fig:controllers-example} shows the three
+windows on the same small graph.
+
+\myfig[H]{controllers_window.png}{The same small graph seen by each controller. A faded agent is one the controller of that panel does not decide for.}{controllers-example} % [A192] moved from the Method (the learning problem), caption kept
+
+\subsection{How the layers interact} % [A184] moved from the Method (was How the two layers close the loop)
+\label{sec:layer-interaction}
+
+The two layers interact in both directions. Storage determines which shelves % [A38] [A106]
+picks can use, and therefore where agents must travel. Routing determines how
+long picks wait at shelves.
+
+Under congestion-aware storage, that waiting time feeds back into the storage
+decision. The storage rule reads how long picks from each shelf stood still and % [A93]
+uses this both to place arriving stock and to rank shelves for future picks.
+It reads how long picks stand still, not how many agents are near, because a
+crowd that keeps moving costs no time. Fixed and demand storage do not read
+this traffic signal.
+
+With fixed storage only the forward path exists, from storage to routing. Demand storage places % [A44] [A84] [A93]
+stock by the orders, and the orders come from customers, not from how the
+agents move. So under demand storage the controller reaches the rule only through the orders it reads. Traffic reaches the stock under every rule, because slow % [A169] [A179]
+put-aways delay stock and a shelf that is not emptied has no capacity left for a
+pallet. These two effects do not pass through the rule's choice of shelf.
+
+Thus, only congestion-aware storage closes the feedback loop through the storage % [A148] [A164] [A183]
+rule's choice of shelf, the case of RQ2.
+
+% -----------------------------------------------------------------
+\section{Objective and evaluation measure} % [A184] was What a run is judged on
+\label{sec:pf:measures}
+\label{sec:objective}
+
+The question is which storage rule and which controller together give the % [A20] [A97] [A103] [A133] [A169] [A179] the shelf score and the reward are not named here, the Method has them
+shortest order service time. A run is judged on the whole warehouse, not on
+each layer.
+
+\paragraph{Service time.} The measure is what the customer sees, the % [A50] [A68] [A179]
+\emph{order service time}, how long an order takes from its release until it
+leaves at a dock. It includes every wait the order meets, for stock, for an
+agent, for its last order line and for its shipment. It differs from the
+service time $\zeta_j$ of a single task in
+Section~\ref{sec:pf:lifecycle}, A task's life.
+% [A179] the reason for orders and the link to Ma et al. moved to sec:exp:setup, The result
+
+Formally, an order $z$ is released at $t_z^{\mathrm{released}}$, the release
+time all its order lines share, and leaves when its shipment is delivered, at
+$t_z^{\mathrm{finish}}$. Its service time is
+\begin{equation}
+  \zeta^{\mathrm{order}}_z = t_z^{\mathrm{finish}} - t_z^{\mathrm{released}} .
+  \label{eq:ordercompletion}
+\end{equation}
+A run starts with no tasks in the warehouse. Its first $T_{\mathrm{warm}}$ % [A169] [A179] the reason is in the Experiments, Warm-up and pairs
+steps are a warm-up, which lets the warehouse fill up before anything is
+measured. The rest of the $T$ steps is the \emph{measured window}, and every
+count and mean is taken over it. With $\mathcal{Z}^{\mathrm{done}}_T$ the orders
+released in the measured window that left by $T$, the result is
+\begin{equation}
+  \bar{\zeta}_T = \frac{1}{|\mathcal{Z}^{\mathrm{done}}_T|} \sum_{z \in \mathcal{Z}^{\mathrm{done}}_T} \zeta^{\mathrm{order}}_z .
+  \label{eq:meanservice}
+\end{equation}
+
+Formally, the problem is to find, among the nine pairs of a storage rule and a
+controller, one with the smallest expected mean service time,
+\begin{equation}
+  (F^{\star}, \pi^{\star}) \in
+      \arg\min_{F,\, \pi} \mathbb{E}\bigl[\bar\zeta_T(F,\pi)\bigr] % [A176]
+  \label{eq:decisionproblem}
+\end{equation}
+where $F$ runs over the three storage rules and $\pi$ over the three % [A176]
+controllers. Every run meets four kinds of condition. The stock fits the
+shelves \eqref{eq:feasiblestorage}, no two agents collide
+\eqref{eq:vertexconflict} and \eqref{eq:swapconflict}, a pick only takes free
+stock from its shelf \eqref{eq:coupling}, and a placement fits and uses no more
+pallets than arrived \eqref{eq:updateroom} and \eqref{eq:updatearrived}. The
+expectation is over the order stream and the seeds. % [A179] cut: conflict resolution sentence, the Method says it % [A133] "The thesis does not search for the best pair" moved to sec:exp:setup, The gain test % [A176]
+
+% [A133] the gain test and eq:relgain moved to 5.Experiments, the factor paragraph cut
+
+% -----------------------------------------------------------------
+\section{Limits of the model} % [A164] was Scope and assumptions
+\label{sec:pf:scope}
+
+The model is deliberately narrower than a
+physical warehouse. The following are not represented.
+\begin{description}
+  \item[Homogeneous agents] Agents are alike and carry one task at a time. % [A164] merged with No physical model [A179]
+    A task carries any number of units in one trip. A real vehicle has a
+    capacity, so this is a simplification. It keeps every task one trip, as in
+    MAPD. There are no human workers and no model of battery or of how an agent
+    moves. Every move takes one timestep, whatever turning or speeding up it
+    would take.
+  \item[Fixed fleet] The number of agents is set at the start and stays the % [A164]
+    same. Agents that join or leave during a run are not studied.
+  \item[Deterministic execution] A move that is allowed always succeeds. So % [G13]
+    the only randomness in the warehouse is which orders arrive, which dock each % [A109]
+    shipment and put-away uses and where the starting stock sits. % [A109]
+  \item[No handling, packing or dock limit] Loading, unloading and packing % [A47] [A68] [A97] [A164] merged with Docks without limit
+    take no time. An order is ready to ship the moment its last order line arrives,
+    and a workstation has capacity for every order. A dock takes any number of
+    orders and pallets, and only the vertex rule limits it, one agent at a
+    time. % [A179]
+  \item[Goods to person only] An agent % [A46] [A171] [A179]
+    never collects a whole order on one tour, as agents do in
+    \citet{krnjaic2022warehouse_marl}.
+  \item[One drop point per workstation] Several drop points per workstation % [A77] [A161] the Token Passing rule moved to sec:method:reference
+    are not modelled.
+  \item[SKUs ordered independently] Apart from sharing a category, the % [A76] [A77] [A115]
+    SKUs of an order are drawn independently. So storage that keeps SKUs
+    often ordered together close to each other is not studied.
+  \item[Stored stock never moves] Stock already on a shelf stays where it is % [A179] [A123] [A133] [A170] the pilot numbers are in app:cal:arrival
+    until it is picked, because every arriving pallet already gives a new choice
+    of shelf without an extra trip, and moving stored stock would need trips of
+    its own. So stock that is no longer among the most ordered can hold the
+    shelves nearest the workstations until it runs out.
+  % [A179] cut: Placement and ranking change together, and Crowding read at the shelf, the Discussion says both
+  \item[No deadlines] Tasks carry no deadline, so a late delivery only % [A164] cut to one sentence, the contrast with time-constrained formulations is gone
+    lengthens service time. % [K2] [APP] moved to app:scope [A97] [A133]
+  \item[Permanent assignment] Assignment is permanent once made, so an agent % [M1] [A97] [A164]
+    serving a task is not re-tasked before it finishes.
+    \citet{ma2017lifelong_mapf} allow re-tasking until the agent reaches where
+    the task picks up. % [A105] [A133] [A179]
+\end{description}
+
+% [A132] The sentence on RQ4 not being reached is cut. RQ4 is answered.
+
+Together, these simplifications mean that the results characterise the
+modelled goods-to-person warehouse under deterministic execution, rather than a
+physical warehouse with vehicle capacity, human workers, handling time, packing,
+dock queues, or changing fleets. % [A184] % [A47] [A168] [A179] cut: the decentralised sentence repeats Deterministic execution, and the pointer to the Method
+\end{document}

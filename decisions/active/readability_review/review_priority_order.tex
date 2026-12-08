@@ -1,0 +1,95 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\title{Proposed change, where the priority order is introduced}
+\date{8 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{The problem}
+The priority order first appears in the Problem Formulation, in the conflict resolution
+section, in one sentence in the middle of an example about following. The sentence uses
+two terms the reader has not met. One is the priority order. The other is ``episode'',
+which is defined only in the Implementation chapter. ``Wherever two must be told apart''
+names no case. The Method then uses the order in three places and in one of them
+(the definition of the state) points forward to ``the next paragraphs''.
+
+The order is needed in the Problem Formulation, because the conflict rule hands the
+vertices to the agents in that order and has to be a fixed function of the state. So it is
+introduced there, at the moment it is needed, with the question first. The Method uses
+the name and points back in words.
+
+\section*{1. Problem Formulation, conflict resolution}
+Old paragraph, from ``Take three agents in a row'':
+
+Take three agents in a row, each moving into the vertex of the one ahead. If the front agent
+moves on, the second follows into the vertex it left and the third after it, so all three move.
+If the front agent waits, the second is refused and waits, and so is the third.
+\old{The agents have a priority order, drawn at random once per episode, which ranks them
+wherever two must be told apart.}
+
+\new{Sometimes two agents ask for the same vertex, and only one can have it, so the other
+waits. The agents are ranked once, at the start of each run, and the one that comes first in the
+ranking goes first. This ranking is the \emph{priority order}. It is drawn at random so that no
+agent is always favoured, and it stays the same for the whole run, so that a run can be
+repeated exactly.}
+\note{The question comes first, then the answer, then the two reasons. ``Episode'' is gone.
+The formal rule below it, ``the first in the priority order is handled next'', now has its
+order defined above it.}
+
+\section*{2. Method, task assignment}
+Already applied: ``Between two free agents at the same distance, the one first in the priority
+order is chosen. The priority order is drawn at random for each episode, so no agent is always
+favoured.''
+
+\old{The priority order is drawn at random for each episode, so no agent is always favoured.}
+\new{The priority order is the one of conflict resolution.}
+\note{The reason for the random draw is now in the Problem Formulation. This sentence only
+says it is the same order, so the reader knows there is one.}
+
+\section*{3. Method, the state and choosing one after another}
+Old, in the definition of the state: ``and the priority order of the agents, which the next
+paragraphs explain.''
+
+\new{and the priority order of the agents, the one of conflict resolution.}
+\old{which the next paragraphs explain.}
+\note{This was a forward reference inside the chapter. The order is already defined, so it
+is a plain pointer back.}
+
+Old, at the start of the controllers: ``Instead the agents choose one at a time, in a priority
+order drawn once per episode.''
+
+\new{Instead the agents choose one at a time, in the priority order of conflict resolution.}
+\old{Instead the agents choose one at a time, in a priority order drawn once per episode.}
+\note{The draw is no longer repeated. The example with $a_2$, $a_1$, $a_3$ stays as it is.}
+
+The three other uses (``with the agents drawn in priority order'', ``in the same priority
+order'', ``in priority order'') stay as they are.
+
+\section*{What is not changed}
+The formal rule in the Problem Formulation (the list of three steps) and the sentence that the
+rule is a fixed function of the state, which includes the priority order. The Discussion
+paragraph on priority for put-aways is about something else.
+
+\section*{Questions}
+\begin{enumerate}[leftmargin=1.5em]
+\item ``Run'' or ``episode''? The proposal says ``at the start of each run''. In the thesis an
+episode is one run of the warehouse, but a training episode can be cut at its length. I have not
+checked that every use of ``run'' in the Problem Formulation means the same thing. If you want
+the word ``episode'', it must be defined at its first use.
+\item The order has three jobs, handing out vertices in conflict resolution, deciding between
+equally near agents in task assignment, and fixing the order in which agents choose a move in the
+controllers. Is it one order for all three? I have written it so, as the Method says and as the
+code does, and I have not checked the code for each job.
+\item Should the sentence in the Problem Formulation say what the order is used for beyond
+conflicts? I have not, because the Problem Formulation then points forward. The Method says it
+where it uses it.
+\end{enumerate}
+\end{document}

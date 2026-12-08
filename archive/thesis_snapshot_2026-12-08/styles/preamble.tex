@@ -1,0 +1,69 @@
+\usepackage[style=authoryear-ibid,backend=biber, natbib=true]{biblatex}
+\usepackage{styles/myreport}
+\usepackage{styles/myreport-title}
+\usepackage{styles/audkcolors}
+\usepackage{styles/mymacros}
+\input{styles/eqnames}
+
+\usepackage{lipsum}
+
+\usepackage{tabularx, makecell} % ConOps
+\usepackage{svg}
+\usepackage{lscape}
+
+\usepackage{nameref}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+
+%Picture package
+%------------------------------------------------------------------------------------------------------------------------------------------------
+\usepackage{graphicx} % til billeder 
+\graphicspath{{./Images/}}
+\usepackage{rotating} %permite rotacionar imagens
+%------------------------------------------------------------------------------------------------------------------------------------------------
+\usepackage{tabularray}
+\usepackage[capitalize]{cleveref}
+\usepackage{amsmath}
+\usetikzlibrary{decorations.pathreplacing}
+\usepackage{gensymb} % for \degree symbol
+\usepackage{subfiles} % Best loaded last in the preamble
+% After subfiles, so \subfix finds the file when one chapter is built alone.
+\addbibresource{\subfix{references.bib}}
+
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    pdfpagemode=FullScreen,
+    citecolor = black,
+    urlcolor = black
+    }
+
+\usepackage{amsfonts, amssymb, amsmath, amsthm} 
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{float} % is the settting [H]
+\usepackage{comment}
+\usetikzlibrary{matrix}
+\usetikzlibrary{positioning}
+
+\usepackage{float}
+\usepackage{xr}
+\usepackage{listings} % Myt har lagt lort ind
+\usepackage{xcolor}
+\usepackage{tabularx}
+
+\usepackage{caption}
+\usepackage{subcaption}
+
+% A \paragraph heading already ends with its own full stop ("Example."), so
+% drop the colon IEEEtran adds after a run-in heading. Only \paragraph
+% changes. \subsubsection headings keep IEEEtran's colon.
+\makeatletter
+\def\@paragraphnopunct#1{\begingroup\def\@IEEEsectpunct{\ }#1\endgroup}
+\def\paragraph{\@startsection{paragraph}{4}{2\parindent}{0ex plus 0.1ex minus 0.1ex}%
+{0ex}{\normalfont\normalsize\itshape\@paragraphnopunct}}%
+\makeatother

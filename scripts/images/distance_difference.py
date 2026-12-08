@@ -19,8 +19,8 @@ OWN = NODES[(0, 0)]
 
 fig, axes = plt.subplots(1, 2, figsize=(8.4, 2.6))
 for ax, title, value in [
-    (axes[0], "(a) distance to the target", lambda d: f"{d}"),
-    (axes[1], "(b) minus the agent's own", lambda d: (f"{d - OWN:+d}".replace("-", "\u2212")) if d != OWN else "0"),
+    (axes[0], "(a) distance label", lambda d: f"{d}"),
+    (axes[1], "(b) relative distance label", lambda d: (f"{d - OWN:+d}".replace("-", "\u2212")) if d != OWN else "0"),
 ]:
     for p, q in EDGES:
         ax.plot([p[0], q[0]], [p[1], q[1]], color=PG["edge"], lw=2.2, zorder=1)

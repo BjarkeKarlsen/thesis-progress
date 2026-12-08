@@ -1,0 +1,45 @@
+% Figure fig:heads of the Method rewrite (2026-12-07, A208). Diagram 2b of
+% decisions/active/readability_review/diagram.tex redrawn with no sizes (no values in the Method).
+% Build:  latexmk -pdf network_heads.tex  -> network_heads.pdf, copy to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  data/.style  = {blk, fill=gray!12},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  outp/.style  = {blk, fill=red!12},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sh/.style    = {font=\scriptsize, black!65, inner sep=1.5pt},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}
+  \node[data] (z) {Agent vector\\$z_i = h^{(L)}_{\ell_i}\,\Vert\,\bar h_i\,\Vert\,\delta_i$};
+  \node[learn, below left=14mm and 18mm of z]  (mv) {Move head};
+  \node[learn, below=14mm of z]                (wt) {Wait head};
+  \node[learn, below right=14mm and 18mm of z] (vl) {Value head};
+  \node[agg,  below=11mm of $(mv)!0.5!(wt)$]   (sm) {Mask, softmax};
+  \node[outp, below=8mm of sm] (pi) {Probability\\of each move};
+  \node[outp] (v) at (vl |- pi) {Value\\estimate};
+
+  \draw[arr] (z) -- node[sh,above left, align=right]{plus $h^{(L)}_w$ and $\xi_j$\\for each move to $w$} (mv);
+  \draw[arr] (z) -- (wt);
+  \draw[arr] (z) -- (vl);
+  \draw[arr] (mv) -- node[sh,left]{move scores} (sm);
+  \draw[arr] (wt) -- node[sh,right]{wait score} (sm);
+  \draw[arr] (sm) -- (pi);
+  \draw[arr] (vl) -- (v);
+
+  \node[sh, anchor=north] at ($(pi)!0.5!(v)+(0,-9mm)$) {%
+    \legendbox{data}{vector}\quad
+    \legendbox{learn}{learned step}\quad
+    \legendbox{agg}{no weights}\quad
+    \legendbox{outp}{output}};
+\end{tikzpicture}
+\end{document}

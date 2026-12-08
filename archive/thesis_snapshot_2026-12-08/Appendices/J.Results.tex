@@ -1,0 +1,547 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{J}
+\providecommand{\mockup}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+\appendixpaper{Full results}
+
+% -----------------------------------------------------------------
+\chapter{Full results}
+\label{app:results}
+
+% TODO: every measure of the test runs, in the order of measures_catalogue.md. The
+% research questions stay in the Experiments chapter, which this appendix supports.
+
+
+% -----------------------------------------------------------------
+\section{The test runs in full}
+\label{app:results:tests}
+
+% Tables follow how a run is read (measures_catalogue.md). Rows from
+% thesis-progress/scripts/images/appendix_results.py, figures from fleet16_results.py.
+The tables give every measure of the test runs, one block per fleet. At 16 agents each storage rule % [A142]
+is played by the policy trained under it, on 20 test seeds of 10000 steps with the first 5000 left out. Token
+Passing is the reference and keeps up on every seed. The gain over fixed storage is in the main text,
+and only where every seed keeps up.
+
+\subsection{8 agents}
+
+At 8 agents the controllers play the test of scale % [A142]
+(Section~\ref{sec:exp:setup}). Token Passing plays every storage rule. The % [A142]
+learned controllers play the policies trained at 16 agents under % [A142]
+congestion-aware storage, so they appear under that rule only. Every run % [A142]
+plays the 20 test seeds of 10000 steps with the first 5000 left out. % [A142]
+
+Token Passing keeps up on every seed under every rule. The policies trained % [A142]
+at 16 agents keep up on 15 to 18 of the 20 seeds and serve 0.96 to 0.99 of % [A142]
+the work (Table~\ref{tab:app:check}). Their orders still take 310 to 690 % [A142]
+steps against 176 under Token Passing, because a queue of waiting tasks % [A142]
+builds up, 18 to 50 tasks at the end against about 5. Decision time is the % [A142]
+five-seed mean of the step time test (Appendix~\ref{app:results:scaling}), % [A142]
+since the test runs shared their machine. % [A142]
+% [A142] rows: thesis-progress/results/L_results/scaling/perf/scale8_tables.py (perf rows at 8,
+% recounted with served_counts.py; Token Passing tp_testseeds8_2026-11-17).
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{The keep-up check of the test runs on 8 agents, over 20 seeds.}
+  \label{tab:app:check}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{picks\\keep up}  &  \shortstack{put-aways\\keep up}  &  \shortstack{served\\share}  &  \shortstack{backlog\\slope}  &  \shortstack{stalled\\runs} \\
+    \midrule
+    fixed      & Token Passing  & 20 of 20 & 20 of 20 & 1.00 & -0.02 & 0 \\
+    demand     & Token Passing  & 20 of 20 & 20 of 20 & 1.00 & -0.02 & 0 \\
+    congestion & Token Passing  & 20 of 20 & 20 of 20 & 1.00 & 0.00 & 0 \\
+               & centralised    & 17 of 20 & 17 of 20 & 0.99 & 0.21 & 0 \\
+               & section-based  & 17 of 20 & 16 of 20 & 0.98 & 0.39 & 0 \\
+               & decentralised  & 16 of 20 & 15 of 20 & 0.96 & 0.76 & 0 \\
+               & with messages  & 19 of 20 & 18 of 20 & 0.99 & 0.16 & 0 \\ % [A142]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{The service time of picks and its parts in the test runs on 8 agents, the learned controllers with their 16-agent policies, as means over 20 seeds.}
+  \label{tab:app:result}
+  \begin{tabular}{llrrrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{pick\\service}  &  \shortstack{wait for\\agent}  &  travel  &  blocked  &  \shortstack{stock\\wait}  &  crowding  &  \shortstack{agents\\busy}  &  \shortstack{shelf\\taken} \\ % [A108]
+    \midrule
+    fixed      & Token Passing  & 106.2 & 87.6 & 17.5 & 1.2 & 0.03 & 0.05 & 0.36 & 25.7 \\
+    demand     & Token Passing  & 90.2 & 75.3 & 13.4 & 1.5 & 0.04 & 0.05 & 0.33 & 28.2 \\
+    congestion & Token Passing  & 91.4 & 76.3 & 13.7 & 1.4 & 0.08 & 0.05 & 0.33 & 27.7 \\
+               & centralised    & 288.9 & 248.5 & 34.0 & 6.3 & 32.49 & 0.08 & 0.83 & n/a \\
+               & section-based  & 282.4 & 242.5 & 33.3 & 6.6 & 54.58 & 0.08 & 0.76 & n/a \\
+               & decentralised  & 343.2 & 299.1 & 33.7 & 10.3 & 44.89 & 0.09 & 0.80 & n/a \\
+               & with messages  & 148.6 & 113.7 & 29.3 & 5.6 & 12.32 & 0.08 & 0.70 & n/a \\ % [A142]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{The cost and what the customer sees in the test runs on 8 agents, the learned controllers with their 16-agent policies, as means over 20 seeds.}
+  \label{tab:app:cost}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{put-away\\service}  &  \shortstack{decision\\time $\kappa_T$}  &  \shortstack{order service\\$\bar\zeta_T$}  &  \shortstack{orders\\per step}  &  $\Lambda_T$  &  $\Lambda_T/m$ \\ % [A108]
+    \midrule
+    fixed      & Token Passing  & 31.6 & 0.0003 & 216.1 & 0.017 & 0.140 & 0.0172 \\
+    demand     & Token Passing  & 34.2 & 0.0003 & 170.9 & 0.018 & 0.150 & 0.0185 \\
+    congestion & Token Passing  & 35.1 & 0.0003 & 175.6 & 0.018 & 0.150 & 0.0185 \\
+               & centralised    & 322.5 & 0.0198 & 586.8 & 0.016 & 0.149 & 0.0176 \\
+               & section-based  & 310.3 & 0.0156 & 580.7 & 0.016 & 0.146 & 0.0174 \\
+               & decentralised  & 364.5 & 0.0035 & 685.0 & 0.015 & 0.145 & 0.0172 \\
+               & with messages  & 174.8 & 0.0046 & 309.9 & 0.017 & 0.149 & 0.0182 \\ % [A142]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{What the backlog of the test runs on 8 agents is made of at the horizon, as means over 20 seeds.}
+  \label{tab:app:backlog}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{waiting\\tasks}  &  \shortstack{active\\tasks}  &  \shortstack{waiting\\orders}  &  \shortstack{lines\\waited}  &  \shortstack{put-aways\\released}  &  \shortstack{put-aways\\done} \\
+    \midrule
+    fixed      & Token Passing  & 5.8 & 1.7 & 0.0 & 0.8 & 139.5 & 137.3 \\
+    demand     & Token Passing  & 4.6 & 1.2 & 0.0 & 0.7 & 139.5 & 137.2 \\
+    congestion & Token Passing  & 5.3 & 1.4 & 0.0 & 1.2 & 139.5 & 137.2 \\
+               & centralised    & 36.3 & 5.5 & 5.3 & 42.5 & 139.5 & 128.5 \\
+               & section-based  & 38.5 & 5.0 & 8.9 & 44.7 & 139.5 & 128.2 \\
+               & decentralised  & 49.5 & 5.8 & 9.8 & 54.3 & 139.5 & 125.3 \\
+               & with messages  & 17.9 & 5.0 & 1.4 & 17.4 & 139.5 & 133.1 \\ % [A142]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\subsection{16 agents}
+\label{app:results:tests:16}
+
+% [A144] the long runs, rows in thesis-progress/results/L_results/long_runs_16 (tables.py). The
+% first runs' figures fleet16_served, fleet16_val_vs_test and fleet16_runtime are dropped.
+No learned controller keeps up at 16 agents on more than a few seeds. Token Passing serves all % [A144]
+the work that arrives. The learned controllers serve between 0.29 and 0.81 of it, so their queues % [A144]
+keep growing (Figure~\ref{fig:exp:seeds}). Under congestion-aware storage all four serve about % [A144]
+0.8 and keep up on 5 to 6 of the 20 seeds. Under fixed and demand storage most serve less. The % [A144] [A149]
+decentralised controller without messages serves least, 0.29 under fixed storage and 0.53 under % [A144]
+demand storage, and keeps up on no seed. % [A144]
+
+A run stalls when no agent finishes a task for longer than the stall length, 200 steps at 16 % [A147]
+agents (Appendix~\ref{app:cal:stall}). A stall stops the whole fleet. It is not a lock, which % [A147]
+holds two neighbouring agents (Table~\ref{tab:app:locks}). Token % [A147]
+Passing never stalls, and neither does the centralised controller. The others stall only where % [A144]
+they fall behind. The decentralised controller stalls on 9 seeds under fixed storage, and the % [A144]
+one with messages on 1 to 7 seeds under every rule. The two measures mark different seeds. % [A144] [A149] [A147]
+Under fixed storage the decentralised controller stalls on 9 seeds and locks on 9, and only 3 % [A147]
+seeds do both. The section-based controller stalls on 1 to 3 seeds under each rule and never % [A147]
+locks. % [A147]
+
+Because the runs fall behind, a pick waits longer the longer the run goes on. So the pick service % [A144]
+times in the tables are not compared between rules. % [A144]
+
+Token Passing plays the same 20 test seeds as the learned controllers, so every row is paired seed by seed.
+Its decision time comes from the load sweep, since the test-seed runs shared the machine with other
+runs. The learned controllers' tests played 8 episodes at once, so their decision times are left % [A144]
+out here. Section~\ref{app:results:scaling} measures them alone on the machine. % [A144]
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+% [A144] learned rows from the long runs (thesis-progress/results/L_results/long_runs_16/tables.py),
+% keep-up and served share recounted at f_up 0.9. Stalled: no task finished for over 36 / 0.18 = 200
+% steps ([A118]); Token Passing's longest quiet stretch is 99 to 122 steps.
+  \caption{The keep-up check of the test runs on 16 agents, over 20 seeds.}
+  \label{tab:app:check:16}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{picks\\keep up}  &  \shortstack{put-aways\\keep up}  &  \shortstack{served\\share}  &  \shortstack{backlog\\slope}  &  \shortstack{stalled\\runs} \\
+    \midrule
+    fixed      & Token Passing  & 20 of 20 & 20 of 20 & 1.00 & -0.05 & 0 \\
+               & centralised    & 5 of 20 & 4 of 20 & 0.78 & 6.14 & 0 \\
+               & section-based  & 6 of 20 & 6 of 20 & 0.76 & 6.26 & 3 \\
+               & decentralised  & 0 of 20 & 0 of 20 & 0.29 & 16.42 & 9 \\
+               & with messages  & 3 of 20 & 3 of 20 & 0.63 & 9.58 & 5 \\
+    demand     & Token Passing  & 20 of 20 & 20 of 20 & 1.00 & 0.04 & 0 \\
+               & centralised    & 0 of 20 & 0 of 20 & 0.68 & 8.94 & 0 \\
+               & section-based  & 3 of 20 & 1 of 20 & 0.74 & 7.22 & 2 \\
+               & decentralised  & 0 of 20 & 0 of 20 & 0.53 & 12.34 & 3 \\
+               & with messages  & 5 of 20 & 5 of 20 & 0.69 & 7.87 & 7 \\
+    congestion & Token Passing  & 20 of 20 & 20 of 20 & 1.00 & 0.04 & 0 \\
+               & centralised    & 5 of 20 & 5 of 20 & 0.81 & 5.20 & 0 \\
+               & section-based  & 7 of 20 & 6 of 20 & 0.79 & 5.60 & 1 \\
+               & decentralised  & 7 of 20 & 6 of 20 & 0.80 & 5.40 & 0 \\
+               & with messages  & 6 of 20 & 6 of 20 & 0.78 & 5.90 & 1 \\ % [A149] checkpoint_000002
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:app:paired:16} gives the difference in served share between two policies on the % [A149]
+same test seed. Each rule has its own trained policy, and each controller has one training run % [A149]
+under each rule. So a difference describes these two checkpoints and mixes the factor compared % [A149]
+with the training run. Each interval is a 95\,\% interval for one comparison, with no correction % [A149]
+for the 26 comparisons in the table. % [A149]
+
+% [A149] rows: thesis-progress/results/L_results/rq_alignment_2026-11-26/apply/paired_table.py
+% (with messages under congestion-aware storage at checkpoint_000002).
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Difference in served share between two policies on the same test seed at 16 agents, mean over 20 seeds with its 95\,\% interval. In brackets, the seeds on which the first serves more.}
+  \label{tab:app:paired:16}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{l ccc}
+    \toprule
+    same rule & fixed & demand & cong.-aware \\
+    \midrule
+    centralised $-$ section-based & \shortstack{0.017 (8)\\ {}[$-0.051$, 0.085]} & \shortstack{$-0.056$ (5)\\ {}[$-0.107$, $-0.006$]} & \shortstack{0.020 (11)\\ {}[$-0.033$, 0.073]} \\
+    centralised $-$ decentralised & \shortstack{0.491 (20)\\ {}[0.437, 0.545]} & \shortstack{0.144 (20)\\ {}[0.113, 0.175]} & \shortstack{0.013 (11)\\ {}[$-0.022$, 0.048]} \\
+    centralised $-$ with messages & \shortstack{0.149 (15)\\ {}[0.064, 0.234]} & \shortstack{$-0.008$ (7)\\ {}[$-0.093$, 0.077]} & \shortstack{0.031 (11)\\ {}[$-0.031$, 0.092]} \\
+    section-based $-$ decentralised & \shortstack{0.474 (20)\\ {}[0.393, 0.554]} & \shortstack{0.201 (19)\\ {}[0.145, 0.256]} & \shortstack{$-0.007$ (10)\\ {}[$-0.048$, 0.034]} \\
+    section-based $-$ with messages & \shortstack{0.132 (14)\\ {}[0.046, 0.218]} & \shortstack{0.049 (11)\\ {}[$-0.025$, 0.122]} & \shortstack{0.011 (7)\\ {}[$-0.048$, 0.070]} \\
+    with messages $-$ decentralised & \shortstack{0.342 (19)\\ {}[0.247, 0.437]} & \shortstack{0.152 (14)\\ {}[0.077, 0.227]} & \shortstack{$-0.018$ (11)\\ {}[$-0.058$, 0.022]} \\
+    \midrule
+    same controller & demand $-$ fixed & cong.-aware $-$ demand & \\
+    \midrule
+    centralised & \shortstack{$-0.101$ (0)\\ {}[$-0.120$, $-0.082$]} & \shortstack{0.136 (20)\\ {}[0.119, 0.152]} & \\
+    section-based & \shortstack{$-0.028$ (4)\\ {}[$-0.077$, 0.021]} & \shortstack{0.060 (19)\\ {}[0.036, 0.084]} & \\
+    decentralised & \shortstack{0.246 (20)\\ {}[0.194, 0.297]} & \shortstack{0.267 (20)\\ {}[0.239, 0.295]} & \\
+    with messages & \shortstack{0.056 (11)\\ {}[$-0.023$, 0.134]} & \shortstack{0.097 (16)\\ {}[0.050, 0.145]} & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:app:locks} counts the seeds that lock, as defined in % [A136]
+Section~\ref{sec:exp:results}, at 200 and at 500 steps. At 8 agents no policy % [A136]
+comes near 200 steps. At 16 agents only the two decentralised controllers % [A136]
+lock. Under fixed storage the decentralised controller locks on 9 seeds at % [A136]
+200 steps and on 2 at 500, and its longest lock lasts 1859 steps. % [A136]
+At 100 steps instead of 200 the decentralised controller locks on 13, 7 and 2 of the 20 seeds % [A147]
+under fixed, demand and congestion-aware storage, and the centralised and section-based % [A147]
+controllers still lock on none, so the order of the controllers stays the same. % [A147] locks_README.md step 2c, thresholds.py
+
+% [A136] from the lock replays (~/thesis_runs/locks_replay, locks_README.md step 2b). At 8 agents
+% the test of scale plays only the congestion-aware policies ([A142]).
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Test seeds that lock, out of 20, at 200 and at 500 steps. Token Passing locks on no seed.}
+  \label{tab:app:locks}
+  \begin{tabular}{l c ccc}
+    \toprule
+    & 8 agents & \multicolumn{3}{c}{16 agents} \\
+    \cmidrule(lr){2-2}\cmidrule(lr){3-5}
+    controller & cong.-aware & fixed & demand & cong.-aware \\
+    \midrule
+    centralised    & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0 \\ % [A136] demand: longest stand-still 32, no candidate
+    section-based  & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0 \\
+    decentralised  & 0 / 0 & 9 / 2 & 1 / 1 & 0 / 0 \\
+    with messages  & 0 / 0 & 2 / 0 & 0 / 0 & 1 / 0 \\ % [A149] checkpoint_000002, all 20 seeds replayed: longest pair stand-still 337 at seed 200012, 130 at 200000, below 200 elsewhere
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{The service time of picks and its parts in the test runs on 16 agents, as means over 20 seeds.}
+  \label{tab:app:result:16}
+  \begin{tabular}{llrrrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{pick\\service}  &  \shortstack{wait for\\agent}  &  travel  &  blocked  &  \shortstack{stock\\wait}  &  crowding  &  \shortstack{agents\\busy}  &  \shortstack{shelf\\taken} \\ % [A108]
+    \midrule
+    fixed      & Token Passing  & 131.7 & 110.2 & 19.8 & 1.7 & 0.03 & 0.06 & 0.42 & 34.9 \\
+               & centralised    & 1897.6 & 1830.0 & 53.7 & 13.9 & 457.80 & 0.10 & 1.00 & n/a \\
+               & section-based  & 1573.0 & 1511.2 & 51.8 & 10.1 & 312.90 & 0.13 & 0.98 & n/a \\
+               & decentralised  & 4329.4 & 4236.2 & 68.9 & 24.2 & 974.08 & 0.15 & 1.00 & n/a \\
+               & with messages  & 1916.4 & 1845.3 & 53.0 & 18.1 & 360.67 & 0.16 & 0.99 & n/a \\
+    demand     & Token Passing  & 110.3 & 93.2 & 15.1 & 2.0 & 0.03 & 0.07 & 0.39 & 35.5 \\
+               & centralised    & 2653.4 & 2581.9 & 54.6 & 17.0 & 730.69 & 0.10 & 1.00 & n/a \\
+               & section-based  & 2029.8 & 1964.9 & 54.8 & 10.1 & 488.21 & 0.10 & 1.00 & n/a \\
+               & decentralised  & 3229.4 & 3148.7 & 57.2 & 23.6 & 1117.92 & 0.18 & 1.00 & n/a \\
+               & with messages  & 1638.5 & 1567.8 & 51.3 & 19.4 & 371.52 & 0.20 & 0.99 & n/a \\
+    congestion & Token Passing  & 109.8 & 92.8 & 15.1 & 1.9 & 0.03 & 0.06 & 0.38 & 35.7 \\
+               & centralised    & 1555.6 & 1492.2 & 52.7 & 10.7 & 340.89 & 0.10 & 0.99 & n/a \\
+               & section-based  & 1387.4 & 1325.5 & 52.0 & 9.9 & 244.25 & 0.11 & 0.99 & n/a \\
+               & decentralised  & 1516.0 & 1448.6 & 53.7 & 13.7 & 345.30 & 0.14 & 0.99 & n/a \\
+               & with messages  & 1259.8 & 1200.5 & 47.3 & 12.0 & 213.60 & 0.16 & 0.96 & n/a \\ % [A149] checkpoint_000002
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+% [A144] learned decision times left out: the long runs' tests played 8 episodes at once on the CPU.
+% Their own times are in app:results:scaling.
+  \caption{The cost and what the customer sees in the test runs on 16 agents, as means over 20 seeds.}
+  \label{tab:app:cost:16}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{put-away\\service}  &  \shortstack{decision\\time $\kappa_T$}  &  \shortstack{order service\\$\bar\zeta_T$}  &  \shortstack{orders\\per step}  &  $\Lambda_T$  &  $\Lambda_T/m$ \\ % [A108]
+    \midrule
+    fixed      & Token Passing  & 37.0 & 0.0019 & 278.9 & 0.034 & 0.275 & 0.0172 \\
+               & centralised    & 1926.6 & n/a & 2623.1 & 0.009 & 0.222 & 0.0139 \\
+               & section-based  & 1397.4 & n/a & 2000.7 & 0.014 & 0.216 & 0.0135 \\
+               & decentralised  & 4341.9 & n/a & n/a & 0.000 & 0.069 & 0.0043 \\
+               & with messages  & 1920.3 & n/a & 2360.3 & 0.008 & 0.177 & 0.0110 \\
+    demand     & Token Passing  & 42.6 & 0.0020 & 217.7 & 0.034 & 0.295 & 0.0184 \\
+               & centralised    & 2679.8 & n/a & 3179.7 & 0.004 & 0.193 & 0.0120 \\
+               & section-based  & 2054.5 & n/a & 2609.9 & 0.009 & 0.212 & 0.0133 \\
+               & decentralised  & 3231.4 & n/a & 2255.4 & 0.001 & 0.144 & 0.0090 \\
+               & with messages  & 1647.2 & n/a & 1784.6 & 0.011 & 0.198 & 0.0124 \\
+    congestion & Token Passing  & 43.2 & 0.0020 & 216.5 & 0.034 & 0.295 & 0.0184 \\
+               & centralised    & 1578.7 & n/a & 2315.3 & 0.013 & 0.239 & 0.0149 \\
+               & section-based  & 1405.7 & n/a & 2250.9 & 0.014 & 0.233 & 0.0145 \\
+               & decentralised  & 1521.4 & n/a & 2207.7 & 0.014 & 0.235 & 0.0147 \\
+               & with messages  & 1270.4 & n/a & 1696.3 & 0.017 & 0.230 & 0.0144 \\ % [A149] checkpoint_000002
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{What the backlog of the test runs on 16 agents is made of at the horizon, as means over 20 seeds.}
+  \label{tab:app:backlog:16}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{waiting\\tasks}  &  \shortstack{active\\tasks}  &  \shortstack{waiting\\orders}  &  \shortstack{lines\\waited}  &  \shortstack{put-aways\\released}  &  \shortstack{put-aways\\done} \\
+    \midrule
+    fixed      & Token Passing  & 22.0 & 5.0 & 0.0 & 0.9 & 273.8 & 268.6 \\
+               & centralised    & 446.0 & 15.9 & 174.4 & 475.8 & 273.8 & 147.0 \\
+               & section-based  & 363.2 & 13.7 & 206.3 & 408.2 & 270.2 & 154.1 \\
+               & decentralised  & 316.6 & 0.8 & 833.3 & 886.8 & 196.2 & 0.8 \\
+               & with messages  & 446.0 & 12.1 & 309.1 & 532.1 & 262.6 & 113.0 \\
+    demand     & Token Passing  & 19.8 & 4.5 & 0.0 & 1.1 & 273.8 & 268.5 \\
+               & centralised    & 571.1 & 14.7 & 309.9 & 637.0 & 271.7 & 95.3 \\
+               & section-based  & 464.1 & 14.9 & 221.6 & 505.8 & 272.0 & 133.4 \\
+               & decentralised  & 545.1 & 8.6 & 547.8 & 785.8 & 254.1 & 40.1 \\
+               & with messages  & 374.4 & 12.8 & 295.4 & 482.6 & 260.9 & 129.5 \\
+    congestion & Token Passing  & 19.9 & 4.2 & 0.0 & 1.1 & 273.8 & 268.4 \\
+               & centralised    & 389.9 & 15.7 & 131.2 & 391.6 & 273.8 & 167.4 \\
+               & section-based  & 377.6 & 14.1 & 164.2 & 400.2 & 272.6 & 162.3 \\
+               & decentralised  & 389.6 & 14.9 & 154.1 & 396.6 & 273.8 & 163.3 \\
+               & with messages  & 330.6 & 13.4 & 175.1 & 343.1 & 270.4 & 167.7 \\ % [A149] checkpoint_000002
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{32 and 64 agents}
+\label{app:results:tests:scale}
+
+Table~\ref{tab:app:scale:share} gives the served share of each controller at 32 and 64 agents. % [A150] [A179]
+
+% [A150] rows: thesis-progress/results/L_results/scaling/perf/rows, recounted with served_counts.py,
+% script thesis-progress/results/L_results/rq_alignment_2026-11-26/apply/scale_share.py. Token
+% Passing from tp_testseeds3264_2026-11-25 (congestion-aware storage).
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Served share at 32 and 64 agents under congestion-aware storage, mean over 20 test seeds with its 95\,\% interval, and the seeds that keep up.}
+  \label{tab:app:scale:share}
+  \begin{tabular}{l cc cc}
+    \toprule
+    & \multicolumn{2}{c}{32 agents} & \multicolumn{2}{c}{64 agents} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    controller & served share & keep up & served share & keep up \\
+    \midrule
+    Token Passing  & 1.00 & 20 & 1.00 & 20 \\
+    centralised    & 0.63 [0.60, 0.67] & 0 & 0.45 [0.40, 0.50] & 0 \\
+    section-based  & 0.51 [0.44, 0.59] & 0 & 0.35 [0.29, 0.42] & 0 \\
+    decentralised  & 0.53 [0.43, 0.62] & 0 & 0.32 [0.23, 0.42] & 0 \\
+    with messages  & 0.28 [0.15, 0.40] & 0 & 0.28 [0.19, 0.38] & 0 \\
+    \midrule
+    \multicolumn{5}{l}{centralised minus, on the same seed (seeds where the centralised serves more)} \\
+    section-based  & 0.12 [0.06, 0.18] & (20) & 0.10 [0.04, 0.15] & (19) \\
+    decentralised  & 0.11 [0.03, 0.19] & (16) & 0.13 [0.05, 0.21] & (14) \\
+    with messages  & 0.36 [0.24, 0.47] & (19) & 0.17 [0.08, 0.25] & (18) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+% -----------------------------------------------------------------
+\section{Stock that is lost}
+\label{app:results:lost}
+
+% [A123] rows: thesis-progress/results/L_results/lost_units (lost_units.py)
+A pallet that fits on no shelf is lost (Section~\ref{sec:pf:storagerule}).
+Token Passing loses none at the load, in all 460 runs of the storage
+sweep at 16 agents (Appendix~\ref{app:storagecal}). The learned controllers
+lose stock where they fall behind (Table~\ref{tab:app:lost:16}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Arriving units lost at the load on 16 agents, over the whole run, and the test seeds with any loss, of 20.}
+  \label{tab:app:lost:16}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+     & \multicolumn{2}{c}{fixed} & \multicolumn{2}{c}{demand} & \multicolumn{2}{c}{congestion-aware} \\
+    controller & lost & seeds & lost & seeds & lost & seeds \\
+    \midrule
+    centralised   & $0\%$    & 0  & $0.4\%$  & 4   & $0\%$   & 0 \\ % [A144] demand_long_part2
+    section-based & $0.7\%$  & 3  & $0.3\%$  & 2   & $0.2\%$ & 2 \\
+    decentralised & $15.0\%$ & 20 & $3.8\%$  & 12  & $0\%$   & 0 \\
+    with messages & $2.1\%$  & 5  & $2.5\%$  & 4   & $0.6\%$ & 3 \\ % [A149] checkpoint_000002
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+\section{Stock in the test runs}
+\label{app:results:stock}
+
+% TODO: one or two sentences, only where a result needs explaining
+% (measures_catalogue.md, Diagnostics). Test phase, 20 paired seeds, at the
+% load. One block per fleet, the other fleets added in the same form.
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{How the stock is spread and how old it is when picked, at the load on 8 agents, as means over 20 seeds.}
+  \label{tab:app:stock}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{split\\SKUs}  &  \shortstack{tasks\\per line}  &  \shortstack{old stock\\on prime}  &  \shortstack{unit age\\at pick}  &  updates  &  \shortstack{arrived\\units} \\
+    \midrule
+    fixed      & Token Passing  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & centralised    & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & section-based  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & decentralised  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & with messages  & TBD & TBD & TBD & TBD & TBD & TBD \\
+    demand     & Token Passing  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & centralised    & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & section-based  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & decentralised  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & with messages  & TBD & TBD & TBD & TBD & TBD & TBD \\
+    congestion & Token Passing  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & centralised    & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & section-based  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & decentralised  & TBD & TBD & TBD & TBD & TBD & TBD \\
+               & with messages  & TBD & TBD & TBD & TBD & TBD & TBD \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{How the stock is spread and how old it is when picked, at the load on 16 agents, as means over 20 seeds.}
+  \label{tab:app:stock:16}
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    rule  &  controller  &  \shortstack{split\\SKUs}  &  \shortstack{tasks\\per line}  &  \shortstack{old stock\\on prime}  &  \shortstack{unit age\\at pick}  &  updates  &  \shortstack{arrived\\units} \\
+    \midrule
+    fixed      & Token Passing  & 31.2 & 1.03 & 0.29 & 1207 & 100 & 51.6 \\
+               & centralised    & 26.8 & 1.15 & 0.31 & 1847 & 100 & 51.6 \\
+               & section-based  & 27.1 & 1.13 & 0.32 & 1840 & 100 & 51.6 \\
+               & decentralised  & 20.4 & 1.08 & 0.29 & 3382 & 100 & 51.6 \\
+               & with messages  & 26.2 & 1.14 & 0.31 & 1918 & 100 & 51.6 \\
+    demand     & Token Passing  & 35.5 & 1.14 & 0.42 & 1116 & 100 & 51.6 \\
+               & centralised    & 32.6 & 1.18 & 0.33 & 2098 & 100 & 51.6 \\
+               & section-based  & 33.4 & 1.18 & 0.34 & 1896 & 100 & 51.6 \\
+               & decentralised  & 30.8 & 1.16 & 0.31 & 2585 & 100 & 51.6 \\
+               & with messages  & 32.4 & 1.16 & 0.35 & 2054 & 100 & 51.6 \\
+    congestion & Token Passing  & 35.6 & 1.14 & 0.40 & 1112 & 100 & 51.6 \\
+               & centralised    & 33.9 & 1.18 & 0.32 & 1742 & 100 & 51.6 \\
+               & section-based  & 34.0 & 1.18 & 0.30 & 1793 & 100 & 51.6 \\
+               & decentralised  & 34.1 & 1.18 & 0.28 & 1799 & 100 & 51.6 \\
+               & with messages  & 33.9 & 1.17 & 0.31 & 1776 & 100 & 51.6 \\ % [A149] checkpoint_000002
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+% -----------------------------------------------------------------
+\section{Decision time as the fleet grows} % step time test 2026-11-24, five seeds, rows in thesis-progress/results/L_results/scaling/step_time_main
+\label{app:results:scaling}
+
+Each learned controller plays its congestion-aware policy trained at 16 % step time test on main bdfda94, 2026-11-24, results/L_results/scaling/step_time_main
+agents in the warehouse of 8, 16, 32, 64 and 128 agents, at that fleet's
+load. It plays five seeds, 200000 to 200004, each for 3000 steps. The
+first 2000 steps let the warehouse fill, and the time is taken over the last
+1000. The section-based controller uses 2 sections at 8 agents and $3m/16$
+up to 64, so each section keeps as many agents as in training. At 128 agents
+it uses 16 sections, one per aisle, because a section is a block of whole
+aisles. Token Passing plays the same seeds, warehouse and load once for 2000
+and once for 3000 steps, and the difference gives its time over the last
+1000. Each time is the mean over the five seeds. All runs used the same code
+version and ran one at a time on the PC, with one CPU core and nothing else
+running. The learned controllers had their network on the GPU.
+
+The time is $\kappa_T$ of Equation~\eqref{eq:runtime}, assignment and
+routing together, the same two parts for every controller. The window
+matters for Token Passing, whose step gets slower as the warehouse fills.
+On average over the seeds, the decentralised controllers and the centralised
+controller up to 64 agents change by 7\,\% or less from the first to the
+last 100 measured steps. The centralised controller climbs 19\,\% at 128
+agents, and the section-based controller 11 to 17\,\% from 32 agents on.
+Table~\ref{tab:app:scaling} gives the mean and the spread over the seeds.
+
+On seed 200000 at 32 agents most of the fleet % [A179]
+jammed in one zone, which held on average about 22 agents. Over the five
+seeds its time at 32 agents ranges from 37 to 66~ms. On the mean it grows
+from 32 to 64 agents like the other controllers.
+% TODO the 16-agent times here (42 ms centralised, 24 ms section-based) are lower than those of the test runs above (110 and 73 ms). Find out why before both stand in the appendix.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean decision time per step in milliseconds over the 1000
+  measured steps, with the lowest and highest of the five seeds.}
+  \label{tab:app:scaling}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{l ccccc}
+    \toprule
+    controller & 8 agents & 16 agents & 32 agents & 64 agents & 128 agents \\
+    \midrule
+    centralised & 19.8 & 43.7 & 96.7 & 223 & 496 \\
+      & {\scriptsize[19.5, 20.3]} & {\scriptsize[41.8, 45.5]} & {\scriptsize[90.2, 108]} & {\scriptsize[217, 238]} & {\scriptsize[469, 507]} \\
+    section-based & 15.6 & 33.7 & 52.8 & 68.6 & 149 \\
+      & {\scriptsize[14.8, 16.9]} & {\scriptsize[23.5, 38.9]} & {\scriptsize[36.7, 66.0]} & {\scriptsize[57.7, 86.7]} & {\scriptsize[128, 175]} \\
+    decentralised with messages & 4.6 & 5.7 & 8.8 & 16.0 & 35.6 \\
+      & {\scriptsize[4.5, 4.8]} & {\scriptsize[5.5, 6.1]} & {\scriptsize[8.6, 8.9]} & {\scriptsize[15.8, 16.3]} & {\scriptsize[35.3, 36.0]} \\
+    decentralised & 3.5 & 4.7 & 7.0 & 11.5 & 21.2 \\
+      & {\scriptsize[3.2, 3.6]} & {\scriptsize[4.5, 4.9]} & {\scriptsize[7.0, 7.1]} & {\scriptsize[10.9, 11.9]} & {\scriptsize[21.0, 21.5]} \\
+    Token Passing (CPU) & 0.31 & 0.78 & 2.4 & 11.7 & 78.0 \\
+      & {\scriptsize[0.23, 0.35]} & {\scriptsize[0.69, 0.86]} & {\scriptsize[2.2, 2.7]} & {\scriptsize[11.0, 12.6]} & {\scriptsize[69.6, 91.6]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The warehouse's own work in a step, such as moving the agents, releasing
+tasks and updating storage, is not part of $\kappa_T$. Counted in, a whole
+step of Token Passing takes 0.9, 2.0, 4.6, 17 and 93~ms at 8 to 128 agents.
+The learned controllers needed 1.2 to 1.5~GB of memory and Token Passing 0.7
+to 1.2~GB, so time, not memory, sets the limit.
+
+Most of a step goes into building the input, not into the network. % profile 2026-11-24, ~/thesis_runs/scaling_2026-11/profile
+A profile of the centralised controller at 128 agents over 25 steps shows
+where. About 93\,\% of the time goes into building each agent's input in
+Python, mostly looking up the distance from every vertex to the agent's
+goal. The network itself takes about 3\,\%. % [A179]
+
+\end{document}

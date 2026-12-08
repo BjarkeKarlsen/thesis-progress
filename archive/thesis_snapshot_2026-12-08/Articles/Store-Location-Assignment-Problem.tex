@@ -1,0 +1,52 @@
+\documentclass[12pt,conference,a4paper, style=AU]{IEEEtran}
+\input{../styles/preamble.tex}
+
+\begin{document}
+The Storage Location Assignment Problem (SLAP) revovles around the allocation of products to storage locations. It depends on various factors, including warehouse characteristics, pruct types, and demand profiles. Source: https://medium.com/@beware-sim/optimizing-warehouse-efficiency-the-storage-location-assignment-problem-47ac683a7f56
+
+The problem is similar to the Quadratic Assignment Problem (QAP), which is one of the fundamental combinatorial optimization problem in the branch of optimization or operations reaseach in mathematicss. Source: https://en.wikipedia.org/wiki/Quadratic_assignment_problem 
+
+The problem models the following real-life problem:
+\textit{There are a set of $n$ facilities and a set of $n$ locations. For each pair of locations, a distance is specified and for each pair of facilities a weight or flow is specified(e.g., the amount of supplies transported between the two facilities ) The problem is to assign all facilities to different locations with the goal of minimizing the sum of the distance multiple by the corresponding flows.}
+
+The problem statement resembles that of the assignment problem, except that the cost function is expressed in terms of quadratic inequlities, hence the name.  
+
+Back to the Storage Location Assignment Problem. Since this problem resembles the QAP then is it a NP-hard problem, which means it is a computational problem that is at least as hard as the hardest problems in NP (nondeterministic polynomial time)
+
+The problem can be described as mathmatically:
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{SLAP_math.png}
+    \caption{Enter Caption}
+    \label{fig:placeholder}
+\end{figure}
+
+\textbf{Warehouse Modeling}\newline
+Developing and comparing solutions for SLAP is crucial to find a way to represent a real warehouse. 
+
+\textbf{To Problem}
+For understanding the problem then we will dive into a example:
+\begin{itemize}
+    \item one aisle
+    \item two racks 
+    \item the aisles can be accessed from top and bottom 
+    \item every rack has threee storage locations resulting in six storage locations in total
+\end{itemize}
+
+This will result in the following layout where the black tiles represent nodes that can be walked on and blue tiles represent storage locations.
+
+\textbf{Solving the SLAP }\newline
+Data Preperation\newline
+Finding item-to-storage location assignments requires historical order data. From this data, information such as item order frequencies or item affinity is calculated. For the toy example it is sufficient to generate the data ourselves. In reality order data can be retrieved from a WMS or online souce like Kaggle.
+'
+
+
+
+
+The Storage Location Assignment Problem (SLAP) and the Picker Routing Problem (PRP) have recieved significant attantion in the literature due to their pivotal role in the preformance of the Order Picking (OP) activity, which is the most resource-intensive oricess of warehouse logistist.
+
+The two ploblems are traditionally considered at different decision-making levels. However in the 
+
+
+\end{document}

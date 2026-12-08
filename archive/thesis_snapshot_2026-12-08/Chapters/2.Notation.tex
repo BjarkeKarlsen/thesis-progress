@@ -1,0 +1,170 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+\onecolumn
+
+% ---------------------------------------------------------------------
+\section{Notation}
+\label{app:notation}
+% ---------------------------------------------------------------------
+
+\begin{longtable}[l]{@{}l>{\raggedright\arraybackslash}p{0.24\linewidth}p{0.44\linewidth}@{}}
+\caption{Notation used throughout the thesis, with the name each symbol goes by and, where one exists, the equation that defines it.}
+\label{tab:notation} \\
+\toprule
+Symbol & Name & Meaning \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Table \ref{tab:notation} continued}} \\
+\toprule
+Symbol & Name & Meaning \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{@{}r}{(continued on next page)} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Warehouse graph (environment)}}\\
+\( G = (V, E) \) & warehouse graph & A finite directed graph whose vertices are positions and whose edges are possible movements \\
+\( V = \{v_1,\dots,v_{|V|}\} \) & vertex set & Finite set of positions, numbered once to fix the order of any list of vertices \\
+\( E \subseteq V \times V \) & edge set & Directed edges, \( (v,w) \in E \) does not imply \( (w,v) \in E \) \\
+\( v, w \in V \) & vertex & One position \\
+\( e = (v, w) \in E \) & edge & One possible movement \\
+\( V_{\mathrm{str}} \subseteq V \) & storage vertices & Where items are held and pickups are made \\
+\( V_{\mathrm{work}} \subseteq V \) & workstations & Where the lines of an order are gathered \\ % [A68]
+\( V_{\mathrm{dock}} \subseteq V \) & docks & Where arriving stock enters and finished orders leave \\ % [A47] [A68] [A86]
+\( V_{\mathrm{ep}} \subseteq V \) & endpoints & Vertices at which an idle agent may remain without blocking transit \\
+\( N^{+}(v) \) & successors & Vertices one edge away from \( v \), \( \{ w \in V : (v,w) \in E \} \) \\
+\( d_G(v, w) \) & travel distance & Shortest-path cost from \( v \) to \( w \) along directed edges of \( G \) \\
+\( \mathcal{Y} = \{Y_1,\dots,Y_p\} \) & \nameeq{eq:partition} & Division of \( V \) into \( p \) zones \\
+\( Y_q \) & zone & Zone \( q \) of the partition \\
+\( H_q \) & \nameeq{eq:halo} & Vertices outside \( Y_q \) within travel cost \( d_{\mathrm{obs}} \) of it, the zone's halo \\ % [A141]
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Movement and traversal cost, five symbols share the base letter \( c \), each with a distinct role}}\\
+\( c(e) > 0, \; c(v,w) \) & edge cost & Cost of traversing edge \( e=(v,w) \) \\
+\( c_{\mathrm{wait}} \geq 0 \) & wait cost & Cost of one timestep standing still while serving a task, a parameter of the study, used in the reward \\ % [A30]
+\( c_{\mathrm{move}} \) & move cost & Reward charge for every move, after \citet{vanKnippenberg2021} \\ % [A43]
+\( \hat{c}(v,w) \) & \nameeq{eq:onestepcost} & Edge cost, or \( c_{\mathrm{wait}} \) if \( v=w \) \\
+\( \mathcal{C}_t \) & completed task set & Tasks completed by timestep \( t \) (see \textit{Tasks} below) \\
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Agents}}\\
+\( \mathcal{A} = \{a_1, \dots, a_m\} \) & fleet & Set of agents, \( m = |\mathcal{A}| \) \\
+\( a_i \in \mathcal{A} \) & agent & Agent \( i \) \\
+\( t \in \{0, 1, \dots, T\} \) & timestep & Discrete time, \( T \) is the horizon \\
+\( \ell_i(t) \in V \) & location & Vertex occupied by agent \( a_i \) at timestep \( t \) \\
+\( \ell_i(0) \) & start vertex & Initial vertex of agent \( a_i \) \\
+\( p_i = (\ell_i(0), \dots, \ell_i(T)) \) & route & Vertices agent \( a_i \) actually visits, one per timestep \\
+\( u_i(t) \) & action & What agent \( a_i \) does at timestep \( t \), wait or move \\
+\( u_t = (u_1(t), \dots, u_m(t)) \) & joint action & The actions of all agents at timestep \( t \) \\
+\( u_{\prec i}(t), \; u^{(q)}_{\prec i}(t) \) & earlier actions & Actions already chosen at \( t \) by the agents before \( a_i \) in the priority order, in the whole fleet or in zone \( Y_q \) \\ % [A32]
+\( \mathcal{U}(v) \) & \nameeq{eq:actions} & Wait, or a move to a vertex in \( N^{+}(v) \) \\
+\( \mathrm{priority} \) & priority order & Order in which conflict resolution processes agents, drawn once per episode and part of the state \\
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Items, orders and storage (SLAP)}}\\
+\( \mathcal{K} \) & SKU set & Set of item types \\
+\( k \in \mathcal{K} \) & SKU & One item type \\
+\( \mathcal{Z} \) & order set & Set of possible orders \\
+\( z \in \mathcal{Z} \) & order & A multiset of SKU-quantity pairs, \( z = \{(k_1,q_1), \dots, (k_n,q_n)\} \) \\
+\( P_{\mathrm{order}} \) & order distribution & Distribution orders are drawn from at each timestep \\
+\( q \in \mathbb{N}, \; q_j \) & quantity & Units an order line asks for, and the units task \( \tau_j \) carries \\ % [A46]
+\( Q \) & refill size & Units in one refill of a SKU, the same at every fleet size \\ % [A75]
+\( h(k) \subseteq V_{\mathrm{work}} \) & SKU's section & The four workstations the lines of SKU \( k \) go to, fixed for the run, and \( \hat h_t(k) \) the section most of its lines went to in the last storage period \\ % [A76] [A77]
+\( x_t : \mathcal{K} \times V_{\mathrm{str}} \to \mathbb{N}_0 \) & storage state & Units of SKU \( k \) at vertex \( v \) at time \( t \) \\
+\( r_t(k,v) \) & reserved stock & Units of SKU \( k \) on shelf \( v \) promised to picks not yet picked up, so \( x_t - r_t \) is free to promise \\ % [A54]
+\( x_t^{-} \) & stock before the update & Storage state just before the storage update at \( t \), after the period's picks \\
+\( \mathcal{X} \) & \nameeq{eq:feasiblestorage} & Storage configurations that respect every vertex's capacity \\
+\( b_k > 0 \) & unit size & Capacity consumed by one unit of SKU \( k \) \\
+\( \mathrm{cap}(v) \) & vertex capacity & Storage capacity of vertex \( v \in V_{\mathrm{str}} \) \\
+\( \hat\rho_t(k) \) & demand estimate & Causal estimate of the demand rate for SKU \( k \), per step over the last storage period, an input to \( F^{\mathrm{place}} \) \\
+\( y^{\mathrm{order}}_t(k) \) & units ordered & Units of SKU \( k \) ordered since its last refill, before the update at \( t \) \\ % [A93] replaces the unit demand estimate, margin and floor of the top-up rule
+\( \hat\omega_t(v) \) & \nameeq{eq:estimates} & Steps the recent picks from shelf \( v \) stood still, the average of its last five storage periods, an input to \( F^{\mathrm{place}} \) and, under congestion-aware storage, to the pickup rule \\ % [A93]
+\( F^{\mathrm{place}}, \; F^{\mathrm{rank}} \) & \nameeq{eq:storageupdate} & The two parts of a storage rule, the one that places arriving stock at each storage update and the one that ranks the shelves an order line takes from, written \( F=(F^{\mathrm{place}},F^{\mathrm{rank}}) \) \\ % [A173]
+\( \mathcal{F} \) & storage rule class & Storage rules, placing arriving stock and ranking shelves for picks \\ % [A133]
+\( F_{\mathrm{fix}}, \; F_{\mathrm{dem}}, \; F_{\mathrm{cng}} \) & storage rules & Fixed (dedicated), demand and congestion-aware rules \\
+\( D, \; K \) & \nameeq{eq:storageobjective} & Its two terms, the slotting cost and the blocking cost \\ % [A87] [A93]
+\( \beta \) & congestion weight & How much the blocking cost \( K \), steps standing still, counts against the slotting cost \( D \) \\ % [A87] alpha dropped, [A93]
+\( y_t(k) \) & \nameeq{eq:arrivals} & Units of SKU \( k \) that arrive at the storage update at \( t \) \\
+\( x^{\mathrm{up}}_t(k) \) & fill level & What SKU \( k \) is filled up to at \( t \), before waiting orders are added \\
+\( \Delta \) & storage period & Stock arrives and is placed every \( \Delta \) timesteps \\
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Tasks (MAPD)}}\\
+\( \tau_j = (t_j^{\mathrm{released}}, s_j, g_j, k_j, q_j) \) & \nameeq{eq:task} & Task \( j \), its release time, pickup vertex, end vertex, SKU and units carried \\ % [A46]
+\( s_j \in V_{\mathrm{str}} \) & pickup vertex & Where task \( \tau_j \) is picked up, set by the \nameeq{eq:pickuprule} \\
+\( \mathcal{Z}^{\mathrm{wait}}_t(k) \) & waiting lines & Order lines for SKU \( k \) that wait for stock at \( t \), \( \mathcal{Z}^{\mathrm{wait}}_t \) for all SKUs \\
+\( g_j \in V \) & end vertex & Where task \( \tau_j \) is delivered, a workstation for a pick, a shelf for a put-away, a dock for a shipment \\
+\( t_j^{\mathrm{released}} \) & release time & When \( \tau_j \) appears \\
+\( t_j^{\mathrm{assigned}} \) & assignment time & When \( \tau_j \) is given to an agent \\
+\( t_j^{\mathrm{pickup}} \) & pickup time & When the agent physically reaches \( s_j \) \\
+\( t_j^{\mathrm{finish}} \) & finish time & When \( \tau_j \) is delivered \\
+\( \sigma(j) \) & serving agent & The agent assigned to \( \tau_j \) \\
+\( \mathcal{Q}_t, \; \mathcal{B}_t, \; \mathcal{C}_t \) & \nameeq{eq:lifecycle} & Waiting, active and completed tasks at \( t \) \\
+\( \zeta_j = t_j^{\mathrm{finish}} - t_j^{\mathrm{released}} \) & \nameeq{eq:servicetime} & Time from the release of \( \tau_j \) to its delivery \\
+\( \lambda_{\mathrm{task}} \) & arrival rate & Expected number of order lines released per timestep \\ % [A46]
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Local field of view and decentralised observation}}\\
+\( d_{\mathrm{obs}} \) & field-of-view range & A cost bound, a positive real in the unit of edge cost, shared by every architecture's crowding feature and by decentralised observation and communication \\
+\( V_i^{(d_{\mathrm{obs}})}(t) \) & \nameeq{eq:localsubgraph} & Its vertices, those within travel cost \( d_{\mathrm{obs}} \) of agent \( i \) \\
+\( \mathcal{G}_i^{(d_{\mathrm{obs}})}(t) \) & \nameeq{eq:localsubgraph} & The induced subgraph on \( V_i^{(d_{\mathrm{obs}})}(t) \) \\
+\( q_i(t) \) & \nameeq{eq:currenttarget} & Agent \( i \)'s pickup vertex before pickup, the task's end vertex after. With no task its own vertex, or the nearest free endpoint when it is in the way \\ % [A97]
+\( \eta_i(v,t) = d_G(v, q_i(t)) \) & \nameeq{eq:potential} & Travel distance from \( v \) to agent \( i \)'s current target \\
+\( \tilde\eta_i(v,t) \) & \nameeq{eq:relativeeta} & Distance label of \( v \) minus that of the agent's own vertex, capped at \( \pm d_{\mathrm{obs}} \) \\
+\( \delta_i(t) \) & \nameeq{eq:congestion} & Share of agent \( i \)'s field of view occupied by other agents \\
+\( G^{\mathcal{A}}_t = (\mathcal{A}, E^{\mathcal{A}}_t) \) & \nameeq{eq:commgraph} & An edge \( (a_i,a_j) \) means \( a_i \) hears \( a_j \), bounded by travel cost \( d_{\mathrm{obs}} \) \\
+\( o_i(t) \) & \nameeq{eq:observation} & What a decentralised agent \( a_i \) sees at timestep \( t \), its value of \( O_i \) \\
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Learning problem (partially observable stochastic game)}}\\
+\( \mathcal{M} \) & \nameeq{eq:posg} & The partially observable stochastic game, the tuple of all elements below \\
+\( \mathcal{S}, \; s_t \) & state space, state & Every state the warehouse can be in, and the state at timestep \( t \) \\
+\( s^{(q)}_t \) & zone-local state & State of zone \( Y_q \) and its halo \( H_q \) \\ % [A141]
+\( \mathcal{U}_i \) & action space & Wait plus \( d_{\max} \) numbered moves, masked to \( \mathcal{U}(\ell_i(t)) \) \\
+\( d_{\max} \) & maximum out-degree & Largest number of outgoing edges at any vertex, \( \max_{v} |N^{+}(v)| \) \\
+\( P \) & transition kernel & The rule that turns the current state and the joint action into the next state \\
+\( \mathcal{O}_i \) & observation space & Every observation agent \( a_i \) can receive \\
+\( O_i \) & \nameeq{eq:obsfunction} & How agent \( a_i \)'s observation is produced from the state, which depends on the architecture \\
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Controllers and RL}}\\
+\( \Pi \) & controller set & Admissible controllers studied in the thesis \\
+\( \pi = (\pi^{\mathrm{assign}}, \pi^{\mathrm{route}}) \) & controller & Its assignment rule and its routing rule \\
+\( \pi^{\mathrm{cen}}_\theta \) & \nameeq{eq:centralisedpolicy} & Learned routing policy of the centralised controller \\
+\( \pi^{\mathrm{sec}}_\theta \) & \nameeq{eq:sectionpolicy} & Learned routing policy of the section-based controller \\
+\( \pi_\theta \) & decentralised policy & Learned routing policy of the decentralised controller, shared by all agents \\
+\( \theta \) & parameters & Parameters of a learned policy \\
+\( f(v,t) \) & \nameeq{eq:features} & Feature vector of a visible vertex \( v \) at timestep \( t \) \\
+\( L, \; h_v^{(r)} \) & \nameeq{eq:msgpass} & Number of rounds, and the embedding of vertex \( v \) after round \( r \) \\
+\( \phi_r, \; \psi_r \) & \nameeq{eq:msgpass} & Message and update functions of round \( r \) \\
+\( M(v,\cdot) \) & \nameeq{eq:mask} & \( 0 \) for actions in \( \mathcal{U}(v) \) and \( -\infty \) otherwise \\
+\( \mathcal{V}_{\prec i}(t) \) & earlier choices & Vertices the agents before \( a_i \) in the same decision have chosen to end timestep \( t \) on, empty for the decentralised router \\ % [A32]
+\( M^{\prec}_i(t,\cdot) \) & \nameeq{eq:claimmask} & \( -\infty \) for a move onto a chosen vertex, onto an agent that has not chosen yet, or into a swap, and \( 0 \) otherwise \\ % [A32]
+\( z_i \) & \nameeq{eq:readout} & Input to agent \( a_i \)'s policy head and value head \\
+\( \bar h_i(t), \; V_i^{\mathrm{pool}} \) & \nameeq{eq:pooledreadout} & Mean of the final-layer embeddings over the vertices the router of agent \( a_i \) owns, and those vertices \\
+\( \xi_j(t) \) & \nameeq{eq:message} & What agent \( a_j \) sends at timestep \( t \), its own final-layer embedding \\
+\( \mathrm{SCORE}_\theta, \; \mathrm{SCORE}^{\mathrm{wait}}_\theta \) & \nameeq{eq:edgescore} & One small network that scores each move from the vertex it leads to, and the wait score \\
+\( V_\theta \) & value head & The critic, which sees the same window as the policy \\
+\( \Phi_i(t) \) & progress potential & \( -\eta_i(\ell_i(t), t) \), used for reward shaping \\
+\( n_{\mathrm{deliver}}, n_{\mathrm{override}}, n_{\mathrm{crowd}} \) & reward weights & Weights for delivery, being overridden, and crowding \\ % [A93]
+\( R_i(t) \) & \nameeq{eq:reward} & Reward of agent \( a_i \) at timestep \( t \), short for \( R_i(s_t, u_t, s_{t+1}) \) \\
+\( \mathcal{A}_i(t), \; \bar R_i(t) \) & \nameeq{eq:credit} & The credit group of \( a_i \) at \( t \), the agents that choose together with it, and the mean of their rewards, which trains \( a_i \)'s choice \\ % [A32]
+\( \gamma \in [0,1) \) & discount factor & How much a later reward counts compared with one now \\
+\( J(\theta) \) & \nameeq{eq:objective} & Expected discounted team-average return \\
+\addlinespace
+\multicolumn{3}{@{}p{\dimexpr\linewidth-2\tabcolsep}@{}}{\textit{Scoring}}\\
+\( \Lambda_T \) & throughput & Tasks finished per step after the warm-up, whenever released, the result of a run that does not keep up \\ % [A45] [A96]
+\( f_{\mathrm{up}} \) & keep-up threshold & Least share of released picks, and of released put-aways, a run that keeps up must finish \\ % [A45] [A59]
+\( B_t \) & backlog & Tasks released but not yet completed, and orders waiting for stock, at timestep \( t \), \( |\mathcal{Q}_t| + |\mathcal{B}_t| + |\mathcal{Z}^{\mathrm{wait}}_t| \) \\
+\( B^{\mathrm{pick}}_T, \; B^{\mathrm{put}}_T \) & \nameeq{eq:throughput} & The backlog at \( T \) split into picks (with the orders waiting for stock) and put-aways \\ % [A59] [A96]
+\( \mathcal{R}^{\mathrm{pick}}_T, \; \mathcal{D}^{\mathrm{pick}}_T, \; \mathcal{R}^{\mathrm{put}}_T, \; \mathcal{D}^{\mathrm{put}}_T \) & \nameeq{eq:throughput} & Picks and put-aways released in the measured window, and those finished in it whenever released. Their ratio is the served share of the keep-up check \\ % [A96]
+\( \bar\zeta_T \) & \nameeq{eq:meanservice} & Mean of \( \zeta^{\mathrm{order}}_z \) over the orders \( \mathcal{Z}^{\mathrm{done}}_T \) that left by \( T \), the result of a run \\ % [A50] [A68]
+\( \zeta_j^{\mathrm{travel}} \) & travel time~\eqref{eq:split} & Timesteps in which the agent serving \( \tau_j \) moves \\ % [A44] [A51]
+\( \omega_j(t) \in \{0,1\} \) & blocked indicator~\eqref{eq:split} & \( 1 \) when the agent serving \( \tau_j \) stands still at \( t \), by a chosen wait or an override \\
+\( W_T \) & \nameeq{eq:waiting} & Blocked time per completed task, the blocked part of the mean service time of picks \\ % [A68]
+\( \zeta^{\mathrm{order}}_z \) & \nameeq{eq:ordercompletion} & Time from the release of order \( z \) until it leaves at a dock \\ % [A46] [A68]
+\( t_z^{\mathrm{released}}, \; t_z^{\mathrm{finish}} \) & order times & When order \( z \) is released, and when its shipment is delivered \\ % [A68]
+\( \mathcal{Z}^{\mathrm{done}}_T \) & orders done & Orders that left at a dock by \( T \) \\ % [A68]
+\( \bar\delta_T \) & \nameeq{eq:crowding} & Mean of \( \delta_i(t) \) over agents and timesteps \\
+\( \kappa(t), \; \kappa_T \) & \nameeq{eq:runtime} & Controller decision time at timestep \( t \), and its mean over the horizon \\
+\end{longtable}
+
+
+\end{document}

@@ -1,0 +1,166 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,tabularx}
+\usepackage[normalem]{ulem}
+\newcommand{\citep}[2][]{[#2]}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\eqn}[1]{\par\smallskip\hfill\textsf{\footnotesize [equation \detokenize{#1}, unchanged]}\hfill\null\par\smallskip}
+\newcommand{\vs}{v_{\mathrm{str}}}
+\newcommand{\vw}{v_{\mathrm{work}}}
+\newcommand{\ctrip}{\mathrm{cost}^{\mathrm{trip}}}
+\newcommand{\rp}{\hat\rho^{\mathrm{pick}}_t}
+\title{Proposed fixes, Storage rules: the check findings}
+\date{8 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{The problem}
+A check of the section found terms used before they are defined, three names for one idea,
+and places where the text and the code differ. This review shows the section as it would
+read. Green is new, grey struck text is removed, black is unchanged. Equations, the table and
+the figure are unchanged unless a note says so. Numbers in brackets are the finding numbers
+of the check. The questions are at the end.
+
+\noindent\note{Overlap. The earlier review \texttt{review\_storage\_repetition} proposes three
+cuts in the same paragraph (cuts 1 to 3). They are not repeated here. Apply the two together.}
+
+\section*{Chapter opening}
+The chapter follows the three decisions in the order a task meets them. It starts with the storage
+rule, which decides where new stock goes. It then turns to the task assignment, which gives each
+waiting task to a free agent. Last comes the learned controller, which decides how the agents move.
+\old{It is built from what one agent reads, through the network that scores its moves and the
+controllers that let agents choose together, to the reward and the training.}
+\note{opening 1. The order of the chapter is already given by the Introduction and by the section headings.}
+
+The storage rules go from fixed storage to congestion-aware storage, which
+\old{closes the loop between the two layers}\new{reads the traffic of the agents}.
+\note{opening 3. The loop is introduced in the Problem Formulation. Here the rule is not yet in front of the reader.}
+
+\section*{The section as it would read}
+
+\new{A storage rule answers one question. Where should a pallet of a SKU go? A good shelf keeps the
+travel of that SKU short. The shelf cost measures this travel, so it is defined first, and each
+rule is then described through it.} \note{1. New opening, replaces ``A good shelf keeps the travel of a SKU short, and the shelf cost measures it'' further down.}
+
+At every storage update, stage 6 of the timestep, the storage rule places the pallets that
+arrived, which gives the placement $\varphi_t$. The storage rule also ranks the shelves for the
+picks until the next update. Fixed storage is the baseline, demand storage follows the orders,
+and congestion-aware storage also follows the traffic.
+
+Every storage rule gives each pallet that arrived a shelf, one SKU at a time\new{, if one has room for it}.
+\note{5. Without the clause the sentence is false when no shelf has room.}
+It puts each pallet whole on the first shelf in the ranking of its SKU that
+\old{still} has room for it \new{once the pallets on their way and the pallets just placed are counted}
+(eq.~\textsf{updateroom}). \note{6. Room means all three, as in the equation.}
+The storage rules differ in the order in which they take the SKUs and in how they rank the
+shelves of a SKU.
+
+\old{Demand and congestion-aware storage rank the shelves for a put-away by the shelf cost. Fixed storage
+keeps each SKU on one home shelf and uses the shelf cost only when that shelf has no room. A good
+shelf keeps the travel of a SKU short, and the shelf cost measures it.}
+\note{1 and 14. The shelf cost is used here before it is defined. The rules are described through it below, and the fallback of fixed storage is said in the table and in the fixed-storage paragraph.}
+\new{The shelf cost of SKU $k$ on shelf $\vs$ is written $\ctrip(k,\vs)$.} \note{2.}
+The shelf cost adds two trips, the put-away of a pallet and the picks of its units
+(Table~\textsf{taskkinds}). A pallet is put away once, but its units leave in many picks, so the
+pick trip is walked far more often.
+\new{Shipments leave from a workstation whatever shelf was used, so they are not part of the cost.}
+\note{7.}
+The put-away trip has length $d^{\mathrm{put}}(\vs)$, the mean distance from the docks to shelf
+$\vs$. The pick trip has length $d^{\mathrm{pick}}(k,\vs)$, the mean distance from shelf $\vs$ to
+the workstations of the category of SKU $k$. Both distances are means, because the dock of a pallet
+is drawn at random and an order may use any workstation of the category of its SKU. Write
+$V_{\mathrm{work}}(k)\subseteq V_{\mathrm{work}}$ for these workstations. Formally, with $d_G$ the
+travel distance along the aisles,
+\eqn{eq:tripdistance}
+A pallet holds $Q$ units, so the put rate $\hat\rho^{\mathrm{put}}_t(k)$ is the units of SKU $k$
+ordered per step over the last storage period, divided by $Q$. Formally,
+\eqn{eq:putrate}
+The pick rate $\rp(k)$ is
+\old{the order estimate of the Problem Formulation, the number of order lines of $k$ per step over the same period}
+\new{the number of order lines of $k$ per step over the same period. An order line is at least one pick, so it counts lines and not picks}.
+\note{3 and 4. One name, ``pick rate'', here and in the Problem Formulation (4.6.1), where ``order estimate'' is renamed. ``Put rate'' is added to Terminology.}
+Formally,
+\eqn{eq:estimates}
+Say tea came in on 30 order lines over a period of 100 steps, and the units on these lines add up
+to 60. The pick rate is then $\rp(\mathrm{tea})=30/100=0.3$ lines per step. With pallets of $Q=10$
+units, the 60 units are 6 pallets, so the put rate is $\hat\rho^{\mathrm{put}}_t(\mathrm{tea})=6/100=0.06$
+pallets per step.
+
+The shelf cost follows \old{classic slotting}\new{class-based storage (Background)}
+\citep{heskett1963coi,dekoster2007picking}, which puts the SKUs picked most often nearest to the
+workstations. \old{Classic slotting}\new{Class-based storage} counts the pick trip only. Here a pallet is also put away, so the
+shelf cost adds that trip. \note{8. ``Classic slotting'' is not defined anywhere, the Background says class-based storage.}
+It weights the put-away trip by the put rate and the pick trip by the pick rate. It is
+\eqn{eq:shelfscore}
+
+\old{Demand storage puts the SKUs that are ordered most on the shelves with the lowest shelf cost, close to the workstations of their category.}
+\new{Demand storage takes the SKUs from the most to the least ordered. Each SKU goes to the shelf with the lowest shelf cost that has room.}
+\note{15. ``Lowest'' depends on the SKU, so it is said per SKU. The later paragraph ``Demand storage and congestion-aware storage take the SKUs from most to least ordered'' is cut.}
+The shelf cost looks only at distance, so it cannot see where agents hold each other up. An agent that
+serves a pick can stand still, often because another agent is in the way, and every such step is lost
+time. If the picks from one shelf keep standing still, the aisle in front of it is
+\old{crowded}\new{congested}, as in the crowding example of the Introduction, and a short trip to it is
+not short in practice. \note{9. ``Crowding'' is already the term for the share of the field of view that is occupied.}
+Congestion-aware storage therefore adds the standing still of a shelf to its pick trip. \new{It takes the SKUs in the same order as demand storage.}
+Formally, the standing-still estimate $\hat\omega_t(\vs)$ is
+\old{the average number of steps that picks from shelf $\vs$ stood still}
+\new{the one of the Problem Formulation. It is the mean number of steps that picks from shelf $\vs$ stood still}.
+\note{10. The window of the last few storage periods is defined once, in the Problem Formulation.}
+It is measured on the picks from the shelf, so it belongs to the pick trip. A shelf where it is high is
+one whose picks lose time on the way, so stock that is ordered often is better placed elsewhere. The
+weight $\beta \ge 0$ says how many steps of travel one step stood still counts for. The congestion-aware
+shelf cost, written $\mathrm{cost}^{\mathrm{ca}}$, is the shelf cost plus a standing-still term. Every
+pick from the shelf meets the standing still, so the term is weighted by the pick rate. Formally,
+\eqn{eq:storagegreedy}
+
+Table~\textsf{rulerank} gives how each storage rule ranks the shelves for a put-away of SKU $k$ and for
+a pick at workstation $\vw$. The lowest comes first and ties go to the lower vertex number\new{, and for a put-away the plain trip is compared before that}.
+\note{12. This is what the code does and what the Implementation chapter says (``Ties and the storage period'').}
+\new{Here $\vw$ is the workstation of the order line.}
+
+\new{A pick ranks the shelves by the distance to that workstation, because the stock is already on the shelf.
+Fixed and demand storage therefore rank picks alike, nearest first. Congestion-aware storage adds the steps
+stood still. It adds them with weight 1 whatever $\beta$ is. The weight $\beta$ only applies to the put-away term.}
+\old{A pick does not weigh the put-away trip, because the stock is already there. A congestion-aware pick adds the steps stood still as they are, so that a step stood still counts as a step of travel.}
+\note{11 and 16. The code ranks a pick by distance plus steps stood still, with no $\beta$ (\texttt{multi\_agent\_env.py}, pick ranking). The reasons come before the table now. See question 1.}
+
+\noindent\textsf{[Table: how each storage rule ranks the shelves, unchanged.]}
+
+Fixed storage, the dedicated storage of the Background, gives \old{every SKU a home shelf once, at the start. At the start the SKUs are taken from most to least popular, in the ranking the warehouse has before any order has come in, and each gets the free shelf nearest the workstations that serve it}
+\new{each SKU one home shelf at the start of a run. The SKUs are taken from the most to the least popular at the start. Each gets the shelf nearest the workstations of its category that is not yet the home of another SKU}.
+\note{13. ``The ranking before any order'' was not defined, and ``free shelf'' clashes with ``free stock''. Code: \texttt{\_section\_homes}.}
+When pallets arrive, the SKUs are taken \old{in a fixed order, one after the other}\new{in the order of their SKU numbers}.
+The order only matters when two SKUs have to share the room left on a shelf. A pallet that does not fit
+on the home shelf goes to the next shelf \old{with capacity }in the ranking.
+
+\noindent\textsf{[Figure: arriving tea under the three storage rules, unchanged.]}
+
+\old{One storage period after demand storage sent the tea to A, agents queue there.}
+\new{In this invented example, agents have queued at A for a while.}
+\note{17. The first sentence reads like a run result.}
+Demand storage ranks the shelves for the next pick by distance alone, so it takes A again.
+Congestion-aware storage adds the steps stood still to the distance, $4+5=9$ for A (4 moves and 5 steps
+stood still) against $6+1=7$ for C (6 moves and 1), so the next pick takes C. The new tea goes to B,
+which is as close to the workstation as A, 4 edges, \new{has the same put-away distance as A, }and where no pick has
+stood still. With the pallets on their shelves, tasks have to find an agent.
+
+\section*{Problem Formulation, 4.6.1}
+The pick rate is the average number of order lines of SKU $k$ per step over the last storage period.
+Order lines are counted and not units, because an order line is \new{at least} one pick, so the count says \new{roughly }how often
+a shelf is visited. Everywhere else in the Problem Formulation \old{``the order estimate''}\new{``the pick rate''}. Terminology table gets \new{``put rate''}.
+
+\section*{Questions}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Weight on the pick (11).} The text now follows the code, weight 1 on the steps stood still in a pick.
+  I found no principled reason for 1 rather than $\beta$. With $\beta=1$ in the Experiments the two agree.
+  Do you want the text to follow the code as it is, or the code to use $\beta$ on the pick as well? The second needs a code change and a GAPS entry.
+\item \textbf{Names (3).} Renaming ``order estimate'' reaches into the Problem Formulation, which you want to hold definitions only. Is ``pick rate'' and ``put rate'' the name you want there too?
+\item \textbf{Category (13).} The code takes the workstations of the SKU's section. The text says ``category''. Is that the same word, or should the Method say section?
+\item \textbf{Findings left alone.} Opening 2 (the caption of Figure 5.1) was not a repeat of the text, so it stays. Finding 18 (a second example with distances) is left out.
+\end{enumerate}
+\end{document}

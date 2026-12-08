@@ -1,0 +1,156 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,longtable,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\note}[1]{{\small\itshape [#1]}}
+\newcommand{\ti}[1]{\emph{#1}}
+\title{Proposal, a new order for the Method, an overview before anything moves}
+\date{8 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+Nothing in the chapter is changed by this page. It says what would move, why, and what I would
+question about my own proposal. The list that moves one block at a time comes after the author's
+answer. Sections are named by their titles.
+
+\section*{Why change the order}
+\begin{itemize}
+  \item \ti{Task assignment} ends by saying that the agent now has to find its way, and that this
+    is the third decision. The next section, \ti{What an agent reads}, opens with a policy and what
+    it reads. It never says that the policy is the third decision. The reader does not know why
+    the section is there.
+  \item \ti{Storage rules} and \ti{Task assignment} open with the decision and its goal. The
+    section after them opens in the middle of a mechanism.
+  \item The third decision is spread over five sections that look like peers of the first two.
+    The reader only sees that they belong together in \ti{The controllers} and in \ti{Learning}.
+  \item The third vertex fact in \ti{What each vertex is told} uses choosing in turn, which is
+    explained only in \ti{The controllers}.
+\end{itemize}
+
+\section*{The idea}
+The chapter follows the three decisions of the Problem Formulation. Each decision gets one
+section that opens with the decision and its goal. The third decision, how the agents move, is
+told from the top. First the whole policy in one picture and the reason for it. Then what goes
+in, how it becomes a score, how agents choose without a clash, and the three controllers as
+built. The reward and the learning stay as the last two sections, because they train the
+controllers and are not part of making the decision.
+
+\section*{The new order, by title}
+\begin{itemize}[itemsep=0.2em]
+  \item \ti{Storage rules}, unchanged.
+  \item \ti{Task assignment}, unchanged, except the last sentences.
+  \item \ti{The controllers}, now the third decision. It holds the five parts below.
+  \begin{itemize}
+    \item \ti{The policy}, new and short.
+    \item \ti{The agent's view}, was \ti{What an agent reads}.
+    \item \ti{The network}, now a part of \ti{The controllers}.
+    \item \ti{How agents choose}, from the start of the old \ti{The controllers}.
+    \item \ti{The three controllers}, the centralised, section-based and decentralised controller.
+  \end{itemize}
+  \item \ti{The reward}, unchanged.
+  \item \ti{Learning}, unchanged.
+\end{itemize}
+
+\section*{What moves where}
+\begin{longtable}{p{3.2cm}p{4.6cm}p{3.6cm}p{4.6cm}}
+\hline
+\textbf{Lands in} & \textbf{What goes there} & \textbf{Comes from} & \textbf{Why} \\ \hline
+\endhead
+\ti{Task assignment}, last sentences & A bridge that says a policy makes the third decision and can
+only choose from what it can see. & The same place, last sentences. & The reader meets the
+question before the answer. \\
+\ti{The controllers}, opening & The third decision, what it decides, and that each controller has
+one learned policy. & New. Pattern of the openings of \ti{Storage rules} and \ti{Task assignment}. &
+Every decision section opens the same way. \\
+\ti{The policy} & The picture of the whole policy, the reason for a graph network, what it gives
+(a probability for each legal move). The idea of a group and of choosing in turn, in words, one or two
+sentences. & The opening of \ti{The network} and its figure. The sentence that bridges to the game from
+the opening of \ti{What an agent reads}. The first sentences about the group from \ti{The controllers}. & The reader
+sees the whole before the parts. The words ``chose earlier'' in the vertex facts are then understood. \\
+\ti{The agent's view} & The field of view, the target and the crowding, then the vertex facts. Two parts
+at the third heading level. & \ti{What an agent reads}, with \ti{What an agent sees} and \ti{What each
+vertex is told}. Its opening paragraph is replaced by a pointer back to \ti{The policy}. & The section
+now answers a question the reader already has. \\
+\ti{The network} & How information passes, how agents pass information, how a move gets a score, each
+a part at the third heading level. & \ti{The network}, with its three subsections. The opening moved
+to \ti{The policy}. & The text is kept. Only the heading level and the opening change. \\
+\ti{How agents choose} & The state, the priority order, the example of three agents, the claim mask and
+its reason. & The start of \ti{The controllers} (the group paragraph and \ti{Choosing one after another}). &
+It is the answer to the clash problem of the Problem Formulation, and now follows the network that
+scores the moves. \\
+\ti{The three controllers} & Each controller as built. Three parts at the third heading level. &
+\ti{The centralised controller}, \ti{The section-based controller}, \ti{The decentralised controller}. &
+Only the heading level changes. \\
+\ti{The reward}, \ti{Learning} & Nothing. & The same. & The bridge into \ti{The reward} stays. \\
+Chapter opening & The route sentence is reworded, so it follows the new order and no longer says
+``choose together''. & The same place. & Today it reads as if all controllers choose in turn. \\
+\hline
+\end{longtable}
+
+\section*{What does not change}
+\begin{itemize}
+  \item The words of \ti{Storage rules}, \ti{Task assignment}, \ti{The reward} and \ti{Learning}.
+  \item The Problem Formulation. It points back only and does not mention the new order.
+  \item Every label. Ten labels of the Method are pointed to from the Experiments, the Discussion and
+    the appendices (\texttt{sec:method:reads}, \texttt{:model}, \texttt{:messages}, \texttt{:scoring},
+    \texttt{:controllers}, \texttt{:rl}, \texttt{:learning}, \texttt{:game}, \texttt{:training} and
+    \texttt{sec:reward}). They stay on the same text. A heading that becomes a lower level keeps its
+    label. A check of every reference is part of the list.
+\end{itemize}
+
+\section*{What is written new}
+Four short texts, and nothing else. The bridge at the end of \ti{Task assignment}. The opening of
+\ti{The controllers}. \ti{The policy}. The route sentence of the chapter. Each is proposed to you before it goes in.
+
+\section*{What I would question in my own proposal}
+\begin{enumerate}
+  \item \textbf{The cost, close to the hand-in.} Everything moves and nothing is rewritten, but the
+    reading of the chapter changes, and so does every pointer to it. The target is 17 December. The
+    gain is a chapter the reader can follow. If the time is short, the smallest fix (the bridge and
+    the opening of \ti{What an agent reads}) gets most of it.
+  \item \textbf{\ti{The policy} may repeat the chapter opening.} The opening already says there is one
+    policy, a graph neural network, and that it gives each legal move a probability. Either \ti{The
+    policy} holds the picture and the reasons and the opening keeps only the aim, or the opening is
+    cut. I would keep the aim paragraph and let \ti{The policy} say what the picture shows.
+  \item \textbf{The group is named in two places.} \ti{The policy} says in words that a group chooses
+    together, and \ti{How agents choose} gives the symbol and the rule. This is a small repeat. The
+    alternative is a forward pointer in the vertex facts. I think the repeat is the lesser fault.
+  \item \textbf{A title for \ti{The agent's view}.} ``Reads'', ``sees'' and ``told'' are three words for one
+    idea. ``The agent's view'' is your own word. ``The policy's input'' is plainer but sounds like code.
+    You choose.
+  \item \textbf{Heading levels.} Moving the network and the controllers down a level makes some
+    headings third level. The old Method used the third level, so the style allows it. Is a
+    flat list of nine subsections better to you? I think not, because nine peers hide the structure.
+  \item \textbf{\ti{The reward} and \ti{Learning} could be one section, \ti{Training}.} I would not,
+    because the bridges already work and it adds a rename for no gain. If you want the chapter to read
+    as three decisions and then training, it is the cleaner picture.
+  \item \textbf{The state before the game.} \ti{How agents choose} defines the state, and the formal game
+    in \ti{Learning} gives it its place. This is left as it is. Say so if you disagree.
+\end{enumerate}
+
+\section*{How the move would be done}
+This is the outline only. The list with every block comes after your answer.
+\begin{enumerate}
+  \item Copy the file as it is now, so the old order can be read next to the new one.
+  \item One block at a time, cut it word for word to the bottom of the file, under a tag that says
+    where it lands, and leave a one-line marker at the old place. Build.
+  \item One block at a time, place it at its new place, change only its heading level, build, tick
+    it in the list, and delete it from the bottom. Check the figure and the label before the next block.
+  \item When the bottom is empty, write the four new texts one at a time. Each is shown to you first.
+  \item Check every label and reference, the terminology page and the notation, then add the
+    \texttt{[Axx]} tags and one entry in \texttt{GAPS.md}.
+\end{enumerate}
+
+\section*{Questions for the author}
+\begin{enumerate}
+  \item Is the new order right, or do you want \ti{The reward} and \ti{Learning} under one \ti{Training}?
+  \item Which title for \ti{The agent's view}?
+  \item Does \ti{The policy} hold the picture and the reasons, with the opening keeping only the aim?
+  \item Do you want to go on with the list, or stop at the smallest fix?
+\end{enumerate}
+\end{document}

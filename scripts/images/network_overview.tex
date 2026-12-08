@@ -1,0 +1,43 @@
+% Figure fig:network of the Method rewrite (2026-12-07, A204). First diagram of
+% decisions/active/readability_review/diagram.tex, redrawn with no sizes (no values in the Method)
+% with words on the arrows, the symbols are introduced in the text where they are used.
+% Build:  latexmk -pdf network_overview.tex  -> network_overview.pdf, copy to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  data/.style  = {blk, fill=gray!12},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  outp/.style  = {blk, fill=red!12},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sh/.style    = {font=\scriptsize, black!65, inner sep=1.5pt},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+
+\begin{document}
+\begin{tikzpicture}
+  \node[data]  (g)   {Vertices\\in view};
+  \node[learn, right=24mm of g]   (enc) {Pass\\information};
+  \node[agg,   right=24mm of enc] (ro)  {Readout};
+  \node[learn, right=30mm of ro] (mv) {Score\\the moves};
+  \node[outp,  right=12mm of mv]  (pi) {Probability\\of each move};
+
+  \draw[arr] (g)   -- node[sh,above]{vertex features}   (enc);
+  \draw[arr] (enc) -- node[sh,above]{vertex summaries} (ro);
+  \draw[arr] (ro) -- node[sh,above]{agent summary} (mv);
+  \draw[arr] (mv) -- (pi);
+
+  \node[sh, anchor=north] (leg) at ($(g.west |- mv.south)!0.5!(pi.east |- mv.south)+(0,-5mm)$) {%
+    \legendbox{data}{features}\quad
+    \legendbox{learn}{learned layers}\quad
+    \legendbox{agg}{joins vectors}\quad
+    \legendbox{outp}{output}};
+\end{tikzpicture}
+\end{document}

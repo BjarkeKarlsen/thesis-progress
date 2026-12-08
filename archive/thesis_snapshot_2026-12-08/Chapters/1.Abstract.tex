@@ -1,0 +1,37 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+\chapter{Abstract}\label{chap:abstract}
+% [A188] The draft, version 3 of [A160] [A162], is live text now. Changes from the draft: SKU for product, "Three learned controllers are compared with it", "over demand storage", and the messages result under congestion-aware storage.
+
+In a warehouse where mobile robots fetch the goods, how fast orders are
+served depends on where the stock sits and on how the robots move. This
+thesis builds one model in which storage assignment, task assignment and path
+finding share the same warehouse graph and the same stock, so each changes
+what the others face. A storage rule places arriving stock from time to time,
+and between its updates a controller assigns tasks and moves the robots.
+Fixed storage sends every SKU to a home shelf. Demand storage puts the SKUs
+ordered most on the shelves with the shortest trips. Congestion-aware storage,
+new in this thesis, also avoids shelves where robots stand blocked, which
+closes the loop between storage and the robots. Token Passing, a classic
+planner, is the reference the warehouses, the orders and the tasks are modelled
+on. Three learned controllers are compared with it. They are graph neural
+networks trained with reinforcement learning, and they decide for the whole
+fleet, for one zone or for one robot. In simulated warehouses of 8 to 64
+robots, demand storage makes Token Passing's orders 14 to 20\,\% faster,
+through shorter trips and less waiting for a robot. No further gain from
+closing the loop was detected at the order rate studied. At 16 robots the
+learned controllers fall behind the orders, so their gain cannot be measured.
+They are compared on how much of the work they serve, which says how much gets
+done and not how fast orders are served. Under fixed storage the whole-fleet
+and zone controllers serve 0.78 and 0.76 of the work, and the single-robot
+controller 0.29. Congestion-aware storage raises what the learned controllers
+serve by 0.06 to 0.27 over demand storage. Messages between nearby robots
+raise the single-robot controller from 0.29 to 0.63 under fixed storage, but
+not under congestion-aware storage. Each policy was trained once, so these
+differences also hold the luck of one training run. Policies trained on 16
+robots serve 0.96 to 0.99 of the work at 8 robots and 0.28 to 0.45 at 64.
+
+\end{document}

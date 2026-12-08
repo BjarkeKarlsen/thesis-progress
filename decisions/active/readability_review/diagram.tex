@@ -1,0 +1,230 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{subcaption}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  data/.style  = {blk, fill=gray!12},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  outp/.style  = {blk, fill=red!12},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sh/.style    = {font=\scriptsize, black!65, inner sep=1.5pt},
+  node distance = 9mm
+}
+
+% legend helper
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+
+\begin{document}
+
+\section*{Network architecture figures}
+
+%==================== Figure 1 ====================
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  \node[data]  (g)   {Warehouse\\graph};
+  \node[learn, right=16mm of g]   (enc) {GNN encoder\\($\times 2$)};
+  \node[agg,   right=16mm of enc] (ro)  {Readout};
+  \node[learn, right=16mm of ro, yshift= 8mm] (pol) {Policy\\head};
+  \node[learn, right=16mm of ro, yshift=-8mm] (val) {Value\\head};
+  \node[outp,  right=12mm of pol] (pi) {$\pi(a\mid s)$};
+  \node[outp,  right=12mm of val] (v)  {$V(s)$};
+
+  \draw[arr] (g)   -- node[sh,above]{$x_v\in\mathbb{R}^{9}$}  (enc);
+  \draw[arr] (enc) -- node[sh,above]{$h_v\in\mathbb{R}^{32}$} (ro);
+  \draw[arr] (ro.east) -- ++(6mm,0) |- node[sh,above,pos=.8]{$z_i$} (pol.west);
+  \draw[arr] (ro.east) -- ++(6mm,0) |- (val.west);
+  \draw[arr] (pol) -- (pi);
+  \draw[arr] (val) -- (v);
+\end{tikzpicture}}
+\\[3mm]
+{\footnotesize
+\legendbox{data}{data / tensor}\quad
+\legendbox{learn}{learned layers}\quad
+\legendbox{agg}{aggregation / concatenation}\quad
+\legendbox{outp}{network output}}
+\caption{Network overview. A shared GNN encoder embeds each vertex, the readout
+builds a representation $z_i$ for agent $i$, and separate heads output the action
+distribution $\pi(a\mid s)$ and the state value $V(s)$.}
+\label{fig:overview}
+\end{figure}
+
+%==================== Figure 2 ====================
+%==================== Figure 2 ====================
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{\textwidth}
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[data, minimum width=26mm] (xv) at (0, 0.9) {$x_v$};
+  \node[data, minimum width=26mm] (xu) at (0,-0.9) {$x_u,\; u\in\mathcal{N}(v)$};
+  \node[learn] (m)    at (4.6,0) {Linear + ReLU\\$2d\!\to\!32$};
+  \node[agg]   (mean) at (7.9,0) {Mean\\over $u$};
+  \node[agg]   (cat)  at (10.4,0) {Concat};
+  \node[learn] (u)    at (13.4,0) {Linear + ReLU\\$d{+}32\!\to\!32$};
+  \node[data]  (h)    at (16.4,0) {$h_v$};
+
+  \draw[arr] (xv.east) -- ++(5mm,0) |- (m.west);
+  \draw[arr] (xu.east) -- ++(5mm,0) |- (m.west);
+  \draw[arr] (m) -- (mean);
+  \draw[arr] (mean) -- (cat);
+  \draw[arr] (cat) -- (u);
+  \draw[arr] (u) -- (h);
+  \draw[arr, dashed] (xv.north) -- ++(0,6mm) -| (cat.north);
+  \node[sh] at (5.2,2.0) {skip: $x_v$};
+\end{tikzpicture}}
+\caption{One message-passing layer, applied twice, so $h_v$ summarises the
+2-hop neighbourhood.}
+\end{subfigure}
+
+\vspace{6mm}
+
+\begin{subfigure}[t]{\textwidth}
+\centering
+\resizebox{0.8\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[data] (z) at (0,0) {$z_i=[\,h_i\;\Vert\;\bar m_i\;\Vert\;\bar p\;\Vert\;c_i\,]$};
+  \coordinate (bus) at (0,-1.1);
+
+  \node[learn] (mv) at (-4,-2.6) {MLP};
+  \node[learn] (wt) at ( 0,-2.6) {MLP};
+  \node[learn] (vl) at ( 4,-2.6) {MLP};
+  \node[agg]   (sm) at (-2,-4.6) {Mask, softmax};
+  \node[outp]  (pi) at (-2,-6.2) {$\pi(a\mid s)$};
+  \node[outp]  (v)  at ( 4,-4.6) {$V(s)$};
+
+  \draw[thick, black!75] (z.south) -- (bus);
+  \draw[arr] (bus) -| (mv.north);
+  \draw[arr] (bus) -- (wt.north);
+  \draw[arr] (bus) -| (vl.north);
+
+  \draw[arr] (mv.south) |- (sm.west);
+  \draw[arr] (wt.south) |- (sm.east);
+  \draw[arr] (sm) -- (pi);
+  \draw[arr] (vl) -- (v);
+
+  \node[sh, align=center] at (-4,-1.55) {$z_i\Vert h_w\Vert\xi_w$\\(per candidate $w$)};
+  \node[sh] at (-4.9,-3.9) {move scores};
+  \node[sh] at (0.9,-3.9) {wait score};
+  \node[sh] at (-4,-3.45) {Move head};
+  \node[sh] at (0,-3.45)  {Wait head};
+  \node[sh] at (4,-3.45)  {Value head};
+\end{tikzpicture}}
+\caption{Readout and heads. Each MLP is Linear(32), ReLU, Linear(1).}
+\end{subfigure}
+\caption{Details of the two modules in Fig.~\ref{fig:overview}.}
+\label{fig:details}
+\end{figure}
+
+\vspace{6mm}
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[t]{\textwidth}
+\centering
+\resizebox{0.8\linewidth}{!}{%
+\begin{tikzpicture}
+  \node[data] (z) {$z_i=[\,h_i\;\Vert\;\bar m_i\;\Vert\;\bar p\;\Vert\;c_i\,]$};
+  \node[learn, below left=12mm and 12mm of z]  (mv) {MLP};
+  \node[learn, below=12mm of z]                (wt) {MLP};
+  \node[learn, below right=12mm and 12mm of z] (vl) {MLP};
+  \node[agg,  below=10mm of $(mv)!0.5!(wt)$]   (sm) {Mask, softmax};
+  \node[outp, below=7mm of sm] (pi) {$\pi(a\mid s)$};
+  \node[outp] (v) at (vl |- pi) {$V(s)$};
+
+  \draw[arr] (z) -- node[sh,above left]{$\Vert\,h_w\Vert\,\xi_w$} (mv);
+  \draw[arr] (z) -- (wt);
+  \draw[arr] (z) -- (vl);
+  \draw[arr] (mv) -- node[sh,left]{move scores} (sm);
+  \draw[arr] (wt) -- node[sh,right]{wait score} (sm);
+  \draw[arr] (sm) -- (pi);
+  \draw[arr] (vl) -- (v);
+\end{tikzpicture}}
+\caption{Readout and heads. Each MLP is Linear(32), ReLU, Linear(1). The move head
+is evaluated once per candidate $w$.}
+\end{subfigure}
+\caption{Details of the two modules in Fig.~\ref{fig:overview}.}
+\label{fig:details}
+\end{figure}
+
+\section{Network architecture}
+\label{sec:architecture}
+
+Figure~\ref{fig:overview} gives an overview of the network. The warehouse is
+represented as a graph in which every vertex is a location with $9$ input
+features $x_v$. The network maps this graph to two outputs for each agent~$i$: a
+probability distribution over actions $\pi(a\mid s)$ and a scalar state value
+$V(s)$. This is the usual actor--critic setup. The actor chooses actions and the
+critic estimates how good the current situation is. Both share the same encoder
+and readout, so the learned vertex representation is used for both tasks. The
+two layers of the GNN encoder are identical and are therefore drawn as one block.
+The readout is needed because the encoder produces one vector per vertex, while
+the heads need one vector per agent, $z_i$.
+
+\subsection{Message-passing layer}
+
+Figure~\ref{fig:details}(a) shows one layer of the encoder. For a vertex $v$ with
+neighbours $\mathcal{N}(v)$, the layer works in four steps.
+\begin{enumerate}
+  \item For every neighbour $u$, the features $x_v$ and $x_u$ are concatenated
+        and passed through a linear layer with ReLU ($2d \to 32$). This gives one
+        message per neighbour.
+  \item The messages are averaged over all neighbours. The mean makes the result
+        independent of the number and order of neighbours.
+  \item The average is concatenated with the vertex's own features $x_v$
+        (the dashed skip connection), giving a vector of size $d+32$.
+  \item A second linear layer with ReLU ($d+32 \to 32$) produces the new vertex
+        vector $h_v$.
+\end{enumerate}
+The layer is applied twice, so each $h_v \in \mathbb{R}^{32}$ summarises the
+$2$-hop neighbourhood of $v$. The skip connection explains the input size
+$d+32$ of the second linear layer: the vertex's own features are used both in the
+message and in the update. Averaging has no learned parameters and is therefore
+drawn in a different colour from the linear layers.
+
+\subsection{Readout and heads}
+
+Figure~\ref{fig:details}(b) shows how the vertex vectors become decisions. The
+readout concatenates four pieces of information into the agent representation
+$z_i$:
+\begin{itemize}
+  \item the agent's own vertex vector $h_i$,
+  \item the mean of the messages from its neighbours, $\bar m_i$,
+  \item the mean over all vertices, $\bar p$, which gives a global view, and
+  \item a crowding value $c_i$ describing how busy the surroundings are.
+\end{itemize}
+Three small multilayer perceptrons (MLPs) then read $z_i$. Each MLP consists of a
+linear layer to $32$ units, a ReLU, and a linear layer to one output.
+\begin{itemize}
+  \item The \emph{move head} scores every candidate vertex $w$. It also receives
+        $h_w$ and the candidate features $\xi_w$, because the score depends on
+        where the move leads.
+  \item The \emph{wait head} gives one score for staying in place.
+  \item The \emph{value head} gives the state value $V(s)$.
+\end{itemize}
+The move scores and the wait score compete for the same probability mass. They
+are therefore combined in one step that masks invalid actions and applies a
+softmax, which gives $\pi(a\mid s)$. The value head does not influence the
+policy and is drawn as a separate branch.
+
+\subsection{Design choices of the figures}
+
+Both figures use the same colour code: grey for data, blue for learned layers,
+orange for aggregation or concatenation, and red for outputs. Information flows
+from left to right in Figure~\ref{fig:overview} and from top to bottom in the
+detail panels, and tensor sizes are annotated on the arrows. The three heads use
+the same MLP structure, which is stated once in the caption instead of being
+drawn three times, so that only the differences between the heads (their inputs
+and outputs) are visible.
+
+\end{document}

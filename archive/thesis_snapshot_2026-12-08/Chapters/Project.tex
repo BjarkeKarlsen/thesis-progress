@@ -1,0 +1,87 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+
+\begin{document}
+
+
+\section{Introduction \& motivation}
+Modern warehouses increasingly rely on fleets of autonomous mobile robots and coordinated human workers for order picking, replenishment, and internal transport. Meaning they increasingly operate as tightly coupled sociotechnical systems \citep{wikipedia_sociotechnical_system}. Two key decisions determine their efficiency: (i) where items are placed to reduce travel, improve space utilisation, and support efficient picking in the warehouse, (the Storage Location Assignment Problem (SLAP) and its dynamic storage assignment extend this logic to changing demand and inventory conditions (DSLAP)  \citep{optioryx2024slap, WaubertdePuiseau2022DynamicSL}. (ii) how agents move and coordinate to pick up items, deliver, and perform movement tasks without collisions on shared graphs  (Multi-Agent Pickup and Delivery (MAPD), built on Multi-Agent Path Finding (MAPF)) \citep{salzman2020research_challenges, hoenig2020mapf_overview}. 
+
+%  MAPF also finds applications in computer games and airport schedules.
+The motivation for combining these perspectives is that warehouses are not just routing systems or merely storage systems. They depend on both perspectives to function well. Prior work on MAPF shows that centralised methods can provide strong global coordination but often scale poorly, while decentralised methods scale better but suffer from congestion, local deadlocks, and weaker system-wide coordination in dense environments \citep{lau2022mapd_mapf_marl}. Likewise, SLAP research emphasises that item placement shapes travel distance and picking efficiency, and dynamic assignment is especially relevant when demand and inventory conditions change over time \citep{WaubertdePuiseau2022DynamicSL}. Furthermore, research has already been completed in SLAP and the order picking problem (OPP), whereas a combination of storage location and picking policies is still needed \citep{silva2020integrating_slap_opp}. 
+
+This makes the warehouse a useful graph-based laboratory for studying self-organisation in multi-agent systems \citep{pham2024optimizingcrowdawaremultiagentpath}. If frequently requested items are moved closer to attractive locations, and if agents repeatedly prefer the same efficient corridors, local decisions may reinforce each other and either produce a globally efficient organisation or lead to congestion and commons-like overuse of shared resources \citep{optioryx2024slap}. The thesis, therefore, uses the warehouse setting as a concrete simulation environment for a broader theoretical question: under what conditions does closed-loop coupling between placement and routing improve collective behaviour rather than destabilise it? 
+
+\section{Problem statement}
+The project studies a coupled decision problem that is usually separated in the literature. Existing work often optimises storage location assignment under assumed routing costs or studies MAPD/MAPF under a fixed warehouse layout and fixed storage policy, even though storage placement directly changes demand patterns on edges and nodes. Movement policies feed back into which storage positions are practically attractive \citep{salzman2020research_challenges}.
+
+The core problem is therefore to model and evaluate a closed-loop warehouse system in which storage assignment and agent coordination co-evolve. More specifically, the thesis investigates whether a simple heuristic storage policy, when continuously updated from observed transport and congestion outcomes, can improve task efficiency and throughput when combined with centralised, section-based, or distributed MAPD controllers \citep{ma2017lifelong_mapf, wang2009aaai_dc}. A second part of the problem is explanatory rather than purely performance-orientated. The project asks whether individually beneficial local decisions create emergent concentration on a small subset of aisles, storage nodes, or paths, analogous to a tragedy-of-the-commons dynamic in shared infrastructure \citep{comses2024_tragedy_commons_marl, pham2024optimizingcrowdawaremultiagentpath}. 
+
+This framing positions the work as a simulation-based theoretical study rather than an industrial optimisation project. The main contribution is expected to be a principled comparison between decoupled and closed-loop coupled policies, together with an analysis of congestion, throughput, travel distance, and robustness underscaling \citep{pham2024optimizingcrowdawaremultiagentpath, comses2024_tragedy_commons_marl}.
+
+
+\section{Research questions}
+The overall research question can be stated as follows: \newline
+
+How does closed-loop coupling between storage location assignment and multi-agent pickup-and-delivery control affect efficiency, congestion, and robustness in a graph-based warehouse environment?
+
+This overall question can be divided into the following research questions.\newline
+
+\textbf{Core Questions}
+\begin{enumerate}
+    \item Does a closed-loop coupling between storage location assignment and MAPD reduce the average travel distance per completed task compared to a decoupled baseline?
+
+  \item Does the closed-loop coupling reduce average edge congestion (e.g., average queue length or waiting time on busy edges) compared to a decoupled baseline?
+
+  \item At a fixed number of agents and tasks, which controller architecture (centralised, section-based, or fully distributed) achieves the highest throughput?
+
+  \item As the number of agents and tasks increases, which architecture shows the slowest degradation in throughput and travel distance?
+\end{enumerate}
+
+\textbf{Extension questions}
+\begin{enumerate}
+  \setcounter{enumi}{4}
+  \item Under purely individual reward structures, do storage–routing policies concentrate traffic on a small set of storage locations and paths (commons-like overuse)?
+
+  \item Do congestion-sensitive rewards reduce this concentration and improve performance?
+
+  \item In distributed controllers, does enabling local communication improve throughput and reduce congestion?
+
+  \item When new agents are added, does the system maintain stable performance?
+\end{enumerate}
+
+\section{Timeplan}
+%\includegraphics{.\Gantt/thesis_gantt.pdf}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Gantt/thesis_gantt.pdf}
+    \caption{Gantt diagram for thesis}
+    \label{fig:Gantt}
+\end{figure}
+
+\section{Planned supervision}
+Meetings with the supervisor are held on a weekly basis.
+
+\end{document}
+
+\citep{WaubertdePuiseau2022DynamicSL} % DSLAP
+
+\citep{pham2024optimizingcrowdawaremultiagentpath} % MAPF with GNN
+
+\citep{wang2009aaai_dc} % Bridging the Gap Between Centralised and Decentralised Multi-Agent Pathfinding
+
+\citep{ma2022graph_based_mapf_review} %  Graph-Based Multi-Robot Path Finding and Planning
+
+\citep{lischka2024great} % A GREAT Architecture for Edge-Based Graph Problems Like TSP
+
+\citep{hoenig2020mapf_overview} % Overview of Multi-Agent Path Finding (MAPF)
+
+\citep{ma2017lifelong_mapf} % MAPD
+
+\citep{youtube_mapf_video} % Youtube video
+
+\citep{optioryx2024slap} % SLAP improvements
+
+\citep{salzman2020research_challenges} % MADP

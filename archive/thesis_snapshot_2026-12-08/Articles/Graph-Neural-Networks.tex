@@ -1,0 +1,232 @@
+
+\documentclass[12pt,conference,a4paper, style=AU]{IEEEtran}
+\input{../styles/preamble.tex}
+
+\begin{document}
+\onecolumn
+First describe what is a GNN
+
+Graph Neural Networks (GNNs)
+https://abdulkaderhelwan.medium.com/graph-neural-networks-gnns-af3ca8e34725
+
+https://distill.pub/2021/gnn-intro/
+
+https://medium.com/@nikitaprofessional01/practical-guide-to-graph-neural-networks-gnn-part-1-building-blocks-93c292fb77f3
+\begin{equation}
+    h= \sigma(AXW+b)
+    \label{eq:placeholder_label}
+\end{equation}
+
+\section{Basic formulas of GNN}
+Where:
+\begin{itemize}
+    \item     $X$: Node features $[N  F_{in}]$
+    \item     $A$: Adjacency matrix $[N \times N]$
+    \item     $W$: Weight matrix $[F_{in} \times F_{out}]$
+    \item     $b$: Bias vector $[F_{out}]$
+    \item     $h$: Node embeddings $[N \times F_{out}]$
+    \item     $\sigma$: The activation function
+\end{itemize}
+
+\textbf{GNN Matrix operation}
+\begin{equation}
+    \label{eq:placeholder_label}
+    \begin{aligned}
+        &\text{Step 1: Neighborhood Aggregation }(AX)\\
+        &\begin{bmatrix}
+            0 & 1 & 0\\
+            1 & 0 & 1\\
+            0 & 1 & 0
+        \end{bmatrix}
+        \begin{bmatrix}
+            x_{1}\\
+            x_{2}\\
+            x_{3}
+        \end{bmatrix}
+        =
+        \begin{bmatrix}
+            x_{2}\\
+            x_{1}+x_{3}\\
+            x_{2}
+        \end{bmatrix}
+        \\
+        &\text{Step 2: Feature Transformation }((AX)W)\\
+        &\begin{bmatrix}
+            x_{2}\\
+            x_{1}+x_{3}\\
+            x_{2}
+        \end{bmatrix}
+        \begin{bmatrix}
+            w_{11} & w_{12}\\
+            w_{21} & w_{22}\\
+            w_{31} & w_{32}
+        \end{bmatrix}
+        =
+        \begin{bmatrix}
+            h_{1}\\
+            h_{2}\\
+            h_{3}
+        \end{bmatrix}
+    \end{aligned}
+\end{equation}
+
+\section{Message Passing: The Heart of GNNs}
+What is Message Passing? \newline
+Think of nodes in a graph as people sharing information. It can be like in a social network, where friends share updates and gather information from their connections, nodes in a graph follow a similar patttern of communication.\newline
+Message Passing Framework:
+\begin{enumerate}
+    \item MESSAGE: Node $\xrightarrow{}$ Neighbor "Here's what I know!"
+    \item AGGREGATE: Collect from all neighbors "Let me combine what everyone told me"
+    \item UPDATE: Process collected information "Now I'll wupdate what I know"
+\end{enumerate}
+
+Let us understand this with the following simple example:
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{Images/GNN_example.png}
+    \caption{GNN Example}
+    \label{fig:GNN_example}
+\end{figure}
+
+\textbf{1. MESSAGE}\newline
+Every node uses a function to create a message for each neighbor. It can simply consist of its own feature or also consider the neighboring node's features and edge features.
+
+In the example we have the following nodes: Alice (Node A), Bob (Node B), and Carol (Node C). Alice with the features $[age:25, interests:5]$ creates messages:
+\begin{itemize}
+    \item To Bob: $[25,5]$
+    \item To Carol: $[25,5]$
+\end{itemize}
+
+This is like Alice sharing her profile with each friend.
+
+\textbf{2. AGGREGATE}\newline
+Every node aggregates messages from its neighbors using a permutation equivariant function. This can just be the sum function.
+
+So Bob has reveived messages from both Alice $[25,5]$ and Carol $[30,8]$. Then the aggregated sum would be $[55,18]$. This is like collecting all friend recommendations, where the order doesn't matter. 
+
+
+\textbf{3. UPDATE}
+Every node updates its features using a function to combine its current fetures and the aggregated messages. We generally introduce a self-loop to aggregate the current features of the node, such as a neighbor.
+
+In the example it would lead to Bob's update:
+\begin{itemize}
+    \item Current features: $[28, 6]$
+    \item Aggregated neighbor messages: $[55,13]$
+    \item Combined for update: $[28,6]+[55,13]$ which is similar to forming a new opininon based on both your current knowlegde and friend's input.
+\end{itemize}
+
+\textbf{Message Passing: Understanding Hops}\newline
+One hope is direct neighbors which is $[A] \xrightarrow{}[B,C]$ as we did with the message just the opposite direction meaning $B$ and $C$ send information to $A$. Regards to the example would mean if Alice is friends with Bob and Carol, one hop gives Alices information only from Bob and Carol. \newline
+ 
+Two hops when message can parse from $[A] \xrightarrow{}[B,C] \xrightarrow{} [D,E,F]$, which means it reaches Bob and Carol's friends on the 2nd hop. Can be seen in \ref{fig:gnn_neighbors_2hop} where we can see the 1 hop as your direct circle and the 2 hops as your extended network.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{Images/GNN_hops.png}
+    \caption{A graph with node 0 as the target node and the 1-hop and 2-hop neighbors}
+    \label{fig:gnn_neighbors_2hop}
+\end{figure}
+
+Note that hops are equal to the number of layers of GNN you use in your model.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{Images/GNN_cumputation_graph.png}
+    \caption{Computation graph for node 0}
+    \label{fig:GNN_cumputation_graph}
+\end{figure}
+
+\section{From Message Passing to GCN: Essential Improvements}
+
+\textbf{The Problem}
+After implementing basic merssage passing, we face two key issues.
+\begin{enumerate}
+    \item Scale Problem:
+    \begin{itemize}
+        \item Popular nodes (high-degree) get too much information
+        \item Example: A user with 100 friends get $1000 \times$ larger values than a user with $1$ friend.
+    \end{itemize}
+    \item Information Loss:
+    \begin{itemize}
+        \item Nodes might lose their own features during message passing
+        \item Exmaple: You own interests get drowned out by friends' interests
+    \end{itemize}
+\end{enumerate}
+
+If we look at the first problem the solution is \textbf{self-loops}. Where we add a self-connections to preserve node's own features. 
+We had: $A \xrightarrow{}B \xrightarrow{}C$ (A only talks to B) while after the solutioon it would be $A \leftrightarrow B \leftrightarrow C$, meaning A talks to B and itself.
+
+The solution to the second problem is \textbf{dregree normalization} where we blanace the influence of neighbors based on how many connections each node has. As a example:
+\begin{itemize}
+    \item Node A: 2 friends $\xrightarrow{}$ divide by $\sqrt{2}$
+    \item Node B: 1000 friends $\xrightarrow{}$ divide by $\sqrt{1000}$ 
+\end{itemize}
+And by this we ensure fair influence regardless of popularity
+
+
+\begin{equation}
+    h = \sigma\!\left( D^{-\frac{1}{2}}\, \hat{A}\, D^{-\frac{1}{2}}\, XW \right)
+    \label{eq:placeholder_label}
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $\hat{A}= A+I$ (adding seæf-loops)
+    \item $D=$ degree matrix (counting connections)
+    \item $D^{-\frac{1}{2}}=$ normalization factor
+\end{itemize}
+Your equation suggestion:
+
+
+
+Graph Neural Networks represent a significant advancement in deep learning by extending neural network capabilities to graph-structured data. As we’ve seen through our friend recommendation system implementation, GNNs provide a powerful framework for learning from relationships between entities, not just the entities themselves.
+
+The message passing paradigm — consisting of message, aggregate, and update functions — forms the backbone of GNNs, allowing information to flow across graph structures in a way that preserves both local and global patterns. This approach enables GNNs to capture complex dependencies that traditional neural networks simply cannot model.
+
+Our practical implementation demonstrated how even a relatively simple GNN can effectively learn meaningful node representations and make predictions about potential connections. By transforming abstract graph theory into concrete PyTorch code, we’ve shown how these powerful models can be applied to real-world problems.
+
+https://distill.pub/2021/gnn-intro/
+https://www.ibm.com/think/topics/graph-neural-network
+
+https://www.kaggle.com/code/lorenzoscaturchio/gnn-guide-2026#9.-PyTorch-Geometric-Workflow-
+
+
+https://github.com/dair-ai/GNNs-Recipe
+https://github.com/alelab-upenn/graph-neural-networks/blob/master/tutorial.ipynb
+
+https://github.com/proroklab/gnn_pathplanning#pytorch-project-template
+https://github.com/proroklab/magat_pathplanning
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}

@@ -1,0 +1,351 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{I}
+
+\begin{document}
+\appendixpaper{Simulator checks}
+
+% TODO: write in the five parts, with the question "does the simulator implement the
+% model?" (appendix_papers_handoff.md).
+
+% -----------------------------------------------------------------
+\chapter{Simulator checks}
+\label{app:repro}
+
+The simulator logs every quantity a measure needs while it runs, and four % [A108]
+correctness checks guard it % [A108]
+(Sections~\ref{sec:impl:logging} and~\ref{sec:impl:validation}).
+
+\section{What is logged}
+\label{app:repro:logged}
+
+What each measure needs is logged while the run goes, so nothing is worked out again from a replay. A % [A139] [A20]
+per-task record of $t_j^{\mathrm{released}}$, $t_j^{\mathrm{assigned}}$, $t_j^{\mathrm{pickup}}$, and $t_j^{\mathrm{finish}}$ gives
+\nref{eq:servicetime} and \nref{eq:split}. Each task also records whether it is a pick or a put-away, so the mean service time of picks % [A47]
+and the split by kind can be read off. The blocked indicator of \nref{eq:blocked} is checked every timestep for the agent serving each active task. Each task counts these timesteps, which gives $W_T$. Backlog % [A24] [A179]
+$N_t$ is logged every timestep, not only at the horizon, so a diverging queue % [A45] [A115]
+is visible in the log. Each run also logs the longest stretch after the % [A109]
+warm-up in which no agent finished a task. A run in which this stretch is % [A109]
+longer than the stall length of Table~\ref{tab:evalparams} is counted as a % [A109]
+stall, and the number of such runs is reported per controller. The % [A109]
+crowding feature $\delta_i(t)$ is summed over agents at every timestep
+to give \nref{eq:crowding}, and each storage update logs the % [A40]
+units that arrive and where they go. Each task also
+records how long its order waited for stock, and which order and line it % [A46]
+belongs to, which gives \nref{eq:ordercompletion} and the number of tasks
+per line, how often a line is split over shelves.
+
+\section{Correctness checks}
+\label{app:repro:checks}
+
+Four checks are standing tests in the test suite of the code, not one-off % [A108]
+checks from development. The first two also run at every timestep of every training run, % [A108]
+and the storage state refuses any configuration over capacity. The four checks are: % [A108]
+\begin{enumerate}
+  \item no vertex or swap conflict on the realised trace
+    (the vertex rule and the swap rule);
+  \item every realised storage configuration satisfies
+    \nref{eq:feasiblestorage};
+  \item every released task is a member of exactly one of $\mathcal{Q}_t$,
+    $\mathcal{B}_t$, $\mathcal{C}_t$ at every timestep. \Nref{eq:lifecycle} makes this a checkable
+    invariant rather than merely an assumed one, since disjointness follows from the interval definition
+    and can be asserted directly against $t_j^{\mathrm{assigned}}$ and $t_j^{\mathrm{finish}}$;
+  \item bitwise replay determinism under fixed seeds, following from
+    Section~\ref{sec:conflict-resolution}'s determinism and
+    the seeding of the warehouses (Section~\ref{sec:exp:setup}). % [A108]
+\end{enumerate}
+These four checks are cheap, and they are also the answer to ``how do you
+know the simulator implements the model of Chapter~\ref{sec:problem}.''
+Chapter~\ref{sec:experiments} reports the resulting estimates of
+\nref{eq:rqformal}, having verified through this section that the estimates
+are of the model actually specified, not of an implementation drift from it.
+
+
+% -----------------------------------------------------------------
+\section{Token Passing against a published result}
+\label{app:repro:ma}
+
+The simulator with its Token Passing gives service times close to the % model revision 08, D14 [A138]
+published results of Token Passing, $8\%$ shorter on average. The check runs the setting of
+\citet{ma2017lifelong_mapf} on their small warehouse, and nearly every
+difference is towards shorter service times.
+
+A grid is a special case of the warehouse graph. Every open cell becomes a
+vertex with a two-way edge to each open neighbour, the conversion
+\citet{vanKnippenberg2021} use for benchmark grids. The small warehouse is
+rebuilt from the figure in the paper. It has 21 by 35 cells, of which 635
+are open, 200 are task endpoints and 152 are cells where an agent may start.
+A sequence of 500 tasks has its pickup and delivery drawn at random among the
+task endpoints, and the tasks join the task set in order at a fixed
+frequency, from one task every 5 steps to 10 tasks a step. The cells the
+agents start on are the only other endpoints. Storage, orders and put-aways
+are switched off, and the rest is the simulator of the thesis, with conflict
+resolution and Token Passing unchanged. The paper gives neither the task
+sequence nor the cells a fleet of fewer than 50 agents starts on, so both
+are drawn from the seed, and each setting runs on 5 seeds.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean service time of Token Passing on the small warehouse of \citet{ma2017lifelong_mapf}, ours over 5 seeds against theirs.}
+  \label{tab:app:ma2017}
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{r*{5}{rr}}
+    \toprule
+    & \multicolumn{2}{c}{10 agents} & \multicolumn{2}{c}{20 agents} & \multicolumn{2}{c}{30 agents} & \multicolumn{2}{c}{40 agents} & \multicolumn{2}{c}{50 agents} \\
+    tasks per step & ours & theirs & ours & theirs & ours & theirs & ours & theirs & ours & theirs \\
+    \midrule
+    0.2 & 34.8 & 38.5 & 35.1 & 39.8 & 34.9 & 38.7 & 35.0 & 38.9 & 34.7 & 40.0 \\
+    0.5 & 87.7 & 132.8 & 40.7 & 42.7 & 40.6 & 44.0 & 40.6 & 43.0 & 40.8 & 43.7 \\
+    1 & 271.0 & 311.8 & 79.0 & 96.0 & 44.4 & 53.8 & 48.6 & 48.8 & 50.2 & 49.1 \\
+    2 & 385.8 & 407.6 & 175.4 & 190.8 & 109.5 & 114.4 & 80.7 & 95.3 & 64.8 & 75.6 \\
+    5 & 452.6 & 473.8 & 242.3 & 247.1 & 168.1 & 170.8 & 134.6 & 155.3 & 113.3 & 124.6 \\
+    10 & 477.2 & 495.9 & 260.0 & 275.2 & 192.0 & 192.0 & 153.9 & 154.6 & 134.7 & 131.4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% Rows: thesis-progress/results/K_checks/ma2017/ (ma2017.jsonl, ma2017.md).
+% The numbers are Table 1 of the AAMAS 2017 version, which the key
+% ma2017lifelong_mapf now cites.
+
+Service times are $8\%$ shorter than theirs on average, and range from
+$34\%$ shorter to $3\%$ longer over the 30 settings. Both tables rise and
+fall in the same way with the frequency and the fleet. The largest gap is
+for 10 agents at 0.5 tasks a step, a fleet close to what it can serve, where
+service time depends most on the one task sequence. At one task every 5 steps
+service time is about 4 steps shorter at every fleet size, and the makespans
+agree to within $0.3\%$. Tasks hardly wait at that load, so the gap lies in
+how a step is counted or in the paths, which the paper does not describe
+closely enough to settle. Every run finished all 500 tasks, and no agent ever
+left its planned path.
+
+% -----------------------------------------------------------------
+\section{The large warehouse}
+\label{app:repro:large}
+
+The same check was run on the large warehouse of \citet{ma2017lifelong_mapf}, % [A159]
+with 100 to 500 agents. It is rebuilt from the figure in the paper in the same
+way as the small one. It has 81 rows and 101 columns, 3200 task endpoints and
+632 cells where an agent may start. The text of the paper says 81 by 81, but
+the figure is wider, so the figure is followed. A sequence has 1000 tasks, 50
+of them join the task set at every step, and each setting runs on 5 seeds for
+up to 10\,000 steps. The learned controllers are the policies tested under
+congestion-aware storage at 16 agents, with no new training.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean service time on the large warehouse of \citet{ma2017lifelong_mapf} over 5 seeds, in steps.}
+  \label{tab:app:ma2017large}
+  \small
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    agents & \shortstack{Token Passing,\\theirs} & \shortstack{Token Passing,\\ours} & decentralised & with messages & section-based & centralised \\
+    \midrule
+    100 & 463 & 370 & 1267 & 4280 & 2434 & 2385 \\
+    200 & 330 & 228 & 718 & 3080 & 2432 & 2445 \\
+    300 & 302 & 186 & 568 & 2444 & & \\
+    400 & 289 & 170 & 525 & 1966 & & \\
+    500 & 284 & 166 & 487 & 1813 & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% Rows: thesis-progress/results/K_checks/ma2017_large/ (75 rows, kaggle_*.jsonl and pc.jsonl; section-based and centralised: 20 rows from the Lenovo, lenovo.jsonl, copied from thesis-eval:/root/bench_large/rows/, horizon 5000).
+% Their column is the large-warehouse figure of the AAMAS 2017 version, 50 tasks a step.
+
+Token Passing finishes all 1000 tasks on every seed, and its seeds agree
+closely. Its service time is $20\%$ to $42\%$ shorter than the published one,
+and the gap grows with the fleet. On the small warehouse the gap was $8\%$.
+The reason is not known.
+
+The definition of service time is the same as in the paper, and the plot in
+the paper agrees with its own table, so it is the same measure. The map
+follows their figure, and the figure shows agents starting on both sides, as
+ours do. The paper leaves three things open. It does not say in which order
+the agents are given the token, how ties are broken, or which of the 632
+cells the agents start on. No code or map is published. Our path search is
+also stricter than theirs, since it keeps a cell for one step before and
+after an agent. That should make ours slower, not faster.
+
+The published curves show one more difference. Their first task finishes
+after about 45 steps and ours after about 25 to 40, and their runs have a
+long tail. So their agents are slower from the start, and more so with larger
+fleets. The cause stays unexplained, and the large warehouse is therefore not
+a check of Token Passing.
+
+Where the agents start moves the result by up to about 35 of the 90 steps at
+100 agents. With random starts the mean is 375 on seed 0, with the top rows
+first 410, with the left side only 402, against 463 in the paper. The choice
+cannot explain a gap that grows with the fleet, because 500 agents start on
+500 of the 632 cells and the choice is then almost fixed.
+
+The map itself gives a rough check. The mean shortest path between two task
+endpoints is 58 steps, which is also the mean distance in a grid of 81 by 101
+cells without walls. With 500 agents each agent executes about two tasks. The
+first is finished after about two paths, one to the pickup and one to the
+delivery, and the second after about four. The mean is then about three paths,
+$3 \times 58 \approx 170$ steps, and Token Passing here gives 166. The paper's 284
+would need paths of about 95 steps, which a map of this size does not have.
+The task rule is the one of the paper, all 1000 tasks join by step 19, and the
+cells that are not task endpoints are the starting cells of the fleet, as in
+the paper. The cause is not found. It may lie in the map, whose size the paper
+gives as 81 by 81 while its figure is wider, or in how the paper counts.
+
+The learned controllers are compared with our Token Passing on the same task
+sequences. Neither finishes all 1000 tasks within 10\,000 steps on any seed.
+The decentralised controller finishes 991 to 999 of them and the one with
+messages 805 to 980. Their service times average only the tasks that
+finished, so they understate the delay. Even so, the decentralised controller
+takes about 3 times as long as Token Passing at every fleet size, and the
+controller with messages 11 to 14 times as long. Messages make the
+decentralised controller slower at every fleet size, by 3 to 4 times. The next
+part traces it. Both policies were trained with 16 agents on warehouses of 368
+vertices, and this map has 6581 open cells.
+
+The section-based and centralised controllers were run only at 100 and 200
+agents, and for 5000 steps instead of 10\,000, because a step costs them far
+more time. They finish 348 to 370 of the 1000 tasks at 100 agents and 684 to
+756 at 200 agents (section-based), and 138 to 173 and 281 to 313
+(centralised). So both are far behind the decentralised controller, which
+finishes about 995. The service times in the table average only the tasks
+that finished, so they understate the delay and cannot be compared with the
+other columns. Both controllers were trained with 16 agents on warehouses of
+368 vertices, like the other two.
+All four learned controllers are slower than both versions of Token Passing at
+every fleet size they were run at, so what the table says about them does not
+depend on the gap between the two.
+
+\subsection{What the large warehouse does to the distance input}
+\label{app:repro:large:cap}
+
+The two learned controllers wait far more on the large warehouse than in the
+warehouses they were trained on. In one sequence of 3000 steps the
+decentralised controller chose to wait on 28 to 35 percent of its turns, and the
+controller with messages on 33 to 46 percent. In one test episode in the 16-agent
+warehouse the shares were 6 and 10 percent. Waiting is a choice here. An agent
+that waits is not blocked.
+
+The cause is one number in what an agent sees. Every vertex in the view of an
+agent carries two distance numbers. The first is the distance to the goal
+relative to the agent's own vertex, limited to five steps either way. It says
+which neighbour is closer. The second is the plain distance to the goal divided
+by 50. It says how far the goal is, which the first cannot say beyond five
+steps. In the warehouses of training no goal is more than 39 steps away, so the
+second number stays below 0.8. On the large warehouse about half of the turns of
+a task are more than 50 steps from the goal, and the number reaches 4.
+
+How often the decentralised controller waits follows this distance
+(Table~\ref{tab:app:waitdistance}). Within 50 steps of the goal its chance of waiting is 2 to 7
+percent on both warehouses. Beyond 100 steps it is 92 percent.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean chance that the decentralised controller waits, by steps to the goal.}
+  \label{tab:app:waitdistance}
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    steps to the goal & \shortstack{16 agents,\\own warehouse} & \shortstack{20 agents,\\large} & \shortstack{100 agents,\\large} \\
+    \midrule
+    1 to 5     & 0.05 & 0.02 & 0.02 \\
+    6 to 20    & 0.06 & 0.02 & 0.03 \\
+    21 to 50   & 0.07 & 0.06 & 0.07 \\
+    51 to 100  & none & 0.30 & 0.32 \\
+    101 to 200 & none & 0.92 & 0.92 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To see whether this number alone causes the waiting, only this number was
+changed, and the policies were not trained again. Capping it at 39 steps, the
+largest value of training, changes nothing in the own warehouse and so checks
+that the change does no harm. Adding 2 to it in the own warehouse, with
+nothing else changed, shows what an out-of-range value does. Capping it at 39
+steps on the large warehouse shows what happens when the value stays in range.
+Table~\ref{tab:app:waitprobe} gives the share of turns spent waiting.
+
+\begin{table}[H]
+  \centering
+  \caption{Share of turns spent waiting when only the distance number is changed.}
+  \label{tab:app:waitprobe}
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    & decentralised & with messages \\
+    \midrule
+    own warehouse, 16 agents               & 0.06 & 0.10 \\
+    \quad capped at 39 steps               & 0.06 & 0.10 \\
+    \quad 2 added                          & 0.97 & 0.85 \\
+    large, 20 agents                       & 0.35 & 0.33 \\
+    \quad capped at 39 steps               & 0.05 & 0.12 \\
+    large, 100 agents                      & 0.28 & 0.46 \\
+    \quad capped at 39 steps               & 0.06 & 0.16 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The own warehouse is one test episode (seed 200000) and the large warehouse one
+sequence of 3000 steps (seed 0). Adding 2 makes the same policy wait almost all
+the time. The decentralised controller finishes no task and the one with messages one. Capping the number on the large warehouse
+brings the waiting back to the level of the own warehouse for the decentralised
+controller, and close to it with messages. So most of the waiting comes from this
+input leaving the range of training. The size of the map matters through
+this input. The distance relative to the agent's own vertex was never
+changed, so the agent still knew which way is closer.
+
+The benchmark was then run again with the number capped at 50 steps, so that it
+never exceeds 1. The policies, the seeds and the tasks are the ones of
+Table~\ref{tab:app:ma2017large}. The rerun without a cap on the same code gave the original row of
+the decentralised controller at 100 agents on seed 0 to the last digit, so the
+code did not change the benchmark. Table~\ref{tab:app:ma2017cap} gives the mean
+service time over 5 seeds.
+
+\begin{table}[H]
+  \centering
+  \caption{Mean service time on the large warehouse over 5 seeds, in steps, without and with the cap.}
+  \label{tab:app:ma2017cap}
+  \small
+  \begin{tabular}{rrrrrr}
+    \toprule
+    agents & \shortstack{Token Passing,\\ours} & \shortstack{decentralised,\\no cap} & \shortstack{decentralised,\\cap} & \shortstack{with messages,\\no cap} & \shortstack{with messages,\\cap} \\
+    \midrule
+    100 & 371 & 1267 & 993 & 4280 & 1377 \\
+    200 & 228 &  718 & 606 & 3080 &  817 \\
+    300 & 186 &  568 & 505 & 2429 &  639 \\
+    400 & 170 &  525 & 467 & 1966 &  555 \\
+    500 & 166 &  487 & 463 & 1813 &  505 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With the cap every run finishes all 1000 tasks. Without it the decentralised
+controller left 3 to 6 tasks undone on average and the controller with messages
+26 to 180. The service times without the cap average only the tasks that
+finished, so they understate the delay. The cap helps the controller with
+messages most. It cuts its service time to about a third or less, and its
+distance from Token Passing falls from 11 to 14 times to 3.0 to 3.7 times. The
+decentralised controller gains 5 to 22 percent and stays 2.7 to 2.8 times
+slower than Token Passing at every fleet size.
+
+So the cap removes most of the loss that came from waiting, but not the gap to
+Token Passing. What remains is that the trips are long, 173 to 299 steps
+against 68 to 98 for Token Passing, and that at 100 agents most of a task's
+time is still spent waiting for a free agent. Why the trips are long was not
+traced.
+
+The cap was added when evaluating. The policies were not trained with it, and
+the model of the Method has no cap on this number. Whether it belongs in the
+model is not decided here.
+
+% -----------------------------------------------------------------
+\section{Results}
+\label{app:repro:results}
+
+Every reported run finished. A shelf filled past its capacity stops any run with % [A142]
+an error, so no reported run broke the second check. Conflict resolution % [A142]
+lets no two agents share a vertex or swap, and the first check confirmed this % [A142]
+at every step of every training run. A task's stage is read from % [A142]
+its times, so the third check holds by how the simulator is built. Test seeds % [A142]
+that were played again gave the same rows as their first runs. Where the % [A142]
+time of a step goes is in Appendix~\ref{app:results:scaling}. % [A142]
+
+\end{document}

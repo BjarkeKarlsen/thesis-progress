@@ -1,0 +1,31 @@
+# LaTeX build artifacts (latexmk / pdflatex / biber)
+*.aux
+*.bbl
+*.bbl-SAVE-ERROR
+*.bcf
+*.bcf-SAVE-ERROR
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+
+# Compiled output (regenerate locally with latexmk; not source)
+*.pdf
+# Figure PDFs are source (TikZ output copied from thesis-progress), keep them
+!Images/*.pdf
+
+# Editor
+.vscode/
+.claude/
+# Build directories (see build.sh)
+aux/
+pdf/

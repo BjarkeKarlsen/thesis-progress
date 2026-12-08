@@ -1,0 +1,31 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+
+\begin{document}
+\onecolumn
+\section{Timeplan}
+In this document a timeplan is organised into phases
+
+% Requires: \usepackage{booktabs}
+\begin{table}[h]
+    \centering
+    \caption{Placeholder Caption}
+    \label{tab:placeholder_label}
+    \begin{tabular}{p{4cm}p{2cm}p{9cm}}
+        \toprule
+        \textbf{Phase} & \textbf{Weeks} & \textbf{Main activities} \\
+        \midrule
+        Problem framing and literature review & 1--3 & Consolidate SLAP, DSLAP, MAPD, MAPF, and self-organisation literature; refine final scope and hypotheses. \\
+        Model design & 3--5 & Define warehouse graph model, task stream, storage heuristics, controller architectures, and evaluation metrics. \\
+        Baseline implementation & 5--8 & Implement decoupled baseline, centralized and distributed controller variants, and logging pipeline. \\
+        Closed-loop coupling & 8--11 & Implement adaptive storage updates and feedback from routing/congestion signals. \\
+        Experiments and scaling study & 11--15 & Run parameter sweeps for agent count, task intensity, controller architecture, and reward structure. \\
+        Analysis and visualisation & 15--17 & Compare baselines, analyse congestion concentration, and test stability when adding agents. \\
+        Writing and revision & 17--20 & Write thesis chapters, integrate supervisor feedback, revise methods and discussion. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+\end{document}

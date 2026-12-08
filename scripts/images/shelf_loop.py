@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
-from base import (OUT, PG, rank_colour, shelf_slot, aisle_node, work_mark, dock_mark,
+from base import (OUT, PG, C, rank_colour, shelf_slot, aisle_node, work_mark, dock_mark,
                   role_handles)
 
 FS = 1.0  # font scale, raised for the three-panel arrival figure
@@ -170,31 +170,43 @@ def arrival_tea():
     fig.savefig(f"{OUT}/arrival_storage.png"); plt.close(fig)
 
 
+def _side_note(ax, name, text, color):
+    """A note to the left of a shelf, right-aligned, so it sits beside its shelf."""
+    (x, y), _ = SHELF[name]
+    ax.text(x - RAD - 0.12, y, text, ha="right", va="center", fontsize=10*FS, color=color,
+            linespacing=1.2)
+
+
+def _agent_red(ax, p, label, dx=14, dy=10):
+    """The thesis agent, a red circle with a white rim (so it shows on the red tea), as in the
+    other figures (base.C["agent"]), labelled a_i."""
+    ax.scatter(*p, s=190, c=C["agent"], edgecolors="white", linewidths=1.5, zorder=7)
+    ax.annotate(label, p, textcoords="offset points", xytext=(dx, dy), ha="center",
+                va="center", fontsize=11*FS, color=PG["text"], zorder=8)
+
+
 def shelf_loop():
+    """Redrawn again 2026-12-07 ([A194]): one big picture, the state one storage period later,
+    and the text says how demand and congestion-aware storage would move differently. Agents
+    are red circles a_1 to a_4 as in the other figures, a_4 at the workstation. The numbers the
+    ranking adds, moves to the workstation and steps stood still, are in the text."""
     global FS
     FS = 1.0
-    fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.9))
-    # (a) demand storage, a period later: every tea pick takes A, agents wait their turn.
-    ax = axes[0]
+    fig, ax = plt.subplots(figsize=(6.6, 4.9))
     _base(ax, {"A": dict(fill=0.75), "C": dict(fill=0.25), "B": dict(fill=0.0)})
-    _agent(ax, SHELF["A"][0], r"$a_1$", dx=-30, dy=0)
-    _agent(ax, LEFT[0], r"$a_2$", dx=13, dy=10)
-    _agent(ax, CROSS[0], r"$a_3$", dx=13, dy=10)
+    _agent_red(ax, SHELF["A"][0], r"$a_1$", dx=0, dy=-24)
+    _agent_red(ax, LEFT[0], r"$a_2$", dx=15, dy=10)
+    _agent_red(ax, CROSS[0], r"$a_3$", dx=15, dy=10)
+    _agent_red(ax, WORK, r"$a_4$", dx=24, dy=4)
     ax.text(-0.75, -0.5, "waiting", ha="left", va="center", fontsize=10*FS, color=PG["text"])
-    _note(ax, "A", "stood still 5 steps", PG["text"], below=False)
-    _note(ax, "C", "stood still 1 step", PG["text"])
-    ax.set_title("(a) Demand storage, one period later", fontsize=11*FS, pad=4)
-    # (b) congestion-aware storage: the next line takes C, the new tea goes to B.
-    ax = axes[1]
-    _base(ax, {"A": dict(fill=0.75), "C": dict(fill=0.25),
-               "B": dict(fill=0.0, new=0.5, reached=True)})
-    _walk(ax, WALK["A"], alpha=0.35, ls=(0, (1, 1.5)), lw=1.4)
-    _walk(ax, WALK["C"])
-    _note(ax, "C", "6 edges", PG["text"])
-    _putaway(ax, "B", 0.35)
-    ax.set_title("(b) Congestion-aware storage", fontsize=11*FS, pad=4)
-    _legend(fig, extra=[Line2D([], [], marker="o", ls="", mfc=PICK, mec=PICK, ms=8,
-                               label="agent")])
+    # The numbers (4 and 6 moves, 5 and 1 steps stood still) are in the text beside the figure.
+    work_mark(ax, WORK, s=560, zorder=4)  # the workstation as big as a shelf slot
+    ax.set_xlim(-3.3, 3.4)
+    handles = role_handles() + [
+        Line2D([], [], marker="o", ls="", mfc=C["agent"], mec="white", ms=9, label="agent"),
+        Rectangle((0, 0), 1, 1, fc=TEA, ec="none", label="tea")]
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
+               fontsize=9.5*FS, bbox_to_anchor=(0.5, -0.01), handletextpad=0.4, columnspacing=1.0)
     fig.tight_layout(rect=[0, 0.07, 1, 1])
     fig.savefig(f"{OUT}/shelf_loop.png"); plt.close(fig)
 

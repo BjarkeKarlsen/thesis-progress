@@ -1,0 +1,329 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{H}
+
+\begin{document}
+\appendixpaper{Model and training}
+
+% -----------------------------------------------------------------
+\chapter{Model and training}
+\label{app:training}
+
+% -----------------------------------------------------------------
+\section{Summary}
+\label{app:training:summary}
+
+Every learned controller uses the same graph network and is trained with PPO
+under the same budget (Sections~\ref{sec:method:model}
+and~\ref{sec:method:training}). The question is which model and training
+values they use, and how a trained policy is chosen for testing. The
+learning rate, the clipping value and the GAE parameter match the PPO paper of
+\citet{schulman2017ppo} and are cited from it, as is the discount
+(Appendix~\ref{app:reward}).
+The rounds of message passing, the hidden widths and the other PPO values % [A109]
+were not tuned, and every trained run uses the same ones. % [A109]
+A checkpoint is chosen on validation seeds by the same
+rule that picks the best system in the thesis. The values this sets in the
+thesis are $L$, the hidden widths, the PPO values, the budget and the
+checkpoint rule.
+% TODO: the answer, once the training runs are done.
+
+% -----------------------------------------------------------------
+\section{Setting}
+\label{app:training:setting}
+
+Every controller uses the same encoder family. A graph network embeds the
+vertices of the controller's window through $L$ rounds of message passing,
+and a per-edge head scores each move by the vertex it leads to
+(Section~\ref{sec:method:model}). The model descends from PRIMAL
+\citep{sartoretti2019primal} through the graph encoder of
+\citet{vanKnippenberg2021}. Training uses PPO \citep{schulman2017ppo} with
+one policy shared by every agent, and the seeds are split between training
+and evaluation before any run starts (Section~\ref{sec:method:training}).
+Each training seed is its own warehouse, and a run of 500\,000 steps plays % [A73] [A109]
+about one episode on each of its 250 warehouses. The window tables of every % [A109]
+warehouse are built before training starts.
+
+Each round of message passing lets a vertex take in one more hop, so after
+$L$ rounds an embedding reflects the vertices within $L$ edges. The hidden
+width is the size of the vertex embeddings, and the head width the size of
+the hidden layer of the policy and value heads. The budget counts environment
+steps, one per timestep however many agents choose in it, and it is the same
+for every learned controller (Section~\ref{sec:method:training}). Each % [A114]
+storage rule has its own policy, trained and tested under that rule.
+
+These values decide how well each controller learns within the budget. A
+controller that has not finished learning makes its way of deciding look
+worse than it is. Holding every value the same for every controller keeps a
+difference between them from being a difference in training.
+
+% -----------------------------------------------------------------
+\section{Method}
+\label{app:training:method}
+
+Every trained run uses $L = 2$ rounds of message passing, at every fleet % [A109]
+and under every storage rule. The hidden width and the head width are both % [A109]
+32. No sweep of $L$ and no run at another width was made. With $L = 2$ the % [A109]
+agent's vector takes in the vertices within 2 edges, while its field of view % [A109]
+reaches 5 steps. % [A109]
+\citet{vanKnippenberg2021} say only that the number of layers depends on the % [A108]
+experiment, and give neither the numbers nor the sizes, so no width can be % [A108]
+taken from them.
+% Checked in thesis-progress/papers/knippenberg21a.pdf, Section 4.2.
+
+The PPO values are compared with \citet{schulman2017ppo}. Their benchmark on
+continuous control uses a learning rate of $3\times10^{-4}$, a GAE parameter
+$\lambda$ of 0.95 and a discount of 0.99 (their Table~3), and their comparison
+of surrogate objectives found a clipping value of 0.2 best (their Table~1).
+The configs use these four. They also use 5 epochs per update, minibatches of
+128 and an entropy coefficient of 0.02, which match neither the continuous
+control values of 10 epochs and minibatches of 64 nor the Atari values of
+3 epochs and an entropy coefficient of 0.01 (their Table~5).
+
+The loss is not the clipped objective alone. The configs keep two defaults % [A109]
+of RLlib 2.57, the library that trains them. An adaptive KL penalty is added % [A109]
+to the clipping, with a weight of 0.2 at the start and a target of 0.01, % [A109]
+and the value loss of each sample is capped at 10. The value loss has weight % [A109]
+1.0, the Atari value of \citet{schulman2017ppo} (their Table~5). Their own % [A109]
+comparison found the clipping alone better than a KL penalty (their % [A109]
+Table~1). % [A109] training/config.py build_ppo_config leaves use_kl_loss, kl_coeff, kl_target, vf_clip_param at their defaults
+% Checked against arXiv:1707.06347, Appendix A, Tables 3 to 5, and Table 1.
+% TODO, the author's decision: a small pilot for the epochs, the minibatch
+% size and the entropy coefficient, or "not tuned, the same for every
+% controller". The RLlib documentation of the version used is not checked.
+
+The first stage trains every learned controller for 500\,000 environment % [A128]
+steps on episodes of 2000, at every fleet. That is about one episode on % [A128]
+each of the 250 training warehouses. The budget was not read off learning % [A128]
+curves.
+
+At 16 agents the first-stage policies fell behind in the tests. A pilot on % [A128]
+the decentralised controller with messages under fixed storage looked for % [A128]
+the cause, and found two. The episodes were too short. Played for % [A128]
+100\,000 steps on 3 seeds, the first-stage policy broke down within % [A128]
+10\,000 to 20\,000 steps, later than a training episode of 2000 ever % [A128]
+reaches. The budget was too small. A second run from its weights, on % [A128]
+episodes of 16\,000, kept learning. Its throughput in training rose from % [A128]
+0.079 to 0.184 tasks per step over the first 18 of its 42 iterations. Its % [A128]
+checkpoint was chosen on 2 validation seeds. On the 20 test seeds it raised % [A128]
+the throughput from 0.091 to 0.156 tasks per step and the served share from % [A128]
+0.37 to 0.56. The pilot changed the budget and the episode length together, % [A128]
+so it cannot say which of the two helped more. % [A128]
+
+So every 16-agent controller and storage rule gets the same second stage. % [A128]
+It starts from the checkpoint its first run was tested with and plays % [A128]
+2\,000\,000 steps on episodes of 16\,000, 125 episodes over the 250 % [A128]
+training warehouses. The second stage starts from the first rather than % [A128]
+from random weights to save time. One second-stage run is about 42 % [A128]
+iterations of 48\,000 steps. The first-stage runs are kept as earlier runs. % [A128]
+% [A109] fleet_16/<arm>/<regime>_long, some continued as _long_part2
+
+
+% -----------------------------------------------------------------
+\subsection{Checkpoint selection}
+\label{app:cal:checkpoint}
+
+A checkpoint is chosen by the same rule that picks the best pair of % [A60]
+storage rule and controller in \nref{eq:decisionproblem}. Every saved
+checkpoint plays the validation seeds, which are kept apart from the
+training and test seeds. Among the checkpoints that pass the keep-up check
+\eqref{eq:throughput} on every validation seed, the one with the shortest
+mean service time of picks \eqref{eq:meanservice} is evaluated on the test
+seeds. If none passes, the one with the highest throughput is taken, and
+the controller is reported by its served share. % [A108]
+
+The training return is not used. The shaping term of the reward
+\eqref{eq:reward} dominates it, so a higher return does not mean that
+customers wait less.
+
+There are 5 validation seeds, and a checkpoint is saved every 3 iterations. % [A109]
+Validation plays the episode length the run trained on. % [A109] evaluate_run.py validate_checkpoint
+% The configs use 5 validation seeds and a checkpoint every 3 iterations. % [A108]
+% Every evaluation so far validated on 5 seeds (evaluation.json). % [A108]
+
+One checkpoint every 3 iterations is often enough. PPO limits how far one
+update may move the policy, and an iteration holds only one episode per
+runner, so neighbouring iterations behave almost alike. On the long runs at
+fleet 16, the mean over the 5 validation seeds moves by 0.005 to 0.017
+tasks per step from one checkpoint to the next, while the choice of seeds
+alone shifts it by 0.003 to 0.009. Over a single iteration the change would
+fall below that shift, and the choice would mostly reward a checkpoint that
+was lucky on the 5 seeds. Choosing still matters. The decentralised
+controller under demand storage peaks at 0.171 tasks per step on validation
+and ends at 0.096. The test seeds play only the chosen checkpoint, so the
+choice does not bias the reported numbers.
+% Numbers: validation/checkpoint_*.jsonl of centralised and decentralised congestion_long,
+% decentralised demand_long and section congestion_long_part2 (2026-11-22). The shift is the
+% seed standard deviation over sqrt(5).
+
+
+% -----------------------------------------------------------------
+\section{Results}
+\label{app:training:results}
+
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the message-passing rounds}
+\label{app:cal:rounds}
+
+No sweep of the rounds was run. Every trained run uses $L = 2$. % [A109] the planned L = 0 to 5 table is removed, num_rounds 2 in every config
+% TODO, the author's decision: the reason for L = 2 (comments B2).
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the hidden widths}
+\label{app:cal:width}
+
+No run at a second width was made. Every trained run uses a hidden width % [A109]
+and a head width of 32. % [A109] the planned 32 against 64 table is removed, hidden_width and head_hidden_width 32 in every config
+% TODO, the author's decision: the reason for width 32 (comments B2).
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the PPO values}
+\label{app:cal:ppo}
+
+No pilot of the PPO values was run. Every trained run uses 5 epochs per % [A109]
+update, minibatches of 128 and an entropy coefficient of 0.02. Each update % [A109]
+gathers one whole episode from each runner. % [A109] training/config.py, batch_mode complete_episodes
+% The comparison with Schulman et al. (2017) is in the Method.
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the training budget}
+\label{app:cal:budget}
+
+Two curves show how each of the twelve policies learned. One counts the % [A151]
+tasks finished per step in the training episodes themselves % [A151]
+(Figure~\ref{fig:app:trainingstages}). The other plays every saved % [A151]
+checkpoint of the long stage on the validation seeds % [A151]
+(Figure~\ref{fig:app:trainingcurves}). The checkpoint rule reads only the % [A151]
+second. The training return is not drawn, because the shaping term % [A151]
+dominates it. % [A151]
+
+The first stage ran 84 iterations of 6000 steps, three episodes of 2000 % [A151]
+each. The long stage did not start from its end. It started from the % [A151]
+checkpoint the first run was tested with, between 0.20 and 0.50 million % [A151]
+steps in. In the first stage no policy finished more than 0.23 tasks per % [A151]
+step. At the end of the long stage the policies under congestion-aware % [A151]
+storage finish 0.21 to 0.24, and the decentralised policy under fixed % [A151]
+storage 0.07. % [A151] mean of the last 5 iterations, appendix_training.py
+
+\myfig[t]{app_training_stages.png}{Tasks finished per step in the training episodes of both stages, 16 agents. Rings mark the checkpoint each long stage started from.}{app:trainingstages} % [A151] thesis-progress/scripts/images/appendix_training.py training_stages()
+
+\myfig[t]{app_training_curves.png}{Validation of every saved checkpoint of the long 16-agent runs against the training steps. Rings mark the chosen checkpoints.}{app:trainingcurves} % [A108] [A151] chosen at f_up 0.9 [A111]
+
+A run split in two parts is validated on its second part only, so its % [A151]
+curve in Figure~\ref{fig:app:trainingcurves} starts at the second % [A151]
+part's first checkpoint. Keep-up is counted at $f_{\mathrm{up}} = 0.9$ % [A111] [A151]
+\eqref{eq:throughput}. % [A151]
+
+\subsection{The chosen checkpoints}
+\label{app:training:chosen}
+
+The chosen checkpoint of each policy, with what it serves on the % [A151]
+validation and the test seeds, is in Table~\ref{tab:app:checkpoint}. The % [A151]
+steps count the long stage only. The first stage adds the 0.20 to 0.50 % [A151]
+million steps before the checkpoint it started from. The last iteration % [A151]
+ends at 2.02 million steps, past the budget of 2 million. % [A151]
+
+Mean service time is left out. It is only meaningful on a seed that keeps % [A151]
+up, and only 3 of the 12 policies keep up on all 5 validation seeds. % [A151]
+On every policy the test seeds are served less than the validation seeds, % [A151]
+by 0.06 to 0.25. % [A151]
+
+\begin{table}[t]
+  \centering
+  \caption{The chosen checkpoint of each policy at 16 agents. Served share, mean over the seeds, with the seeds that keep up in brackets.} % [A151]
+  \label{tab:app:checkpoint}
+  \small
+  \begin{tabular}{llrrcc}
+    \toprule
+    controller & storage & \shortstack{check-\\point} & \shortstack{steps, long\\stage (M)} & \shortstack{validation\\of 5 seeds} & \shortstack{test\\of 20 seeds} \\
+    \midrule
+    centralised   & fixed            & 12 & 2.02 & 0.85 (1) & 0.78 (4) \\ % [A151] appendix_training.py checkpoint_table()
+                  & demand           & 11 & 1.87 & 0.74 (0) & 0.68 (0) \\
+                  & congestion-aware & 13 & 2.02 & 0.87 (2) & 0.81 (5) \\
+    \midrule
+    section-based & fixed            &  6 & 1.15 & 0.96 (5) & 0.76 (6) \\
+                  & demand           &  5 & 1.01 & 0.90 (3) & 0.74 (1) \\
+                  & congestion-aware & 11 & 1.87 & 0.95 (4) & 0.79 (6) \\
+    \midrule
+    decentralised & fixed            & 10 & 1.58 & 0.36 (0) & 0.29 (0) \\
+                  & demand           &  5 & 0.86 & 0.62 (0) & 0.53 (0) \\
+                  & congestion-aware & 10 & 1.58 & 0.91 (3) & 0.80 (6) \\
+    \midrule
+    with messages & fixed            & 13 & 2.02 & 0.79 (0) & 0.63 (3) \\
+                  & demand           &  4 & 2.02 & 0.94 (5) & 0.69 (5) \\
+                  & congestion-aware &  2 & 1.87 & 0.94 (5) & 0.78 (6) \\ % [A111] checkpoint 2 at f_up 0.9, 3 at 0.8
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{PPO health}
+\label{app:training:health}
+
+The PPO losses, the entropy and the KL divergence show whether an update % [A151]
+went wrong, which the curves of tasks finished cannot show % [A151]
+(Figure~\ref{fig:app:traininghealth}). The entropy of every long run % [A151]
+stays between 0.50 and 1.03, so no policy stopped exploring. The KL % [A151]
+divergence between the policy before and after an update stays between % [A151]
+0.0015 and 0.052, around the target of 0.01. One update of the % [A151]
+section-based policy under congestion-aware storage, at 1.58 million % [A151]
+steps, reported an infinite KL divergence and is left out of the plot. % [A151] section/congestion_long_part2 iteration 30, result.json
+
+\myfig[t]{app_training_health.png}{PPO health of the long stage of each policy at 16 agents.}{app:traininghealth} % [A151] from result.json, progress.csv rows after a restore are in another column order
+
+\subsection{Training time}
+\label{app:training:hours}
+
+Training time is given to show the cost, not to compare the controllers % [A151]
+(Table~\ref{tab:app:hours}). The long stages ran on different machines, % [A151]
+and several moved between them. The first stage ran on the PC for every % [A151]
+policy and took 2.0 to 9.1 hours. The long stage took 25 to 55 hours. % [A151]
+A long stage that started on a Colab CPU spent 10 to 14 hours on its first % [A151]
+3 or 4 iterations, and then went on from its first checkpoint on a GPU. % [A151]
+All training took about 520 hours. % [A151]
+
+\begin{table}[t]
+  \centering
+  \caption{Training hours of each policy at 16 agents, and where the long stage ran. Iterations repeated after a restart are counted.} % [A151]
+  \label{tab:app:hours}
+  \small
+  \begin{tabular}{llrlr}
+    \toprule
+    controller & storage & \shortstack{first\\stage (PC)} & \shortstack[l]{long stage,\\by part} & \shortstack{long\\stage} \\
+    \midrule
+    centralised   & fixed            & 9.1 & 13 Colab, 41 PC     & 54 \\ % [A151] appendix_training.py hours_table(), time_this_iter_s in result.json
+                  & demand           & 7.5 & 14 Colab, 41 Colab  & 55 \\
+                  & congestion-aware & 7.5 & 36 PC               & 36 \\
+    \midrule
+    section-based & fixed            & 5.5 & 12 Colab, 32 Colab  & 44 \\
+                  & demand           & 5.4 & 10 Colab, 30 Colab  & 40 \\
+                  & congestion-aware & 6.7 & 11 Colab, 30 Colab  & 42 \\
+    \midrule
+    decentralised & fixed            & 2.0 & 29 Kaggle           & 29 \\
+                  & demand           & 2.0 & 40 Kaggle           & 40 \\
+                  & congestion-aware & 2.9 & 43 Kaggle           & 43 \\
+    \midrule
+    with messages & fixed            & 3.1 & 25 PC               & 25 \\
+                  & demand           & 3.0 & 20 Kaggle, 7 Colab  & 27 \\
+                  & congestion-aware & 3.5 & 20 Kaggle, 5 Colab  & 26 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+\section{Conclusion}
+\label{app:training:conclusion}
+
+The checkpoint rule is settled. The learning rate, the clipping value and the
+GAE parameter match \citet{schulman2017ppo} and are cited from them. The
+epochs, the minibatch size and the entropy coefficient have no source. The
+rounds of message passing ($L = 2$) and the widths (32) were not tuned % [A109]
+either. The budget is 500\,000 steps on episodes of 2000 at every fleet, and % [A109]
+the 16-agent runs were trained for 2\,000\,000 more steps on episodes of % [A109]
+16\,000. % [A109]
+% TODO: the values with their source once read, and the Source column of
+% B.Parameters (tab:modelparams, tab:trainparams). Whether the four PPO
+% values become "cited" in B is the author's decision, since the thesis
+% still lists them as TBD.
+
+\end{document}

@@ -1,0 +1,469 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+% \onecolumn removed, main.tex is already one column and it forced a page break
+
+\chapter{Implementation}
+\label{sec:implementation}
+
+The simulator runs the model of the Problem Formulation and the Method as
+written. The orders it plays and the sizes of the warehouses are part of the
+experimental setup (Section~\ref{sec:exp:setup}). How a warehouse is generated
+is given below. % [A108] [A186] the sentence on modelling choices is cut at the author's request, the warehouses are named as generated here
+% [A157] [A179]
+
+% -----------------------------------------------------------------
+\section{The simulator} % [A186] new group, holds Simulator, Correctness and reproducibility and What is logged
+\label{sec:impl:simulator}
+
+The simulator is the program that plays one episode of the warehouse. It runs
+the stages of a step in order, it can be replayed exactly, and it writes down
+what each measure needs.
+
+\subsection{Parts and order of a step} % [A186] was Simulator, now the first part of The simulator
+\label{sec:impl:steps}
+
+The simulator is split into parts that each do one job. These are making
+tasks, assignment, routing, conflict resolution
+(Section~\ref{sec:conflict-resolution}), the storage update and
+logging. % [A184] pointer A controller is the routing part only, so swapping it touches
+nothing else. The graph never changes during a run, so all shortest
+distances are computed once per warehouse. Both % [A93]
+\nref{eq:potential} and the pickup rule use them every timestep, and % [A108]
+\nref{eq:storagegreedy} at every storage update.
+
+All agents move at the same time. Under the centralised and section-based % [A139] A6
+controllers the agents of a timestep choose in turns
+(Section~\ref{sec:method:choosing}), and everyone moves after the last
+turn. Observations, rewards and actions are passed as one entry per agent,
+which matches \nref{eq:posg} and the multi-agent interface of RLlib
+\citep{rllibmultiagent}.
+
+The parts run in the order of Figure~\ref{fig:methodloop}, and stage 5 also
+writes the log. The new tasks of a % [A157] [A197] the log left the figure, the simulator writes it in stage 5
+timestep are made and handed out at the end of the step before, so an agent
+already sees its new task when it chooses its move. The reward is worked out
+last, once the next timestep's tasks are known, because the progress term has to
+know whether the agent serves a new task at the next step
+(Section~\ref{sec:method:rl}).
+
+% [A157] [A179]
+
+\subsection{Correctness and reproducibility} % [A186] was its own section, now part of The simulator
+\label{sec:impl:validation}
+
+A run replays exactly, because every random draw has its own stream, % [A157]
+seeded from the episode seed. The orders, the docks, the starting stock and
+the warehouse each have one. Each agent's draw of its move has its own stream
+too, seeded from the episode seed, the timestep and the agent. So one agent's
+draw never shifts another's, and the same seed gives the same run on any
+machine.
+
+% [A157] [A179]
+
+The simulator also checks the hard rules of the model. No two agents stand on % [A157]
+one vertex or swap, and no shelf holds more than its capacity. A run stops if
+either is broken, at every timestep of every training episode.
+Appendix~\ref{app:repro} lists every check and compares Token Passing in this
+simulator with the service times published by \citet{ma2017lifelong_mapf}.
+
+\subsection{What is logged} % [A186] was its own section, now part of The simulator
+\label{sec:impl:logging}
+
+What each measure needs is logged while the run goes, so nothing is worked % [A20] [A139] A2
+out again from a replay.% [A108] [A179]
+The backlog is logged every timestep, so a growing queue shows in the log. % [A139] A3 C2
+Appendix~\ref{app:repro} % [A179]
+lists what is logged and which measure each record gives.
+
+Each run writes one row per episode, a line of the run's row file with % [A157]
+every measure of the episode. The tables and figures of the thesis are made
+from these rows alone.
+The override flag is a field the environment produces when conflict resolution
+replaces a move, and it is logged with the other measures. % [A184] new sentence, check against the log fields
+% [A138] scoring values and the load source moved to sec:exp:setup
+
+% [APP] tab:evalparams moved to app:instances
+
+% -----------------------------------------------------------------
+\section{The warehouse generator}
+\label{sec:impl:generator}
+
+Every warehouse is generated from a seed. % [A157] moved from app:instances:method
+% [A179]
+
+A warehouse is built from aisles, not drawn by hand. The rack area is divided into blocks, and % [A179]
+every block is four rack rows deep. Two-way cross lanes stand between
+neighbouring blocks. A larger warehouse gets more blocks and more aisles, but
+the blocks do not become deeper. This keeps every rack face within four steps
+of a lane at every fleet size. Figure~\ref{fig:impl:warehouse} shows a generated
+warehouse. % [A186] new sentence, the figure was not referred to
+
+\myfig[htbp]{impl_warehouse.png}{A generated warehouse at 16 agents, with four rack blocks around a one-way loop.}{impl:warehouse}[0.95\linewidth] % [A157] thesis-progress/scripts/images/impl_warehouse.py [A179]
+
+A pair of one-way lanes crosses the centre of the rack area. The lanes run in
+opposite directions, and the two outer aisles join their ends, so together
+they form a loop. No storage vertex, workstation, dock or parking vertex hangs
+from this loop. Traffic can therefore travel around the loop without waiting
+behind an agent that is stopped at an endpoint. Every edge outside the loop is
+two-way.
+
+The idea of a generated graph with unit costs that is not a lattice comes from
+\citet{vanKnippenberg2021}. Generating the graphs, rather than drawing them,
+is what backs the claim that the model does not assume a lattice.
+
+The shape is irregular inside each block. The two outer aisles connect the
+lanes on both sides of the block. The inner aisles start at the lane on the
+side of the block nearest the central loop and stop at lengths drawn from the
+seed. Some of them are therefore dead ends. The cross lanes connect the blocks
+and give routes between neighbouring aisles. A few links join neighbouring
+aisles at rows drawn from the seed, never next to a lane or the loop.
+
+Every storage, workstation, dock and parking vertex is a leaf, a vertex with
+one edge to the walkable vertex beside it. Every storage vertex is a rack face
+attached to the aisle beside it. A storage vertex may hold several SKUs, as
+long as \nref{eq:feasiblestorage} holds. Workstations take rack faces selected
+from the seed and are also attached as leaves. Placing them at different rack
+faces spreads the destinations of customer orders through the warehouse rather
+than putting every order at the same wall.
+
+A dock used by a put-away or % [A179]
+a shipment is drawn from the docks, so inbound and outbound work does not
+always use one corner. The parking vertices are rack faces too. Once the
+workstations and storage vertices are placed, $m$ of the rack faces left are
+spread evenly as parking vertices, so an idle agent always finds one nearby, and the rest are not built. No vertex has % [A179]
+two roles.
+
+% [A179]
+
+The generator still checks well-formedness for every warehouse before it is
+used. % [A179]
+
+Once a warehouse is built, the simulator computes the distance between every
+pair of vertices, which takes most of the time of building it. For a learned
+controller the window of every vertex is also stored, the vertices an agent
+there would read and the moves it would have. These tables depend only on the
+code, the settings and the seed. So they are built once for every seed before
+training starts and kept on disk, and a machine that trains or tests a policy
+reads them, or builds them itself.
+
+% -----------------------------------------------------------------
+\section{The controllers as built} % [A186] new group, holds the storage rules, the network, the reference planner and the computational cost
+\label{sec:impl:controllers}
+
+The storage rules, the network of the learned controllers and the reference
+planner are built as described below. The last part says what a decision costs
+and how that grows with the fleet.
+
+\subsection{The storage rules} % [A186] was Storage rule details, now part of The controllers as built
+\label{sec:impl:storage}
+
+The storage rules of Section~\ref{sec:method:storage} need two more things when
+they are built. These are how the standing-still estimate is read and how ties
+are broken. % [A184] new sentence
+
+\subsubsection{How standing still is read} % [A182] [A184] moved from the Method, text kept
+% [A93] replaces the edge estimates of [A36]. [A123] what sec:pf:storage says is not repeated
+This is the concrete form of the standing-still estimate $\hat\omega_t(v)$ defined in
+Section~\ref{sec:pf:storagerule}, The storage rule, and used as the feedback of
+Section~\ref{sec:layer-interaction}. % [A184]
+A shelf's reading for one period is the mean steps stood still by the picks
+from it that finished in the period, the blocked part of their service
+time, counted by the blocked indicator~\eqref{eq:blocked}. A shelf sees only a few picks in one period, so one % [A123] [A134] [A135]
+reading jumps up and down by chance. $\hat\omega_t(v)$ is the plain average
+of the shelf's last five readings. Five is a practical smoothing choice. It
+evens out one noisy period and still follows recent congestion, and the
+number was not tuned. A shelf with no pick in a period keeps its average,
+and a shelf with no pick yet reads 0. Formally, write $\bar W_s(v)$ for the mean % [A103] moved from sec:pf:storage
+steps stood still by the picks from $v$ that finished in period $s$, and
+$S_t(v)$ for the last five periods in which $v$ had such a pick. Then
+\begin{equation}
+  \hat\omega_t(v) = \frac{1}{|S_t(v)|}\sum_{s \in S_t(v)} \bar W_s(v) .
+  \label{eq:standstill}
+\end{equation}
+Standing still is the simplest sign of crowding. It is % [A161] moved unchanged from sec:pf:storage [A182]
+counted at the agent, and it needs no knowledge of the route. A pick that
+goes round a crowded aisle does not stand still, so the time its detour
+takes is not counted. The cost the rule wants to avoid is the time picks lose
+on the way, and the average of five periods keeps one queue from deciding the
+placement.
+
+% [A38] [A123] the pickup paragraph is in sec:pf:tasks, the arrival-only reason in sec:pf:storage
+\subsubsection{Ties and the storage period} % [A182] [A184] moved from the Method, text kept
+Ties between SKUs go by index. Ties between shelves go by vertex index, both % [A105] [A109] [A123]
+when stock is placed and when a line picks. When stock is placed, the plain
+trip of the shelf, the two legs added with no weight, is compared first. So each rule gives
+exactly one placement. The storage period, % [A143]
+the congestion weight and the other storage values are set in
+Appendix~\ref{app:storagecal}.
+
+The slow clock of storage and the fast clock of the agents' moves make the storage period $\Delta$ (Section~\ref{sec:pf:replenish}) a parameter of the study. % [A161] moved unchanged from sec:pf:coupling [A184] pointer back to where it is defined
+The storage rule sees only the average traffic of the period just ended. If
+$\Delta$ is too short, the traffic has not settled before the next update,
+so $F$ reacts to noise. If $\Delta$ is too long, $\hat\rho^{\mathrm{pick}}$ and
+$\hat\omega$ are out of date by the time they are used.
+
+\subsection{The network} % [A179] new, the layers as built, checked against models/gnn_encoder.py and models/base_model.py [A186] now part of The controllers as built
+\label{sec:impl:network}
+
+Every learned controller runs the network of Section~\ref{sec:method:model}. This part gives the
+sizes of its parts and what the code does to run it. Table~\ref{tab:impl:parts} lists the sizes.
+The value head is the critic of PPO. Training runs PPO through RLlib, with the network
+registered as an RLlib module.
+% [A209] cut to sizes and engineering. The description of the encoder, the readout and the heads, and the figure
+% of the same boxes (Images/architecture_network.pdf, source scripts/images/architecture_network.tex, kept there),
+% are in the Method now (fig:network, fig:round, fig:heads). The old text of the three paragraphs is in the
+% scratchpad backup Impl_before_A209.tex.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{The sizes of the parts of the network.}
+  \label{tab:impl:parts}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    \textbf{Part} & \textbf{Size}\\
+    \midrule
+    Facts per vertex & Nine numbers. Five flag the role, as a shelf, a workstation, a dock, an endpoint or a plain aisle vertex. The other four are whether an agent stands there, whether an earlier agent has claimed it, the relative distance label and the scaled distance label.\\
+    \midrule
+    Passing & Two rounds. Each round has two small networks, $\mathrm{NBR}_r$ and $\mathrm{UPD}_r$, each one linear layer with a ReLU and 32 wide. The result is a vector of 32 numbers for every vertex in view.\\
+    \midrule
+    Agent vector $z_i$ & The vector of its own vertex, 32 numbers. The mean term, 32 numbers, the mean of the messages when communication is on, or the mean over the vertices the controller owns for the centralised and section-based controllers. The crowding feature, one number.\\
+    \midrule
+    Heads & Three networks that share nothing. Each is a linear layer of width 32 with a ReLU, then one output. The move head also reads the vector of the vertex the move leads to and, with communication, the message of the agent standing there. One move head is shared by every move slot.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Padding and batching.} Windows differ in size, so every window is
+padded to the same number of vertices, the cap. The cap is the largest window
+among the warehouses in use, so nothing is cut, and a window above the cap is
+an error. The edges are padded to the cap times the largest number of exits of
+a vertex. A mask marks the real vertices and edges, and the padded ones carry
+no weight in any mean. With communication on, a receiver and all the agents it
+hears go through the encoder in one pass, because a message is the sender's own
+vector from its own window. The limit on messages per receiver is one less than
+the fleet, so no message is dropped. For the centralised controller the window
+is the whole warehouse, so the padded input is much larger.
+
+\textbf{The outputs.} The heads give one score for waiting, which comes first,
+and one for each of the $d_{\max}$ move slots of Section~\ref{sec:method:model}.
+The action mask and the claim mask are applied before the softmax, and one
+action is then drawn from the probabilities. % [A179] [A186] cut to what is new, the slots and the mask are in the Method
+
+\textbf{Size.} The width of $z_i$ depends on the controller, and so does the
+number of weights (Table~\ref{tab:impl:network}). The encoder has 6\,112
+weights in every case and the heads make up the rest.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{The width of $z_i$ and the number of weights of the network.}
+  \label{tab:impl:network}
+  \begin{tabular}{lrr}
+    \toprule
+    Controller & Width of $z_i$ & Weights \\
+    \midrule
+    Decentralised, no messages & 33 & 10\,499 \\
+    Decentralised, with messages & 65 & 14\,595 \\
+    Centralised and section-based & 65 & 13\,571 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{The reference planner} % [A137] [A183] [A186] was Token Passing, the reference planner in the Method, now whole in the Implementation, now part of The controllers as built
+\label{sec:impl:reference}
+
+Token Passing \citep{ma2017lifelong_mapf} is the non-learning reference planner
+against which the learned controllers are compared. It selects its own tasks % [A184] new opening
+and plans paths with a shared token, whereas the learned controllers receive
+tasks from the fixed assignment rule and choose moves with a learned policy.
+It runs in the same loop as the learned controllers and follows paths % [A137]
+it plans ahead. \citet{ma2017lifelong_mapf} give two solvers % [A137]
+(Section~\ref{sec:rw:mapf}). Token Passing is used rather than Token Passing % [A137]
+with Task Swaps, because with task swaps an agent can lose its task to % [A137]
+another, while a learned agent keeps its task once it has one. % [A137]
+It is also one of the methods that promise to finish every task when the % [A179] the Problem Formulation no longer names Token Passing
+warehouse is well-formed, and every generated warehouse is
+well-formed (Appendix~\ref{app:wellformed}).
+
+An agent whose path has ended asks for the shared token, and the agents ask one at a time in order of index, an order % [A137] B3 [A179]
+\citet{ma2017lifelong_mapf} leave open. The agent takes the waiting task
+closest to it in number of moves, among the tasks whose pickup $s_j$ and % [A137] C1
+delivery $g_j$ are not where another agent's path ends. An agent that finds
+no such task stays where it is. If a waiting task delivers where it stands, % [A137]
+it moves instead to the nearest free endpoint. Token Passing chooses its own % [A137]
+tasks in this way, so it does not use the assignment rule. % [A137]
+
+The agent then plans the shortest path, in steps, to $s_j$ and on to $g_j$, % [A137] C3
+keeping clear of the paths already in the token. Every other agent is taken
+to stand where its path ends from then on. Unlike in % [A108]
+\citet{ma2017lifelong_mapf}, where an agent may follow another into the
+vertex it is leaving, a path keeps a vertex from one step before an agent
+arrives until one step after it leaves. So conflict resolution never has to
+change a plan.
+Two agents therefore never ask for each other's vertex, so % [A109]
+Token Passing never meets the lock at a workstation described in % [A140]
+Section~\ref{sec:conflict-resolution}. % [A137] [A179]
+
+Only one Token Passing agent heads for a workstation at a time, because its % [A77] [A137] D4
+path ends there and no other task may then deliver to it. All lines of an
+order go to the same workstation, so they are brought one after another,
+and a line can wait longer for its turn than its trip takes. The Problem % [A137] C5
+Formulation keeps this wait as a limit of the scope % [A137]
+(Section~\ref{sec:pf:scope}). Appendix~\ref{app:load:next} measures the
+wait. Several drop points per workstation would remove most of the wait, % [A161] moved unchanged from sec:pf:scope
+but they would change the warehouse for the sake of one planner. Token Passing's task rule is kept as published, because the planner % [A108] [A137] C2
+is not what this thesis tests. The learned controllers take their tasks by
+the assignment rule and do not have this wait, but they can lock at a % [A109]
+workstation instead (Section~\ref{sec:conflict-resolution}).
+
+\subsection{Computational cost} % [A186] was its own section, now part of The controllers as built
+\label{sec:impl:cost}
+
+Decision time $\kappa_T$ is timed in the simulator. Assignment and routing % [A10] [A95] [A138] [A139] A5 C1
+are timed apart in the log, and $\kappa_T$ is their sum~\eqref{eq:runtime}.
+For a learned controller routing also holds building each agent's input,
+because that is part of producing the joint action. For Token Passing it is
+the planning. Decision time is taken from separate timing runs on one machine, the PC (Table~\ref{tab:exp:compute} and Section~\ref{sec:exp:results}). The learned controllers run their policy % [A179]
+on the GPU. Token Passing runs on the CPU, the hardware it is built for, so
+each method is timed on its own hardware. % [A138] what is reported and why moved to sec:exp:setup
+% [A157] moved from sec:exp:setup [A179]
+
+How fast decision time grows with the fleet follows from how often a % [A157]
+controller runs its network in a step and how much of the warehouse each run
+reads.
+
+The decentralised controller runs its network once per step for all agents % [A157] moved from sec:exp:costs
+together, and each agent reads only its own window. The window has the same
+size at every fleet size, so the work grows only with the number of agents.
+
+The centralised controller runs its network once for each agent, one after % [A157] moved from sec:exp:costs
+another, and each run reads the whole warehouse
+(Section~\ref{sec:method:choosing}). The warehouse grows with the fleet, so
+doubling the fleet adds both runs and work in each run. % [A179]
+
+The section-based controller runs the same chain inside each zone, with the % [A157] moved from sec:exp:costs
+zones side by side. Its number of zones grows with the fleet, so up to 64
+agents a zone keeps about five agents on average and each run reads only its
+zone. Its time follows the busiest zone, not the average one. In each round
+every zone chooses for one of its agents, so a step takes as many rounds as
+the busiest zone has agents. A seed whose agents crowd into one zone
+therefore takes longer.
+
+In Token Passing an agent that takes a task plans its path around the paths % [A157] moved from sec:exp:costs
+of all the others. So each assignment costs more as the fleet grows, and
+there are more of them.
+
+Most of a step goes into building the input, not into the network. Building % [A157] copied from app:results:scaling
+it means looking up, for every vertex, the distance to the agent's goal, once
+per agent. This work grows with the number of agents times the size of the
+warehouse, the same as the runs of the network. A faster implementation of
+the input would lower every time in Figure~\ref{fig:exp:time} but leave the
+growth unchanged.
+
+% -----------------------------------------------------------------
+\section{Training}
+\label{sec:impl:training}
+
+Training uses PPO from RLlib \citep{rllibmultiagent} on its programming
+interface, with one policy shared by every agent. Three runners play episodes
+side by side, each in its own process with one warehouse at a time. A learner
+updates the network from what they play, on the GPU where there is one. One
+iteration is one whole episode from each runner, three episodes in all. An
+episode is never cut into pieces, because a timestep of the centralised and
+section-based controllers holds one turn per agent, and a fixed piece length
+would end an episode in the middle of a timestep.
+
+Each runner starts at its own place in the list of 250 training seeds % [A179]
+and works through it. The runners play side by side and the learner collects
+what they play, so nothing is merged afterwards.
+
+A training episode is cut at its length, not ended. The critic's estimate for
+the last state stands in for everything after the cut. So the policy is not
+taught that the warehouse stops there, and work it leaves open still costs
+what the critic expects it to cost later. % [A136] code: truncated, not terminated. [A212] moved from the Method, wording kept
+One environment step is one timestep of the warehouse, however many
+agents choose within it. The centralised controller therefore gets no more
+experience for running its network once per agent. It pays in time instead
+(Section~\ref{sec:impl:cost}).
+
+Training saves a checkpoint every three iterations, and every checkpoint is
+kept. A checkpoint holds the weights, the state of the optimiser and the
+settings the run used, so it can be played on any machine. % [A179]
+
+The second stage of training at 16 agents is a warm start. It begins from the
+weights the first stage ended with and takes a fresh optimiser, instead of
+training from scratch. The model itself does not say how the policy is % [A179]
+first set, so this is a choice of the implementation.
+
+The code runs on Python 3.10 with PyTorch 2.13 built for CUDA 12.6, and on Ray
+RLlib 2.57. The long runs were split into parts, because the cloud machines
+stop a session after a fixed time. Appendix~\ref{app:training} gives where
+each part ran and how long it took. Training and evaluation ran on the machines
+in Table~\ref{tab:exp:compute}.
+
+\begin{table}[htpb]
+  \centering
+  \caption{Machines used for training and evaluation.}
+  \label{tab:exp:compute}
+  \small
+  \begin{tabularx}{\linewidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    & PC & Lenovo & Kaggle, Colab \\
+    \midrule
+    use & training, evaluation, decision time & evaluation & training \\
+    CPU & Intel i7-9700K, 8 cores & Intel i5-9500T, 6 cores & as provided \\
+    memory & 32 GB & 12 GB & as provided \\
+    GPU & NVIDIA RTX 2070 Super, 8 GB & none & Kaggle GPU or none, Colab NVIDIA L4 or T4, or none \\
+    system & Linux 7.2 (Garuda) & Debian 13 & as provided \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% -----------------------------------------------------------------
+\section{Evaluation}
+\label{sec:impl:evaluation}
+
+The training, validation and test seeds are fixed ranges that never meet. % [A157] [A179]
+% [A179]
+
+Validation ran once a run had all its checkpoints. Every checkpoint is kept,
+so the choice is the same as if each had been scored right after it was saved.
+Each checkpoint plays the validation seeds for as long as a training episode. A run's settings are saved with it, so the test % [A179]
+rebuilds the warehouse, the storage rule and the controller as they were
+trained.
+
+In the test the policy draws each move from its scores, as it did in training,
+because that is the policy PPO trained. Taking the move with the highest score
+would test a different controller.
+
+The shipments still owed at the end of a test seed, counted under the threats
+to validity in the Experiments chapter, come from a replay of the order stream
+alone, without agents. The orders do not depend on the storage rule or the
+controller, so one replay serves all of them. % [A186] reworded, it was a sentence that named the threats as its subject
+
+% -----------------------------------------------------------------
+\section{Code and data}
+\label{sec:impl:code}
+
+The code is the repository \texttt{slap-mapd-coupling}. It holds the % [A157]
+simulator, the warehouse generator, the storage rules, Token Passing, the
+learned controllers, training and evaluation, with a command for each,
+\texttt{simulate}, \texttt{train}, \texttt{resume}, \texttt{evaluate} and
+\texttt{sweep}. Its \texttt{configs} folder holds one settings file per fleet
+and controller. A second repository, \texttt{thesis-progress}, only holds the
+scripts that make the tables and figures of the thesis.
+
+The important data of the runs is handed in with the thesis as one archive. % [A157]
+It holds the code of \texttt{slap-mapd-coupling} at its last commit, with the
+evaluation code and the served counts. For each of the twelve policies it
+holds the settings file, the chosen checkpoint, and the validation and test
+rows. It also holds the rows of Token Passing for every appendix, the
+decision-time rows, and the scripts of \texttt{thesis-progress} that make every
+table and figure from these rows. The other checkpoints, the traces and the
+warehouse tables are left out. The warehouse tables follow from the code, the
+settings and the seed, and a script rebuilds them.
+
+\end{document}

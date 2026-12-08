@@ -1,0 +1,87 @@
+% [A164] Terminology, written from the Introduction, the Problem Formulation and Appendix E.
+\chapter{Terminology}\label{chap:terms}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}@{\hspace{1em}}p{\dimexpr\linewidth-4.6cm-1em\relax}@{}}
+\toprule
+Term & Meaning\\
+\midrule
+\endfirsthead
+\toprule
+Term & Meaning\\
+\midrule
+\endhead
+Warehouse & The modelled physical system, its graph, shelves, workstations, docks, stock, agents and tasks.\\ % [A184]
+Environment & The simulation that evolves the warehouse over time.\\ % [A184]
+Simulator & The program that implements the environment, described in the Implementation.\\ % [A191]
+Agent & A robot in the model, called an agent from the Problem Formulation on.\\
+Fleet & All the agents of a warehouse.\\
+SKU & One kind of goods kept in the warehouse, such as tea.\\ % [A176]
+Unit & One piece of a SKU, such as one pack of tea.\\
+Capacity & The space of a shelf, counted in the same unit for every shelf.\\
+Size & The capacity that one unit takes.\\
+Pallet & A batch of new stock, the same number of units $Q$ of one SKU, that arrives to replace what was sold.\\
+Refill & Another word for a pallet, used in the notation table and the appendices.\\
+Storage period & The $\Delta$ steps between two arrivals of new stock.\\
+Storage update & One arrival of new stock, where the storage rule places the stock.\\
+Placement & Where the pallets that arrived go at a storage update, the number of pallets of each SKU sent to each shelf.\\ % [A200]
+Task & One trip an agent carries out. A pick, a put-away or a shipment.\\
+Product & The units of all order lines of one order, collected at its workstation.\\ % [A176]
+Shipment & A task that carries the product of a finished order from its workstation to a dock.\\
+Reserved stock & Stock on a shelf that is promised to a pick that has not yet picked it up.\\
+Free stock & Stock on a shelf that is not reserved.\\
+Order & A request for a set of SKUs.\\
+Order line & One SKU of an order, with the number of units asked for.\\
+Pick & A task that takes stock from a shelf to a workstation.\\
+Pick trip & The trip of units from a shelf to a workstation.\\ % [A200]
+Put-away & A task that takes new stock from a dock to a shelf.\\
+Put-away trip & The trip of a pallet from a dock to its shelf.\\ % [A200]
+Dock & Where new stock arrives.\\
+Workstation & Where picked goods are delivered.\\
+Storage rule & Decides where arriving stock goes.\\
+Fixed storage & A storage rule that gives every SKU one home shelf.\\
+Home shelf & The shelf where fixed storage keeps a SKU.\\
+Demand storage & A storage rule that puts the most ordered SKUs on the shelves with the shortest trips.\\
+Congestion-aware storage & Demand storage that also avoids shelves where agents stand still.\\
+Order estimate & The average number of order lines of a SKU per step over the last storage period, so how often the SKU is picked.\\ % [A200]
+Standing-still estimate & The average number of steps that picks from a shelf stood still, over the picks that finished in the last few storage periods.\\ % [A200]
+Shelf cost & The travel a shelf costs for a SKU, the put-away trip and the pick trip each weighted by how often it is walked. A lower cost is a better shelf.\\ % [A200]
+Closing the loop & Letting the movement of the agents change where stock goes and where it is taken from.\\
+Controller & Routes the agents.\\ % [A176]
+Centralised controller & Decides for the whole fleet.\\
+Section-based controller & Decides for one zone at a time.\\
+Decentralised controller & Decides for one agent, from what that agent sees.\\
+Zone & A block of neighbouring aisles.\\
+Field of view & The part of the warehouse near an agent, every vertex within a travel cost of $d_{\mathrm{obs}}$.\\
+Observation & What the decentralised policy reads for an agent, its field of view, its target and its crowding.\\ % [A212]
+Window & How much of the warehouse a controller's policy reads for an agent.\\ % [A191] policy, the network is the policy
+Crowding & The share of an agent's field of view where another agent stands.\\
+Current target & The vertex an agent is heading for, the place of its task it is going to, or its own vertex if it has no task.\\ % [A204]
+Vertex features & The short list of numbers the network reads about each vertex in view, five features. \\ % [A205] [A218] was facts
+Distance label & The travel distance from a vertex to the agent's current target.\\ % [A205]
+Relative distance label & The distance label of a vertex minus that of the agent's own vertex, capped at the range of the field of view.\\ % [A205]
+Scaled distance label & The distance label of a vertex divided by one fixed number, the same in every warehouse. \\ % [A206]
+Blocked time & The steps in which an agent that serves a task stands still, by choice or because its move was blocked.\\
+Conflict resolution & Removes moves that would put two agents on one vertex or swap them.\\
+Override & A move that conflict resolution replaces with a wait.\\
+Policy & Gives each legal move a probability from what an agent sees.\\
+Group & The agents that choose together, the whole fleet, one zone or one agent.\\ % [A210]
+Priority order & The order in which agents choose one after another, drawn once per episode.\\ % [A210]
+Claim mask & Switches off a move onto a vertex an earlier agent chose, onto an agent that has not chosen yet, or into a swap.\\ % [A210]
+Pooled readout & The mean of the vertex vectors over the vertices the controller owns.\\ % [A210]
+Halo & The strip of vertices outside a zone within field-of-view range of it.\\ % [A210]
+Message & The vector an agent sends to the agents that hear it, its own final vector.\\ % [A208]
+Communication graph & Who hears whom. An agent hears every agent in its field of view.\\ % [A208]
+Readout & Joins the vector of an agent's own vertex, a mean term and its crowding into the agent's vector.\\ % [A208]
+Move score & The network's score for one move, before the softmax turns the scores into probabilities.\\ % [A208]
+Action mask & Sets the score of a move that does not exist to minus infinity.\\ % [A208]
+Critic & The part of the network that estimates how much reward an agent can still expect, used only in training.\\ % [A208]
+Reward & What an agent is paid at each step in training.\\
+Progress potential & Minus the distance an agent has left in its whole task, before and after pickup.\\ % [A211]
+Credit & The mean reward of the agents that chose together, which an agent is trained on.\\
+Service time & The time from when an order is placed until it leaves the warehouse.\\
+Gain & How much shorter the mean service time is under a storage rule than under fixed storage.\\
+Load & The rate at which order lines arrive, per step.\\
+Keeping up & Finishing tasks about as fast as they arrive.\\
+Served share & The part of the arriving work that a fleet finishes.\\
+Token Passing & A classic planner that does not learn, used as a reference.\\
+\bottomrule
+\end{longtable}

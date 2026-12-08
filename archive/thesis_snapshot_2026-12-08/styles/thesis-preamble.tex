@@ -1,0 +1,46 @@
+% The preamble the thesis (main.tex) and every appendix (appendix.tex) share,
+% on top of the AU thesis class (au-thesis.cls). The class sets the page
+% layout, headings, title page and bibliography style. This file adds the
+% packages and macros the chapters use, and the thesis details for the
+% front pages. (styles/preamble.tex is the old IEEE preamble, kept only for
+% project.tex.)
+
+% ---------------------------- Thesis details -----------------------------
+\newcommand{\thesistitle}{Coupled Storage–Routing Problem with SLAP and MAPD}
+\author{Bjarke Justesen Karlsen}
+\studentid{Student no.\ 202010613, AU-ID au685727}
+\newdate{date}{24}{11}{2026}  % hand-in date (day, month, year)
+\supervisor{Lukas Esterle}
+% \cosupervisor{}
+\department{Department of Electrical and Computer Engineering}
+\subject{Master Thesis for the M.Sc.\ in Engineering at Aarhus University}
+\keywords{storage location assignment, multi-agent pickup and delivery,
+  multi-agent reinforcement learning, graph neural networks, warehouse}
+
+% ------------------------------- Packages --------------------------------
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[table,xcdraw,dvipsnames,svgnames]{xcolor}
+\usepackage{colortbl}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx, makecell}
+\usepackage{enumitem}
+\usepackage{comment}
+\usepackage{nameref}
+\usepackage{gensymb} % \degree
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathreplacing, matrix, positioning}
+\usepackage{bookmark}
+
+\graphicspath{{./Images/}}
+
+\usepackage{styles/mymacros}
+\input{styles/eqnames}
+
+\usepackage{subfiles} % best loaded last
+% After subfiles, so \subfix finds the file when one chapter or appendix is
+% built on its own.
+\addbibresource{\subfix{references.bib}}

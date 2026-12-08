@@ -1,0 +1,69 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\definecolor{prop}{HTML}{1B7F3B}
+\newcommand{\prop}[1]{{\color{prop}#1}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+{\Large\bfseries Method chapter, layout of the rest}\\[0.2em]
+Review of 2026-12-07. Proposed text is green. Nothing in \texttt{4.Method\_new.tex} is changed yet.
+
+\section*{The thread}
+\textbf{Chapter level.} The Problem Formulation names three decisions. A task meets them in this order. The storage rule decides where the stock sits. Task assignment decides who takes the task. Path finding decides how the agent gets there. The Method follows that order. The first two are written. Path finding is the long third part.
+
+\textbf{Inside path finding.} One agent's choice, step by step. Each section answers one question, and its last sentence raises the question of the next. The bridges are facts about the model, not sentences about the text.
+
+\textbf{One idea ties three sections.} The size of the group that chooses together, the whole fleet, one zone or one agent. It sets what the group sees (section 3 and 5), how it chooses (section 5) and whose mean reward it shares (section 7). Section 5 defines the group once and section 7 uses it.
+
+\section*{The seven sections}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}c>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}Y@{}}
+\toprule
+\textbf{No.} & \textbf{Section} & \textbf{Question} & \textbf{What it holds, and the state}\\
+\midrule
+1 & Storage rules & Where does the stock go? & Placement, shelf cost, the three rules, the tea example. \emph{Written.}\\
+2 & Task assignment & Who takes the task? & The assignment rule, one queue. \emph{Written.}\\
+3 & What an agent reads & What does the agent know? & Field of view, current target, crowding, the observation, the vertex facts, the two distance labels. \prop{Part 2 is written inside the network section and moves here. Part 3 (vertex facts, distance labels) is new.}\\
+4 & The network & How does it turn that into a move? & The bridge to the game, why a graph network, the overview figure, passing information, scoring a move, no memory, what is borrowed. \prop{Part 1 is written and moves here. The figure loses its symbols.}\\
+5 & The controllers & Who chooses together, in what order? & How agents choose, the group, centralised, section-based, decentralised, the claim mask, the pooled readout, messages. \emph{To write.}\\
+6 & The reward & What does a step earn? & The terms in words, progress, standing still, being overridden. The table of values goes to the Experiments. \emph{To write.}\\
+7 & Learning & How does the choice get better? & The formal game, the objective, the credit, the value estimate, one policy per storage rule, backing out at a workstation. \emph{To write.}\\
+\bottomrule
+\end{tabularx}
+
+\section*{The bridges, last sentence of each section}
+\begin{tabularx}{\linewidth}{@{}c Y@{}}
+\toprule
+\textbf{From} & \textbf{Bridge}\\
+\midrule
+2 to 3 & \prop{Once a task has an agent, the agent has to find its way there. That is the third decision.}\\
+3 to 4 & \prop{The agent now has a list of facts about every vertex it sees. Turning them into a move is the job of the network.}\\
+4 to 5 & \prop{The network scores the moves of one agent. But agents share the floor, and two of them may score the same vertex highest.}\\
+5 to 6 & \prop{Moves are chosen. What makes a move a good one?}\\
+6 to 7 & \prop{A reward judges one step. The policy has to learn from a whole run.}\\
+\bottomrule
+\end{tabularx}
+
+\section*{What changes in the written text if this is accepted}
+\begin{itemize}
+\item The section \emph{The network} is split. Its part 2 (what an agent sees) becomes section 3, \emph{What an agent reads}. Its part 1 (bridge, why a graph network, figure) becomes the opening of section 4. The label \texttt{sec:method:model} stays on section 4 and \texttt{sec:method:reads} on section 3.
+\item The bridge sentence of part 1 (``the policy is this network'') moves to the opening of section 3, where the game is first needed.
+\item \texttt{fig:network} is redrawn with words only on its arrows. Each later part introduces its symbol where it is used.
+\item The formal game (tuple, \texttt{eq:posg}, \texttt{eq:obsfunction}) opens section 7 and no longer closes the controllers section. This changes the earlier decision D1. The reason is that the tuple holds the reward, which section 6 defines.
+\item The block of TODO comments at the end of \texttt{4.Method\_new.tex} is rewritten to the new section names and kept.
+\end{itemize}
+
+\section*{Parked, not decided}
+The Pham reason for crowding. The closing sentence of the observation. Where the communication graph is told. The pick weight against $\beta$. All four are in \texttt{LATER\_method.md}.
+
+\section*{Question}
+Do you accept this layout? If yes, I apply the changes above and then write part 3 of the old network section, the vertex facts and the distance labels, as the second half of section 3.
+\end{document}

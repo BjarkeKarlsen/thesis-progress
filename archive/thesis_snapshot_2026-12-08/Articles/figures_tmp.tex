@@ -1,0 +1,308 @@
+"""
+Reproducible thesis figures for the Problem Formulation chapter.
+
+Run:  python make_figures.py
+Out:  figures/fig1_instance.png ... fig6_concentration.png
+
+Only matplotlib + networkx are required. Every figure is a *schematic*:
+positions are hand-set so the same figure is produced on every run.
+"""
+import math, os
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as mp
+from matplotlib.lines import Line2D
+import networkx as nx
+import numpy as np
+
+OUT = "figures"
+os.makedirs(OUT, exist_ok=True)
+plt.rcParams.update({
+    "font.size": 12,
+    "font.family": "serif",          # match a LaTeX thesis
+    "savefig.bbox": "tight",
+    "savefig.dpi": 200,
+})
+
+C = dict(edge="#9aa5b1", node="#5a6673", store_f="#cfe3f7", store_e="#2f6fae",
+         del_f="#ffd9b3", del_e="#c9761a", ep_f="#d7f0d8", ep_e="#3f8f45",
+         agent="#c0392b", accent="#2f6fae", comm="#7d3c98", text="#43505c")
+
+
+# ---------------------------------------------------------------- layout
+def warehouse_graph(rows=5, cols=9, dx=1.35, dy=1.15):
+    """Aisle layout: two cross-aisles (top/bottom row) + vertical racks."""
+    G, pos = nx.Graph(), {}
+    for r in range(rows):
+        for c in range(cols):
+            if r in (0, rows - 1) or c % 2 == 0:
+                n = f"{r}_{c}"
+                G.add_node(n)
+                pos[n] = (c * dx, -r * dy)
+    for n in list(G):
+        r, c = map(int, n.split("_"))
+        for dr, dc in ((0, 1), (1, 0)):
+            m = f"{r+dr}_{c+dc}"
+            if m in G:
+                G.add_edge(n, m)
+    return G, pos
+
+
+G, POS = warehouse_graph()
+STORAGE = [n for n in G if 0 < int(n.split("_")[0]) < 4 and int(n.split("_")[1]) % 2 == 0]
+DELIVERY = ["0_0", "4_8"]
+ENDPOINTS = ["0_4", "4_2", "0_8"]
+
+
+def draw_base(ax, dim=False):
+    """Draw the warehouse graph; dim=True greys it out as a background."""
+    a = 0.35 if dim else 1.0
+    nx.draw_networkx_edges(G, POS, ax=ax, edge_color=C["edge"], width=1.6, alpha=a)
+    other = [n for n in G if n not in STORAGE + DELIVERY + ENDPOINTS]
+    for nl, fc, ec, shape, size in (
+        (other, "white", C["node"], "o", 460),
+        (STORAGE, C["store_f"], C["store_e"], "o", 460),
+        (DELIVERY, C["del_f"], C["del_e"], "s", 560),
+        (ENDPOINTS, C["ep_f"], C["ep_e"], "D", 470),
+    ):
+        nx.draw_networkx_nodes(G, POS, nodelist=nl, node_color=fc, edgecolors=ec,
+                               node_shape=shape, node_size=size, ax=ax, alpha=a)
+
+
+def put_agent(ax, node, label, dx=0, dy=16):
+    ax.scatter(*POS[node], s=260, c=C["agent"], zorder=5,
+               edgecolors="white", linewidths=1.2)
+    ax.annotate(label, POS[node], textcoords="offset points", xytext=(dx, dy),
+                ha="center", color=C["agent"], fontsize=14)
+
+
+# ---------------------------------------------------------------- fig 1
+def fig_instance():
+    fig, ax = plt.subplots(figsize=(12, 5.6))
+    draw_base(ax)
+    sj, gj = "2_6", "0_0"
+    path = nx.shortest_path(G, sj, gj)
+    nx.draw_networkx_edges(G, POS, edgelist=list(zip(path, path[1:])),
+                           edge_color=C["agent"], width=3.4, style=(0, (4, 3)), ax=ax)
+    for n, lab in {"4_0": "$a_1$", "2_4": "$a_2$", "0_6": "$a_3$"}.items():
+        put_agent(ax, n, lab)
+    ax.annotate(r"$s_j$ (pickup)", POS[sj], textcoords="offset points",
+                xytext=(12, -6), fontsize=13)
+    ax.annotate(r"$g_j$ (delivery)", POS[gj], textcoords="offset points",
+                xytext=(-4, -26), fontsize=13)
+    handles = [
+        Line2D([], [], marker="o", ls="", mfc=C["store_f"], mec=C["store_e"], ms=12,
+               label=r"storage $\mathcal{V}_{\mathrm{str}}$"),
+        Line2D([], [], marker="s", ls="", mfc=C["del_f"], mec=C["del_e"], ms=12,
+               label=r"delivery $\mathcal{V}_{\mathrm{del}}$"),
+        Line2D([], [], marker="D", ls="", mfc=C["ep_f"], mec=C["ep_e"], ms=11,
+               label=r"endpoint $\mathcal{V}_{\mathrm{ep}}$"),
+        Line2D([], [], marker="o", ls="", mfc="white", mec=C["node"], ms=12,
+               label="transit vertex"),
+        Line2D([], [], marker="o", ls="", color=C["agent"], ms=12, label="agent"),
+        Line2D([], [], ls=(0, (4, 3)), color=C["agent"], lw=3,
+               label=r"task $\tau_j=(r_j,s_j,g_j)$"),
+    ]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.03),
+              ncol=6, frameon=False, fontsize=11)
+    ax.set_aspect("equal"); ax.set_axis_off()
+    fig.savefig(f"{OUT}/fig1_instance.png"); plt.close(fig)
+
+
+# ---------------------------------------------------------------- fig 2
+def fig_observation(ego="4_4", depth=2, target="0_0", r_com=3.3):
+    obs = dict(nx.single_source_shortest_path_length(G, ego, cutoff=depth))
+    sub = G.subgraph(obs)
+    fig, ax = plt.subplots(figsize=(12, 5.6))
+    draw_base(ax, dim=True)
+    nx.draw_networkx_edges(sub, POS, ax=ax, edge_color=C["accent"], width=3.0)
+    nx.draw_networkx_nodes(G, POS, nodelist=list(obs), node_size=470,
+                           node_color="none", edgecolors=C["accent"], linewidths=3.0, ax=ax)
+    for n in obs:                                     # eta_i(v,t)
+        ax.annotate(str(nx.shortest_path_length(G, n, target)), POS[n],
+                    textcoords="offset points", xytext=(13, 10), ha="left",
+                    fontsize=12, color=C["accent"], weight="bold")
+    for n, lab in {"4_0": "$a_1$", ego: "$a_2$", "4_8": "$a_3$"}.items():
+        put_agent(ax, n, lab, dx=-17, dy=6)
+    ex, ey = POS[ego]
+    ax.add_patch(plt.Circle((ex, ey), r_com, fill=False, ls=(0, (2, 3)),
+                            lw=2.2, color=C["comm"]))
+    ang = math.radians(230)
+    ax.annotate("", xy=(ex + r_com * math.cos(ang), ey + r_com * math.sin(ang)),
+                xytext=(ex, ey),
+                arrowprops=dict(arrowstyle="<->", color=C["comm"], lw=1.8, ls=":"))
+    ax.annotate(r"$r_{\mathrm{com}}$",
+                (ex + 0.55 * r_com * math.cos(ang) - 0.45,
+                 ey + 0.55 * r_com * math.sin(ang) - 0.1),
+                color=C["comm"], fontsize=14)
+    ax.annotate(r"target $q_2(t)$", POS[target], textcoords="offset points",
+                xytext=(-8, -30), fontsize=12, color=C["del_e"])
+    handles = [
+        Line2D([], [], color=C["accent"], lw=3,
+               label=r"induced subgraph $\mathcal{G}^{(d)}_i(t)$, $d=2$"),
+        Line2D([], [], ls=(0, (2, 3)), color=C["comm"], lw=2,
+               label=r"communication radius $r_{\mathrm{com}}$"),
+        Line2D([], [], marker="o", ls="", color=C["agent"], ms=12, label="agent"),
+        Line2D([], [], marker=r"$5$", ls="", color=C["accent"], ms=13,
+               label=r"$\eta_i(v,t)=d_G(v,q_i(t))$"),
+    ]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.06),
+              ncol=2, frameon=False, fontsize=12)
+    ax.set_aspect("equal"); ax.set_axis_off()
+    fig.savefig(f"{OUT}/fig2_observation.png"); plt.close(fig)
+
+
+# ---------------------------------------------------------------- fig 3
+def fig_loop():
+    fig, ax = plt.subplots(figsize=(12, 5.0))
+    ax.set_xlim(0, 12); ax.set_ylim(0, 6.4); ax.axis("off")
+    boxes = [
+        (0.5, 4.0, 3.2, 1.5, "Storage layer  $F$\nslow: every $\\Delta$ steps\n"
+                             "$x_t=F(x_{t-\\Delta},\\hat\\rho_t,\\hat\\mu_t,\\hat w_t)$", C["store_f"]),
+        (4.4, 4.0, 3.2, 1.5, "Task generation\n$\\tau_j=(r_j,s_j,g_j)$\n"
+                             "pickup $s_j$ drawn from $x_t$", "#f6e7c1"),
+        (8.3, 4.0, 3.2, 1.5, "MAPD controller  $\\pi$\nfast: every timestep\n"
+                             "assignment + collision-free routing", C["ep_f"]),
+        (4.4, 0.8, 3.2, 1.4, "Realised traffic statistics\n"
+                             "$\\mu_t(e),\\ w_t(e),\\ \\rho_t$", "#f7d6d6"),
+    ]
+    for x, y, w, h, txt, col in boxes:
+        ax.add_patch(mp.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.14",
+                                       fc=col, ec=C["text"], lw=1.5))
+        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", fontsize=11.5)
+    A = dict(arrowstyle="-|>", lw=2.0, color=C["text"])
+    ax.annotate("", xy=(4.4, 4.75), xytext=(3.7, 4.75), arrowprops=A)
+    ax.annotate("", xy=(8.3, 4.75), xytext=(7.6, 4.75), arrowprops=A)
+    red = lambda rad: dict(arrowstyle="-|>", lw=2.0, color=C["agent"],
+                           connectionstyle=f"arc3,rad={rad}")
+    ax.annotate("", xy=(7.6, 1.5), xytext=(9.9, 4.0), arrowprops=red(0.2))
+    ax.annotate("", xy=(2.1, 4.0), xytext=(4.4, 1.5), arrowprops=red(0.2))
+    ax.text(9.4, 2.5, "measure", color=C["agent"], fontsize=12)
+    ax.text(1.6, 2.5, "feedback\n(slow loop)", color=C["agent"], fontsize=12, ha="center")
+    ax.text(6.0, 5.95, "fast loop: one environment timestep",
+            fontsize=12, ha="center", color=C["text"])
+    fig.savefig(f"{OUT}/fig3_loop.png"); plt.close(fig)
+
+
+# ---------------------------------------------------------------- fig 4
+def fig_lifecycle():
+    fig, ax = plt.subplots(figsize=(12, 3.6))
+    ax.set_xlim(0, 10); ax.set_ylim(0, 3.2); ax.axis("off")
+    ax.annotate("", xy=(9.7, 1.25), xytext=(0.3, 1.25),
+                arrowprops=dict(arrowstyle="-|>", lw=2.2, color=C["text"]))
+    ax.text(9.75, 1.05, "$t$", fontsize=13)
+    for x, lab, col in [(1.2, "$r_j$\nrelease", C["accent"]),
+                        (3.6, "assignment", C["del_e"]),
+                        (5.6, r"pickup at $s_j$", C["ep_e"]),
+                        (8.8, r"$d_j$ delivery at $g_j$", C["agent"])]:
+        ax.plot([x, x], [1.02, 1.48], lw=3.2, color=col)
+        ax.annotate(lab, (x, 1.58), ha="center", fontsize=12, color=col)
+
+    def span(x0, x1, y, lab, col):
+        ax.annotate("", xy=(x1, y), xytext=(x0, y),
+                    arrowprops=dict(arrowstyle="<->", lw=2.0, color=col))
+        ax.text((x0 + x1) / 2, y - 0.33, lab, ha="center", fontsize=12, color=col)
+
+    span(1.2, 3.6, 0.80, r"$\tau_j\in\mathcal{Q}_t$  (waiting)", C["accent"])
+    span(3.6, 8.8, 0.80, r"$\tau_j\in\mathcal{B}_t$  (active)", C["del_e"])
+    span(1.2, 8.8, 2.55, r"service time $\zeta_j=d_j-r_j$", C["text"])
+    ax.text(9.15, 0.47, r"$\tau_j\in\mathcal{C}_T$", fontsize=12, color=C["ep_e"])
+    fig.savefig(f"{OUT}/fig4_lifecycle.png"); plt.close(fig)
+
+
+# ---------------------------------------------------------------- fig 5
+def fig_conflicts():
+    P = {"u": (0, 0), "v": (1, 0), "w": (2, 0)}
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.2))
+
+    def panel(ax, title, names):
+        ax.set_xlim(-0.5, 2.5); ax.set_ylim(-1.5, 1.0)
+        ax.set_aspect("equal"); ax.axis("off")
+        ax.text(1.0, 0.85, title, ha="center", fontsize=13)
+        for a, b in zip(names, names[1:]):
+            ax.plot([P[a][0], P[b][0]], [0, 0], color=C["edge"], lw=2.0, zorder=1)
+        for n in names:
+            ax.add_patch(plt.Circle(P[n], 0.16, fc="white", ec=C["node"], lw=1.8, zorder=3))
+            ax.text(P[n][0], P[n][1] - 0.34, n, ha="center", fontsize=12)
+
+    def ag(ax, n, lab, col):
+        ax.scatter(*P[n], s=200, c=col, zorder=5)
+        ax.text(P[n][0], P[n][1] + 0.28, lab, ha="center", fontsize=13, color=col)
+
+    def arr(ax, x0, x1, y, col):
+        ax.annotate("", xy=(x1, y), xytext=(x0, y),
+                    arrowprops=dict(arrowstyle="-|>", lw=2.4, color=col))
+
+    ax = axes[0]; panel(ax, "(a) vertex conflict", ("u", "v", "w"))
+    ag(ax, "u", "$a_i$", C["agent"]); ag(ax, "w", "$a_j$", C["accent"])
+    arr(ax, 0.05, 0.85, -0.7, C["agent"]); arr(ax, 1.95, 1.15, -0.7, C["accent"])
+    ax.text(1.0, -1.25, r"$\ell_i(t{+}1)=\ell_j(t{+}1)$", ha="center", fontsize=12.5)
+
+    ax = axes[1]; panel(ax, "(b) swap conflict", ("u", "v"))
+    ag(ax, "u", "$a_i$", C["agent"]); ag(ax, "v", "$a_j$", C["accent"])
+    arr(ax, 0.05, 0.95, -0.62, C["agent"]); arr(ax, 0.95, 0.05, -0.92, C["accent"])
+    ax.text(1.0, -1.32, r"$\ell_i(t)=\ell_j(t{+}1)\ \wedge\ \ell_j(t)=\ell_i(t{+}1)$",
+            ha="center", fontsize=11.5)
+
+    ax = axes[2]; panel(ax, "(c) feasible joint transition", ("u", "v", "w"))
+    ag(ax, "u", "$a_i$", C["agent"]); ag(ax, "w", "$a_j$", C["accent"])
+    arr(ax, 0.05, 0.85, -0.7, C["agent"])
+    ax.add_patch(mp.Arc((2.0, -0.7), 0.42, 0.42, theta1=200, theta2=520,
+                        lw=2.2, color=C["accent"]))
+    ax.annotate("", xy=(2.13, -0.60), xytext=(2.19, -0.66),
+                arrowprops=dict(arrowstyle="-|>", lw=2.2, color=C["accent"]))
+    ax.text(2.0, -1.25, r"$a_j$ waits, cost $c_{\mathrm{wait}}$",
+            ha="center", fontsize=12.5, color=C["accent"])
+    fig.savefig(f"{OUT}/fig5_conflicts.png"); plt.close(fig)
+
+
+# ---------------------------------------------------------------- fig 6
+def normalised_entropy(p):
+    p = np.asarray(p, float); p = p[p > 0]
+    return float(-(p * np.log(p)).sum() / math.log(len(p)))
+
+
+def fig_concentration(seed=0):
+    """Schematic illustration of H_T and C_T.
+
+    NOTE: the two usage patterns are *illustrative* and must be replaced by
+    measured mu_T(e) from a real run before the figure is used as a result.
+    """
+    rng = np.random.default_rng(seed)
+    edges = list(G.edges())
+    corridor = set(map(frozenset, zip(nx.shortest_path(G, "4_0", "4_8")[:-1],
+                                      nx.shortest_path(G, "4_0", "4_8")[1:])))
+    patterns = {
+        "dispersed": np.full(len(edges), 10.0) + rng.integers(0, 3, len(edges)),
+        "concentrated": np.array([60.0 if frozenset(e) in corridor else 3.0 for e in edges]),
+    }
+    probs = {k: w / w.sum() for k, w in patterns.items()}
+    gmax = max(p.max() for p in probs.values())
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
+    for ax, (name, p) in zip(axes, probs.items()):
+        wv = dict(zip(edges, p))
+        widths = [0.8 + 13 * (wv[e] / gmax) for e in edges]
+        colors = [C["agent"] if wv[e] / gmax > 0.5 else "#9fb3c8" for e in edges]
+        nx.draw_networkx_edges(G, POS, edgelist=edges, width=widths,
+                               edge_color=colors, ax=ax)
+        nx.draw_networkx_nodes(G, POS, node_size=80, node_color="white",
+                               edgecolors=C["node"], ax=ax)
+        H = normalised_entropy(p)
+        ax.set_aspect("equal"); ax.axis("off")
+        ax.text(0.5, 1.08, f"{name} traffic", transform=ax.transAxes,
+                ha="center", fontsize=14)
+        ax.text(0.5, 0.98, f"$H_T$ = {H:.2f},   $C_T = 1-H_T$ = {1-H:.2f}",
+                transform=ax.transAxes, ha="center", fontsize=13, color=C["text"])
+    axes[0].text(1.05, -0.10,
+                 r"edge width $\propto p_T(e)=\mu_T(e)/\sum_{e'}\mu_T(e')$"
+                 " (same scale in both panels)",
+                 transform=axes[0].transAxes, ha="center", fontsize=12, color=C["node"])
+    fig.savefig(f"{OUT}/fig6_concentration.png"); plt.close(fig)
+
+
+if __name__ == "__main__":
+    fig_instance(); fig_observation(); fig_loop()
+    fig_lifecycle(); fig_conflicts(); fig_concentration()
+    print("wrote figures to", os.path.abspath(OUT))
