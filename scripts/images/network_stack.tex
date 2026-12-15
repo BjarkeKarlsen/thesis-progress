@@ -1,0 +1,61 @@
+% Figure for Update from neighbours (Method, The network): the box Update from neighbours of Figure fig:network, opened in two
+% levels. The rounds one after the other, and one round opened below. Same rule as fig:network, steps are boxes and the data that
+% passes between them is an arrow label. The idea of a dashed zoom from one layer of a stack follows Figure 1(a) of
+% You, Ying and Leskovec (2020), arXiv 2011.08843. No sizes, no values. Names equal the words of the text.
+% Build:  pdflatex -output-directory=../Images network_stack.tex   (output in scripts/Images, copy to thesis/Images after approval)
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  zoom/.style  = {dashed, black!55, thick},
+  sm/.style    = {font=\scriptsize, black!65, inner sep=2pt, align=center},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt, align=center},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\newcommand{\nm}[2]{#1\\[-1pt]{\scriptsize #2}}
+\begin{document}
+\begin{tikzpicture}
+  % the box Update from neighbours, opened
+  \draw[draw=black!70, thick, rounded corners=3pt, fill=blue!5] (2.2,-0.8) rectangle (9.8,0.8);
+  \node[sh, anchor=south west] at (2.2,0.8) {Update from neighbours};
+  \node[learn] (r1) at (3.3,0)  {Layer 1};
+  \node[learn, draw=blue!60!black] (rr) at (6.0,0)  {Layer $r$};
+  \node[learn] (rl) at (8.7,0) {Layer $L$};
+  \node (d1) at (4.65,0) {$\cdots$};
+  \node (d2) at (7.35,0) {$\cdots$};
+  \draw[arr] (-0.2,0) -- node[sm, above=1pt]{vertex\\features} (r1.west);
+  \draw[arr] (r1) -- (d1);  \draw[arr] (d1) -- (rr);
+  \draw[arr] (rr) -- (d2);  \draw[arr] (d2) -- (rl);
+  \draw[arr] (rl.east) -- node[sm, above=1pt]{vertex\\embeddings} (12.0,0);
+
+  % one round, opened
+  \def\fx{-0.2}\def\fy{-2.0}\def\fX{12.0}\def\fY{-5.4}
+  \draw[zoom, rounded corners=3pt] (\fx,\fy) rectangle (\fX,\fY);
+  \draw[zoom] (rr.south west) -- (\fx,\fy);
+  \draw[zoom] (rr.south east) -- (\fX,\fy);
+  \node[learn, minimum width=2.3cm, fill=blue!8, draw=black!40] at (5.45,-3.7) {\nm{Read neighbour}{NBR}};
+  \node[learn, minimum width=2.3cm, fill=blue!10, draw=black!55] at (5.35,-3.78) {\nm{Read neighbour}{NBR}};
+  \node[learn, minimum width=2.3cm] (nbr) at (5.25,-3.86) {\nm{Read neighbour}{NBR}};
+  \node[agg]   (mean) at (7.7,-3.86) {mean};
+  \node[learn, minimum width=1.5cm] (upd) at (9.4,-3.86) {\nm{Update}{UPD}};
+  \coordinate (own) at ($(nbr.west)+(0,0.17)$);
+  \coordinate (nb)  at ($(nbr.west)+(0,-0.17)$);
+  \draw[arr] (\fx,0|-own) -- node[sm, above=1pt, pos=0.3]{own\\embedding} (own);
+  \draw[arr] (\fx,0|-nb)  -- node[sm, below=1pt, pos=0.3]{neighbour's\\embedding} (nb);
+  \fill (3.3,0|-own) circle (1.3pt);
+  \draw[arr] (3.3,0|-own) -- (3.3,-2.75) -| (upd.north);
+  \draw[arr] (nbr) -- (mean);
+  \draw[arr] (mean) -- (upd);
+  \draw[arr] (upd.east) -- node[sm, above=1pt]{new\\embedding} (\fX,0|-upd.east);
+  \node[sh, anchor=north] at ($(\fx,\fY)!0.5!(\fX,\fY)+(0,-0.15)$) {%
+    \legendbox{learn}{learned part}\quad\legendbox{agg}{fixed part}};
+\end{tikzpicture}
+\end{document}

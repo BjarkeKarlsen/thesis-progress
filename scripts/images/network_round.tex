@@ -1,6 +1,8 @@
 % Figure fig:round of the Method rewrite (2026-12-07, A207). Diagram 2a of
 % decisions/active/readability_review/diagram.tex redrawn with no sizes (no values in the Method).
 % Build:  latexmk -pdf network_round.tex  -> network_round.pdf, copy to thesis/Images/.
+% 2026-12-13 lighter version: names only, no superscripts, no legend, the own vector reaches UPD on a solid arrow.
+% The earlier version is in git history.
 \documentclass[border=2pt]{standalone}
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
@@ -14,29 +16,23 @@
   learn/.style = {blk, fill=blue!15},
   agg/.style   = {blk, fill=orange!20},
   arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
-  sh/.style    = {font=\scriptsize, black!65, inner sep=1.5pt},
+  sh/.style    = {font=\scriptsize, black!65, inner sep=2pt},
 }
-\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
 \begin{document}
 \begin{tikzpicture}
-  \node[data] (xv) at (0, 0.9)  {Own vector\\$h_v^{(r-1)}$};
-  \node[data] (xu) at (0,-0.9)  {Neighbours' vectors\\$h_w^{(r-1)}$};
-  \node[learn] (phi) at (4.6,0) {$\mathrm{NBR}_r$\\vertex with\\each neighbour};
-  \node[agg]   (mean) at (7.9,0) {Mean over\\neighbours};
-  \node[learn] (psi) at (11.3,0) {$\mathrm{UPD}_r$\\vertex with\\what it heard};
-  \node[data]  (h) at (14.4,0) {New vector\\$h_v^{(r)}$};
+  \node[data] (xv) at (0, 0.9)  {Own vector};
+  \node[data] (xu) at (0,-0.9)  {Neighbours'\\vectors};
+  \node[learn] (phi) at (3.6,0) {NBR};
+  \node[agg]   (mean) at (6.0,0) {mean};
+  \node[learn] (psi) at (8.4,0) {UPD};
+  \node[data]  (h) at (10.8,0) {New vector};
 
   \draw[arr] (xv.east) -- ++(5mm,0) |- (phi.west);
   \draw[arr] (xu.east) -- ++(5mm,0) |- (phi.west);
   \draw[arr] (phi) -- (mean);
-  \draw[arr] (mean) -- node[sh,above]{} (psi);
+  \draw[arr] (mean) -- (psi);
   \draw[arr] (psi) -- (h);
-  \draw[arr, dashed] (xv.north) -- ++(0,6mm) -| (psi.north);
-  \node[sh] at (6.4,2.25) {own vector kept};
-
-  \node[sh, anchor=north] at (7.2,-2.0) {%
-    \legendbox{data}{vectors}\quad
-    \legendbox{learn}{learned step}\quad
-    \legendbox{agg}{no weights}};
+  \draw[arr] (xv.north) -- ++(0,5mm) -| (psi.north);
+  \node[sh, anchor=north] at (phi.south) {for each neighbour};
 \end{tikzpicture}
 \end{document}

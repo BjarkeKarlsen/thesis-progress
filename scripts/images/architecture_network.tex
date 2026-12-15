@@ -1,98 +1,63 @@
-% The network as built (Implementation, The network), drawn as a block diagram.
-% Shapes follow models/gnn_encoder.py and models/base_model.py, L = 2, width 32.
-% Linear layers are blue, ReLU green, the mean over neighbours orange, the join a circle.
-% Build: latexmk -pdf architecture_network.tex, copy the pdf to thesis/Images/.
+% The network as built (Implementation, The network), in two levels like Figure fig:networkstack of the Method.
+% The overview has the three steps of Figure fig:network with the sizes on the arrows, and one round of
+% Update from neighbours is opened below it. Sizes follow models/gnn_encoder.py and models/base_model.py
+% (L = 2 rounds, width 32, nine numbers per vertex, agent vector 33, or 65 with messages or pooling).
+% The idea of a dashed zoom from one layer of a stack follows Figure 1(a) of You, Ying and Leskovec (2020).
+% [A238] replaces the full block diagram, which repeated the three figures of the Method (kept as architecture_network_full.tex).
+% Build:  pdflatex -output-directory=../Images architecture_network.tex   (copy to thesis/Images after approval)
 \documentclass[border=2pt]{standalone}
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
 \usepackage{tikz}
-\usetikzlibrary{positioning,fit,backgrounds,arrows.meta,calc}
-\definecolor{linF}{HTML}{CFE3F7}
-\definecolor{reluF}{HTML}{D7F0D8}
-\definecolor{aggF}{HTML}{F6E7C1}
-\definecolor{inF}{HTML}{EEF1F4}
-\definecolor{valF}{HTML}{F7D6D6}
-\definecolor{ink}{HTML}{43505C}
-\definecolor{muted}{HTML}{5A6673}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
 \tikzset{
-  lin/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=linF, align=center,
-              minimum height=0.9cm, minimum width=2.1cm, inner sep=3pt, font=\footnotesize},
-  act/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=reluF, align=center,
-              minimum height=0.9cm, minimum width=1.1cm, inner sep=3pt, font=\footnotesize},
-  agg/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=aggF, align=center,
-              minimum height=0.9cm, minimum width=1.7cm, inner sep=3pt, font=\footnotesize},
-  io/.style={draw=ink, line width=0.8pt, rounded corners=2pt, fill=inF, align=center,
-             minimum height=0.9cm, minimum width=1.9cm, inner sep=3pt, font=\footnotesize},
-  joinn/.style={draw=ink, line width=0.8pt, circle, fill=aggF, minimum size=0.55cm, inner sep=1pt, font=\small},
-  flow/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, draw=ink},
-  size/.style={font=\scriptsize, text=muted, fill=white, inner sep=1pt},
-  band/.style={font=\footnotesize\bfseries, text=ink, anchor=west},
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  zoom/.style  = {dashed, black!55, thick},
+  sm/.style    = {font=\scriptsize, black!65, inner sep=2pt, align=center},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt, align=center},
 }
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\newcommand{\nm}[2]{#1\\[-1pt]{\scriptsize #2}}
 \begin{document}
-\begin{tikzpicture}[node distance=0.55cm]
-  % ------------------------------------------------ encoder
-  \node[band] (b1) at (0,0) {Encoder};
-  \node[io, below=0.3cm of b1.south west, anchor=north west] (in) {vertex\\ features};
-  \node[lin, right=of in] (phi) {Linear\\ $2d \to 32$};
-  \node[act, right=of phi] (r1) {ReLU};
-  \node[agg, right=of r1] (mean) {mean over\\ neighbours};
-  \node[lin, right=of mean] (psi) {Linear\\ $d{+}32 \to 32$};
-  \node[act, right=of psi] (r2) {ReLU};
-  \node[io, right=0.9cm of r2] (h) {vertex\\ vectors};
-  \foreach \a/\b in {in/phi,phi/r1,r1/mean,mean/psi,psi/r2} \draw[flow] (\a) -- (\b);
-  \draw[flow] (r2) -- node[size] {32} (h);
-  \node[size] at ($(in.east)!0.5!(phi.west)$) {9};
-  \begin{scope}[on background layer]
-    \node[draw=ink, dashed, rounded corners=4pt, inner sep=0.2cm, fit=(phi)(r2)] (rep) {};
-  \end{scope}
-  \node[font=\footnotesize, text=ink, anchor=south east] at (rep.north east) {$\times 2$};
+\begin{tikzpicture}
+  % the three steps, with the sizes on the arrows
+  \node[learn, minimum width=3.4cm, minimum height=12mm] (U) at (1.6,0) {\nm{Update from neighbours}{2 rounds}};
+  \node[agg,   minimum width=2.0cm, minimum height=12mm] (R) at (6.6,0) {Readout};
+  \node[learn, minimum width=3.6cm, minimum height=12mm] (S) at (11.6,0) {\nm{Score the moves}{each head: Linear 32, ReLU, Linear 1}};
+  \draw[arr] (-1.6,0) -- node[sm, above=1pt]{vertex\\features\\9} (U.west);
+  \draw[arr] (U) -- node[sm, above=1pt]{vertex\\vectors\\32} (R);
+  \draw[arr] (R) -- node[sm, above=1pt]{agent\\vector\\33 or 65} (S);
+  \draw[arr] (S.east) -- node[sm, above=1pt]{move, wait\\and value\\1 each} (15.0,0);
 
-  % ------------------------------------------------ readout
-  \node[band, below=1.55cm of b1.south west, anchor=north west] (b2) {Readout};
-  \node[io, below=0.3cm of b2.south west, anchor=north west] (own) {own vertex};
-  \node[io, right=of own, dashed] (msg) {message\\ mean};
-  \node[io, right=of msg, dashed] (pool) {pooled\\ mean};
-  \node[io, right=of pool] (cr) {crowding};
-  \node[joinn, right=0.9cm of cr] (cat) {$\Vert$};
-  \node[io, right=0.9cm of cat] (z) {$z_i$};
-  \foreach \a in {own,msg,pool} \draw[ink, line width=0.8pt] (\a.south) -- ++(0,-0.25) -| (cat.south);
-  \draw[ink, line width=0.8pt] (cr.south) -- ++(0,-0.25) -| (cat.south);
-  \draw[flow] (cr.east) -- (cat.west);
-  \draw[flow] (cat) -- (z);
-  \draw[flow] (h.south) -- ++(0,-0.4) -| ([xshift=-0.35cm]own.north east);
-  \node[size] at ([yshift=0.5cm]own.north east) {32};
+  % the vertex vectors also go to the move head, which reads the vector of the vertex a move leads to
+  \fill ($(U.east)+(0.4,0)$) circle (1.3pt);
+  \draw[arr] ($(U.east)+(0.4,0)$) -- ++(0,0.9) -| (S.north);
 
-  % ------------------------------------------------ heads
-  \node[band, below=2.0cm of b2.south west, anchor=north west] (b3) {Heads};
-  \node[io, below=0.3cm of b3.south west, anchor=north west] (i1) {$z_i \Vert h_w \Vert \xi_w$};
-  \node[lin, right=of i1] (l1) {Linear $\to 32$};
-  \node[act, right=of l1] (a1) {ReLU};
-  \node[lin, right=of a1, minimum width=1.7cm] (o1) {Linear $\to 1$};
-  \node[io, right=of o1] (s1) {move score};
-  \foreach \a/\b in {i1/l1,l1/a1,a1/o1,o1/s1} \draw[flow] (\a) -- (\b);
-
-  \node[io, below=0.45cm of i1] (i2) {$z_i$};
-  \node[lin, right=of i2] (l2) {Linear $\to 32$};
-  \node[act, right=of l2] (a2) {ReLU};
-  \node[lin, right=of a2, minimum width=1.7cm] (o2) {Linear $\to 1$};
-  \node[io, right=of o2] (s2) {wait score};
-  \foreach \a/\b in {i2/l2,l2/a2,a2/o2,o2/s2} \draw[flow] (\a) -- (\b);
-
-  \node[io, below=0.45cm of i2] (i3) {$z_i$};
-  \node[lin, right=of i3] (l3) {Linear $\to 32$};
-  \node[act, right=of l3] (a3) {ReLU};
-  \node[lin, right=of a3, minimum width=1.7cm] (o3) {Linear $\to 1$};
-  \node[io, right=of o3, fill=valF] (s3) {value};
-  \foreach \a/\b in {i3/l3,l3/a3,a3/o3,o3/s3} \draw[flow] (\a) -- (\b);
-
-  \node[io, anchor=west, fill=reluF] (sm) at ($(s1.east)!0.5!(s2.east)+(0.9,0)$) {mask,\\ softmax};
-  \draw[flow] (s1.east) -| (sm.north);
-  \draw[flow] (s2.east) -| (sm.south);
-  \coordinate (bus) at ([xshift=-0.5cm]i1.west);
-  \draw[flow] (z.south) -- ++(0,-0.7) -| (bus) -- (bus |- i1.west) -- (i1.west);
-  \draw[flow] (bus |- i2.west) -- (i2.west);
-  \draw[flow] (bus |- i3.west) -- (i3.west);
-  \draw[ink, line width=0.8pt] (bus) -- (bus |- i3.west);
+  % one round of the first step, opened
+  \def\fx{-1.8}\def\fy{-2.2}\def\fX{15.4}\def\fY{-5.8}
+  \draw[zoom, rounded corners=3pt] (\fx,\fy) rectangle (\fX,\fY);
+  \draw[zoom] (U.south west) -- (\fx,\fy);
+  \draw[zoom] (U.south east) -- (\fX,\fy);
+  \node[learn, minimum width=2.6cm, fill=blue!8, draw=black!40] at (5.35,-3.85) {\nm{Read neighbour NBR}{Linear, ReLU}};
+  \node[learn, minimum width=2.6cm, fill=blue!10, draw=black!55] at (5.25,-3.93) {\nm{Read neighbour NBR}{Linear, ReLU}};
+  \node[learn, minimum width=2.6cm] (nbr) at (5.15,-4.01) {\nm{Read neighbour NBR}{Linear, ReLU}};
+  \node[agg]   (mean) at (8.6,-4.01) {mean};
+  \node[learn, minimum width=2.2cm] (upd) at (11.0,-4.01) {\nm{Update UPD}{Linear, ReLU}};
+  \coordinate (own) at ($(nbr.west)+(0,0.17)$);
+  \coordinate (nb)  at ($(nbr.west)+(0,-0.17)$);
+  \draw[arr] (\fx,0|-own) -- node[sm, above=1pt, pos=0.4]{own vector, 9 then 32} (own);
+  \draw[arr] (\fx,0|-nb)  -- node[sm, below=1pt, pos=0.4]{neighbour's vector, 9 then 32} (nb);
+  \fill (2.4,0|-own) circle (1.3pt);
+  \draw[arr] (2.4,0|-own) -- (2.4,-2.95) -| (upd.north);
+  \draw[arr] (nbr) -- node[sm, above=1pt]{32} (mean);
+  \draw[arr] (mean) -- node[sm, above=1pt]{32} (upd);
+  \draw[arr] (upd.east) -- node[sm, above=1pt]{new vector, 32} (\fX,0|-upd.east);
+  \node[sh, anchor=north] at ($(\fx,\fY)!0.5!(\fX,\fY)+(0,-0.15)$) {%
+    \legendbox{learn}{learned step}\quad\legendbox{agg}{fixed step}};
 \end{tikzpicture}
 \end{document}

@@ -1,0 +1,108 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,xcolor,enumitem,graphicx,float,booktabs,xparse,array}
+\usepackage[normalem]{ulem}
+\graphicspath{{../../../../thesis/Images/}{../../../scripts/Images/}}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\old}[1]{{\color{gray}\sout{#1}}}
+\newcommand{\tg}[1]{\textsuperscript{\textcolor{newc}{\scriptsize[#1]}}}
+\newcommand{\grpnote}[1]{\par\medskip\noindent\fbox{\parbox{0.94\linewidth}{\small\textcolor{orange!70!black}{#1}}}\par\medskip}
+% stand-ins for the thesis macros, so that this file builds on its own
+\newcommand{\nref}[1]{equation~\eqref{#1}}\newcommand{\Nref}[1]{Equation~\eqref{#1}}
+\makeatletter
+\let\oldref\ref
+\renewcommand{\ref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{\oldref{#1}}}
+\renewcommand{\eqref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{(\oldref{#1})}}
+\makeatother
+\newcommand{\citet}[1]{\textcolor{gray}{[\detokenize{#1}]}}\newcommand{\citep}[1]{\textcolor{gray}{[\detokenize{#1}]}}
+\newcommand{\Phii}{\Phi_i}
+\title{Sweep of the thesis, proposed fixes}
+\date{14 December 2026}
+\begin{document}
+\maketitle
+\section*{How to use this}
+These are the problems found in a read of the Introduction, Background, Problem Formulation, Method, Implementation, Experiments, Discussion and Conclusion.
+\new{Green} is new text, \old{struck} text leaves, plain text stays. Each change carries a tag such as \tg{1}.
+Nothing here is applied. The source was read, the code was not, so every point says what still has to be checked.
+The notes are in \texttt{sweep\_2026-12-14.md} in the folder above.
+The next free tag after this review is A245 if all of it is applied, since A244 is the vertex change. The review of the Experiments names A244 as free, that needs one correction.
+
+\section*{1. The circle rule (Problem Formulation, Conflict resolution)}
+The two rules forbid two agents on one vertex and a swap. A circle of three agents, each moving onto the next one's vertex, breaks neither. The resolution still stops it, and the text says so only in passing. \textbf{Check first:} that the code does stop circles of three or more (\texttt{conflict resolution}, the chain that runs into a cycle).
+
+Now, after the swap rule and Figure~\ref{fig:conflicts}:
+\begin{quote}
+The two rules are hard limits, and no run may break either one.
+\end{quote}
+Proposed, directly after it:
+\begin{quote}
+\new{A circle of three or more agents, each moving onto the next one's vertex, breaks neither rule. The environment stops it as well, as Conflict resolution below describes.}\tg{1}
+\end{quote}
+Below, in Conflict resolution, the sentence that names the circle can then lose its surprise:
+\begin{quote}
+An agent is never ready when the agents it waits on form a circle, each wanting the next one's vertex\ldots\ \old{A swap is the shortest such circle.}\new{A swap is a circle of two.}\tg{1}
+\end{quote}
+
+\section*{2. ``This thesis'' in thesis text}
+The author's rule is never to write it. Five places. Each rewrite names the thing and not the document.
+
+\subsection*{2.1 Related Work, opening}
+\old{This chapter describes the systems closest to this thesis, what each found and what it leaves fixed.}\tg{2.1}\\
+\new{This chapter describes the systems closest to the study, what each found and what it leaves fixed.}\tg{2.1}
+
+\subsection*{2.2 Lifelong MAPD solvers}
+\old{This thesis uses Token Passing as its classic planner.}\tg{2.2}\\
+\new{The study uses Token Passing as its classic planner.}\tg{2.2}
+
+\subsection*{2.3 Learning-based routing}
+\old{The section-based controller of this thesis (Section~\ref{sec:method:sectionbased}, The section-based controller) keeps the zones but fixes them in advance.}\tg{2.3}\\
+\new{The section-based controller (Section~\ref{sec:method:sectionbased}, The section-based controller) keeps the zones but fixes them in advance.}\tg{2.3}
+
+\subsection*{2.4 Implementation, the task rule of Token Passing}
+\old{Token Passing's task rule is kept as published, because the planner is not what this thesis tests.}\tg{2.4}\\
+\new{Token Passing's task rule is kept as published, because the planner is not what is tested.}\tg{2.4}
+
+\subsection*{2.5 Discussion, comparison with the published times}
+\old{On their small warehouse the Token Passing of this thesis is within about 10\,\% of their published service times.}\tg{2.5}\\
+\new{On their small warehouse the Token Passing used here is within about 10\,\% of their published service times.}\tg{2.5}
+
+\section*{3. Caption of the controllers figure (Problem Formulation)}
+45 words, the limit is under 45 and the aim 25. It also restates the colours, which the figure shows.
+\begin{quote}
+\old{The same small graph under each controller. Green, blue and purple mark what it reads. In (b) the right zone is orange, and the hatched strip next to the left zone is also read. A faded agent is not decided for, but may be read.}\tg{3}\\
+\new{The same small graph under each controller. In (b) the hatched strip past the left zone is read too, and the right zone is the other controller's. A faded agent may be read but is not decided for.}\tg{3}
+\end{quote}
+\textbf{OPEN.} I am not sure what the orange right zone stands for. The rule is that any shading gets its reason in the caption. If ``the other controller's'' is wrong, say what it is, or the sentence goes.
+
+\section*{4. Fixed and demand storage against the literature (Background and terms page)}
+This was review comment \#3. The Background names dedicated and class-based storage, the rest of the study names fixed and demand storage, and nothing links them.
+
+In the Background, after the cube-per-order sentence of the Storage assignment section:
+\begin{quote}
+\new{The study calls dedicated storage fixed storage, because every SKU has one fixed home. Demand storage is close to class-based storage. It also puts the most ordered SKUs nearest the workstations, but it ranks them one by one and not in classes.}\tg{4}
+\end{quote}
+On the terms page, two rows next to Fixed storage:
+\begin{quote}
+\new{Dedicated storage \& The name in the storage literature for fixed storage.}\tg{4}\\
+\new{Class-based storage \& A storage rule that sorts SKUs into classes by how often they are picked. Demand storage is the same idea without classes.}\tg{4}
+\end{quote}
+\textbf{OPEN.} I have not read how the Method ranks SKUs for demand storage. The sentence ``one by one and not in classes'' must be checked there before it is used.
+
+\section*{5. Smaller points, no text proposed}
+\begin{itemize}[leftmargin=1.2em,itemsep=0.2em]
+\item \textbf{The file \texttt{Chapters/2.Wordlist.tex}} is not in \texttt{main.tex} and holds only Enterspeed template terms. Delete it? The real terms page is \texttt{Frontmatter/03terms.tex}.
+\item \textbf{Robot and agent in the Background.} It says ``agent'' 75 times and ``robot'' 14. In the MAPF papers the word is agent, so this may be fine. The convention says the word robot goes up to the Problem Formulation. Which do you want?
+\item \textbf{Not checked at all.} Text against code, citations and undefined references in the full build, the appendices, the numbers in the Experiments tables, and the SLAP NP-hard claim in the Introduction, which still has no citation.
+\end{itemize}
+
+\section*{Questions}
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+\item Circle rule: one sentence in the Problem Formulation as proposed, once the code is checked?
+\item The five ``this thesis'' rewrites, apply all?
+\item The caption: what does the orange right zone stand for?
+\item Background and terms page: use the mapping as written once the Method is checked?
+\item Delete \texttt{2.Wordlist.tex}? Robot or agent in the Background?
+\end{enumerate}
+\end{document}

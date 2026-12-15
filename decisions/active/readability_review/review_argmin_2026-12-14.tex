@@ -1,0 +1,63 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,xcolor,enumitem,graphicx,float,booktabs,xparse,array}
+\usepackage[normalem]{ulem}
+\graphicspath{{../../../../thesis/Images/}{../../../scripts/Images/}}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\old}[1]{{\color{gray}\sout{#1}}}
+\newcommand{\tg}[1]{\textsuperscript{\textcolor{newc}{\scriptsize[#1]}}}
+\newcommand{\grpnote}[1]{\par\medskip\noindent\fbox{\parbox{0.94\linewidth}{\small\textcolor{orange!70!black}{#1}}}\par\medskip}
+% stand-ins for the thesis macros, so that this file builds on its own
+\newcommand{\nref}[1]{equation~\eqref{#1}}\newcommand{\Nref}[1]{Equation~\eqref{#1}}
+\makeatletter
+\let\oldref\ref
+\renewcommand{\ref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{\oldref{#1}}}
+\renewcommand{\eqref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{(\oldref{#1})}}
+\makeatother
+\newcommand{\citet}[1]{\textcolor{gray}{[#1]}}\newcommand{\citep}[1]{\textcolor{gray}{[#1]}}
+\newcommand{\Phii}{\Phi_i}
+\title{The \texttt{argmin} of the Problem Formulation, why it was taken out}
+\date{14 December 2026}
+\begin{document}
+\maketitle
+\section*{How to use this}
+This note records one change so that it can be reviewed later. \old{Struck} text is what stands in the Problem Formulation today,
+or stood before. \new{Green} is what the Experiments and Appendix~H say now. Nothing in this note is applied beyond what is stated in the first section.
+
+\section*{What is in the thesis now}
+The \texttt{argmin} display and its sentence are \textbf{deleted} from \texttt{3.ProblemFormulation.tex} (tag \texttt{[A245]}). Nothing was added there.
+The sentence ``The expectation is over the order stream and the seeds'' is deleted with it, because it pointed at the equation.
+A clause in Appendix~H (checkpoint selection) that cited the equation is cut. If the author wants the equation back, the file
+\texttt{3.ProblemFormulation.before\_A244.tex} in the session scratchpad holds the old text, and the passage below is the whole of it.
+
+\section*{The passage that was deleted}
+\old{Formally, the problem is to find, among the nine pairs of a storage rule and a controller, one with the smallest expected mean service time,}
+\[ \old{(F^{\star}, \pi^{\star}) \in \arg\min_{F,\,\pi} \mathbb{E}\bigl[\bar\zeta_T(F,\pi)\bigr]} \qquad \old{\text{(eq:decisionproblem)}} \]
+\old{where $F$ runs over the three storage rules and $\pi$ over the three controllers.}\\
+\old{[at the end of the paragraph] The expectation is over the order stream and the seeds.}
+
+\section*{Why it does not fit}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{The equation asks for the best pair.} The experiments never look for one. Each research question is one comparison,
+a rule against fixed storage under the same controller. The Experiments say so now: \new{``The experiments do not rank the nine pairs of a storage rule and a controller. The networks of the learned controllers are simple and were set once, so a ranking would say more about the networks than about storage.''}
+\item \textbf{The new research questions} ([A243]) ask ``how much'' and ``how'', not ``which is best''. An $\arg\min$ answers ``which''.
+\item \textbf{The learned controllers cannot be ranked by service time.} None keeps up at 16 agents on every seed, so the mean service time of their finished orders does not describe the run, and the gain test cannot be applied to them. They are compared on the served share. The equation uses one quantity for all nine pairs.
+\item \textbf{Nothing in the thesis uses $F^\star$ or $\pi^\star$.} The only other reference to the label was Appendix~H (below).
+\end{enumerate}
+
+\section*{What else used it}
+\textbf{Appendix H, Checkpoint selection.}
+\old{A checkpoint is chosen by the same rule that picks the best pair of storage rule and controller in \nref{eq:decisionproblem}.}
+\new{Every saved checkpoint plays the validation seeds\dots} The clause only borrowed the equation. The sentences that follow it already give the rule: among the checkpoints that pass the keep-up check on every validation seed, the one with the shortest mean service time of picks is tested, and if none passes the one with the highest throughput is taken.
+
+\textbf{The opening of the measures section} still reads ``The question is which storage rule and which controller together give the shortest order service time.'' It is a question and not an equation, so it was left alone. It is the one remaining place in the Problem Formulation that sounds like a search.
+
+\section*{What the review has to decide}
+\begin{enumerate}[leftmargin=1.5em]
+\item Keep the deletion, or restore the $\arg\min$ with a sentence that says what it is for.
+\item Does the opening of the measures section stay as it is, or become the question of the research questions, ``how much a storage rule shortens the order service time and how that differs between controllers''? The author asked for nothing to be added to the Problem Formulation, so it was not touched.
+\item Where the longer argument for not ranking the pairs belongs. Today: one sentence in the Experiments (gain test) and the Discussion paragraph ``The network was set once'' [A237].
+\end{enumerate}
+\end{document}

@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,enumitem,longtable,array}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcommand{\must}{\textbf{must}}
+\newcommand{\should}{\textbf{should}}
+\newcommand{\taste}{\textbf{taste}}
+\title{Proofread of The controllers (Method, 5.3), read as a first-time reader}
+\date{9 December 2026, version 1}
+\begin{document}
+\maketitle
+
+\section*{How to read this}
+Written to the prompt \texttt{proofread\_method\_prompt.md}. The thesis is not changed. Part~1 lists the
+findings by subsection, each with the quoted text, the check it fails and a proposal. \must{} means the
+reader cannot follow or the text is false, \should{} means repeated or unclear, \taste{} is a choice.
+Part~2 shows the larger changes with \new{new text in green} and \old{removed text struck}. Part~3 has the
+questions. Section numbers in the findings are the numbers of the built PDF.
+
+\paragraph{Checked against the code} (\texttt{slap-mapd-coupling}). Matches: the distance label is divided
+by one fixed number, \texttt{DISTANCE\_SCALE = 50}, and the relative label is capped at the observation
+depth (\texttt{observation.py}). A vertex row holds the five role flags, the relative label, the occupied
+flag, the claimed flag and the scaled label, which the text counts as five features. The passing step takes
+the mean over the neighbours in either direction (\texttt{gnn\_encoder.py}). Conflict resolution never
+overrides a centralised agent (\texttt{conflict\_resolution.py}). \emph{Not checked:} that a message goes one
+round only, that the network has no memory, that a zone treats occupied halo vertices as not yet chosen, and
+that the decentralised controller has no claim mask.
+
+\section*{Part 1. Findings}
+
+\subsection*{5.3 The controllers, opening}
+\begin{enumerate}[leftmargin=1.6em]
+\item \should{} \emph{First use.} ``Each controller makes its choice with a policy whose weights are fitted by
+  training.'' ``Weights'' is new here and the legend of the next figures says ``no weights''. Proposal in Part~2.
+\item \should{} \emph{First use.} Figure~5.3 has $R_i$ and $u_1,\dots,u_m$ on its arrows, and the text names
+  neither. Proposal: ``Each agent also earns a reward $R_i$, which the policy does not read. \dots\ The
+  controller chooses a move $u_i$ for every agent.''
+\item \should{} \emph{Pointers.} ``Conflict resolution (Section~4.2.1)'' and five more pointers in 5.3 give the
+  Problem Formulation by number (``Section 4.6.2, The controllers'', twice in 5.3.4, twice in 5.3.5, once in
+  5.3.2). The rule is to name it in words. Proposal: ``the conflict resolution of the Problem Formulation''.
+\item \should{} \emph{One name.} The figures say ``Graph environment'', the text says ``warehouse''. See Part~3.
+\end{enumerate}
+
+\subsection*{5.3.1 The policy, and the end of 5.2}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \must{} \emph{True for every case.} End of 5.2: ``The policy chooses each move from what the agent can
+  see, and from nothing more.'' With messages on, a decentralised agent also reads what its neighbours send,
+  and 5.3.3 says a message is part of the policy and not of the observation. Proposal: ``\dots\ from what the
+  agent can see, and, when messages are on, from what its neighbours send.''
+\item \should{} \emph{First use.} ``At first the list holds the features about that vertex.'' The reader has not
+  been told what a feature is. Proposal: ``At first the list holds what is known about that vertex, such as what
+  kind of vertex it is and whether an agent stands on it. These are its features.''
+\item \should{} \emph{First use.} The legend of Figure~5.4 has ``no weights'' and the text never says what
+  it means. Proposal: after ``The readout joins all the lists into one list for the agent'', add ``It has
+  nothing to learn.''
+\end{enumerate}
+
+\subsection*{5.3.2 What an agent sees}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \should{} \emph{One name, first use.} The first paragraph calls the seen part the window and the next
+  paragraph calls it the field of view, and says only afterwards that the field of view is the window of the
+  decentralised controller. Proposal in Part~2.
+\item \should{} \emph{Say it once.} ``The section-based controller adds a strip past its zone, as wide as the
+  field of view, so the field of view of an agent is never cut at the zone edge.'' The paragraph ``A
+  section-based agent's field of view is not cut at the edge of its zone'' in 5.3.5 says the same, after the
+  halo is explained. ``Strip'' is also used here before it is explained. Keep the one in 5.3.5.
+\item \must{} \emph{Symbol before definition.} $\mathcal{V}_{\prec i}(t)$ is used in the feature row (5.14) and
+  in the claim mask (5.21), and no sentence of the chapter says what it is. It is only in the notation table.
+  Proposal, before (5.14): ``Write $\mathcal{V}_{\prec i}(t)$ for the vertices that the agents before $a_i$ in the
+  same decision have chosen to end the step on.''
+\item \should{} \emph{One name.} The text says ``crowding feature'' and the name of (5.9) in the text is
+  ``congestion feature'', next to the storage rule ``congestion-aware storage''. Use ``crowding feature''
+  everywhere.
+\item \must{} \emph{True for every case, and the code.} ``The three pieces together are the observation $o_i(t)$
+  of agent $a_i$, and it is built the same way for every controller.'' The observation function (in the
+  learning section) gives $o_i(t)$ for the decentralised controller only, $(s_t,i)$ for the centralised one and
+  $(s^{(q)}_t,i)$ for the section-based one, and so does the notation table. See Part~3.
+\end{enumerate}
+
+\subsection*{5.3.3 The network}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \should{} \emph{One name for one idea.} ``Message'' means two things. The passing step of (5.15) is called
+  the message-passing step, and the messages between agents are called messages. The figure for the
+  decentralised controller says ``messages'' for the second. Proposal: call (5.15) ``the passing step'' and
+  keep ``message'' for what agents send each other. Gilmer et al. keep their own term when quoted.
+\item \should{} \emph{First use.} ``A controller without messages uses the mean over the vertices it owns
+  instead.'' ``Owns'' is not explained until 5.3.5. Proposal: ``\dots\ the mean over the vertices of its
+  window that it decides for''.
+\item \should{} \emph{First use.} ``Figure 5.10 shows the three heads.'' Heads, and above all the value head,
+  are not explained, only the caption says ``used only in training''. Proposal: ``A third head, used only in
+  training, estimates how much reward the agent can still expect.''
+\item \taste{} The two paragraphs on Gilmer et al.\ and Kipf and Welling carry two equations the reader does not
+  need to follow the thesis. Question in Part~3.
+\item \taste{} Four comparison paragraphs with Knippenberg et al., PRIMAL and Pham and Bera follow each other. One
+  paragraph ``what is borrowed and what is new'' would be easier to read.
+\end{enumerate}
+
+\subsection*{5.3.4 How agents choose}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \should{} \emph{Say it once.} ``The centralised and section-based controllers let the group choose one
+  after another. The decentralised controller lets every agent choose at the same time.'' The opening of 5.3
+  says this, with the reason (``so a later agent sees where the earlier ones are going''). Keep the opening,
+  cut the two sentences here. The first sentence of 5.3.4, ``It is the whole fleet \dots\ one agent'', also
+  repeats the opening.
+\item \should{} \emph{Say it once.} ``Write $s_t$ for the state of the warehouse at timestep $t$.'' $s_t$ is the
+  state of the Problem Formulation. Proposal: ``the state $s_t$ of the Problem Formulation holds \dots''
+\item \should{} \emph{Two readings.} ``Each agent runs the network on every vertex it can stand on'' can mean the
+  vertices it may move to or all vertices of its window. Proposal: ``on every vertex of its window''.
+\end{enumerate}
+
+\subsection*{5.3.5 The three controllers}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \should{} \emph{No side by side.} The reader meets the three controllers by name in the opening and
+  draws them only here, eleven pages later. A small table at the start gives what each decides for, sees and
+  in what order. Proposal in Part~2.
+\item \should{} \emph{Two readings.} Centralised paragraph: ``These controllers use no messages''. Only the
+  centralised controller has been described, so ``these'' points to a controller the reader has not met.
+  Proposal: ``The centralised and section-based controllers use no messages''.
+\item \should{} \emph{Empty sentence.} ``Figure 5.11 shows the order of the choices.'' Proposal: ``Figure~5.11
+  shows one policy that chooses for every agent in turn, so each agent sees the moves of the earlier ones.''
+\item \should{} \emph{Say it once.} The decentralised text says twice that agents get messages from near agents
+  (the added sentence before the figure and ``When messages are switched on, an agent also gets learned
+  messages\dots'' after it). Cut the second.
+\end{enumerate}
+
+\section*{Part 2. Larger changes}
+
+\paragraph{Opening of 5.3, the weights (finding 1).}
+Each controller makes its choice with a policy\old{ whose weights are fitted by training}\new{, a rule with
+many numbers in it, its weights. Training sets the weights}.
+
+\paragraph{5.3.2, window and field of view (finding 8).}
+The first paragraph already says ``the part of the warehouse the agent can see, its window, which depends on
+the controller''. Then, in the second paragraph:
+\old{First, what is around the agent. It sees every vertex within a fixed range, $d_{\mathrm{obs}}$, \dots\
+This part of the warehouse is its \emph{field of view}.}
+\new{First, what is around the agent. The simplest window is the \emph{field of view}. It holds every vertex
+within a fixed range, $d_{\mathrm{obs}}$, of travel cost along the aisles, and the edges between them. So the
+agent knows which moves are open nearby and which vertices another agent stands on. The decentralised
+controller uses this window. The other two use a larger one, described with them.}
+\old{The field of view is the window of the decentralised controller (Section~4.6.2). The section-based
+controller adds a strip past its zone \dots\ never cut at the zone edge.}
+
+\paragraph{5.3.5, a table at the start (finding 21).}
+\new{The three controllers differ in how much one decision covers, what it sees and how the agents choose.}
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & \new{Decides for} & \new{Sees} & \new{Agents choose}\\
+\midrule
+\new{Centralised} & \new{the whole fleet} & \new{the whole warehouse} & \new{one after another}\\
+\new{Section-based} & \new{the agents of one zone} & \new{the zone and its halo} & \new{one after another in a zone}\\
+\new{Decentralised} & \new{one agent} & \new{its field of view, and messages} & \new{all at once}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\new{Each row is described below. The halo and the messages are explained where they first matter.}
+
+\section*{Part 3. Questions}
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{Graph environment or warehouse.} Say ``the warehouse, the graph environment'' once in the
+  opening of 5.3 and keep both words, or rename the boxes ``Warehouse''. You chose ``Graph environment''
+  for the figures, so I propose the first.
+\item \textbf{What is $o_i(t)$ for the other two controllers.} Say in 5.3.2 that $o_i(t)$ is the decentralised
+  observation and that the other two read the same three pieces over a larger window, written $(s_t,i)$ and
+  $(s^{(q)}_t,i)$ in the learning section. Or call $o_i(t)$ the observation for all three and change the
+  observation function and the notation table. The code builds one observation per agent for every
+  controller, over a different window, which fits the second. I have not read \texttt{GAPS.md} on this.
+\item \textbf{Gilmer et al.\ and Kipf and Welling.} Keep the two comparison equations, shorten them to a
+  sentence each, or move them unchanged to the Background? Moved text keeps its words.
+\item \textbf{Pointers by number.} Apply finding 3 to the whole Method, or only to 5.3?
+\end{enumerate}
+\end{document}

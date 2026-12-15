@@ -1,0 +1,85 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,enumitem}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\title{Proposed move, the Gilmer and Kipf comparison from the Method to the Background}
+\date{9 December 2026, version 1}
+\begin{document}
+\maketitle
+
+\section*{How to read this}
+Part~1 says what moves and why. Part~2 shows both chapters after the move. \new{Green} is new text,
+\old{struck} text leaves its place, black text stays. Moved sentences keep their words. The thesis is not
+changed yet.
+
+\section*{Part 1. What moves and why}
+
+The end of \emph{How information passes} (Method, 5.3.3) has two paragraphs that compare the passing step with
+other work. One is on Gilmer et al.\ and one on Kipf and Welling. Each has a formula from the other paper. They
+break the explanation. The reader has just met the passing step with the toy example and the formula for
+$\mathrm{NBR}_r$ and $\mathrm{UPD}_r$, and two more formulas follow. The Background already has the idea in
+plain words (\emph{Graph neural networks}, message passing after Gilmer and the graph convolutional network
+after Kipf), so the two formulas extend what is there.
+
+\textbf{The text cannot move whole.} Each paragraph holds a sentence about this thesis. ``The passing step has
+the same form, with $\mathrm{NBR}_r$ in the role of $M_r$'', and ``It does not hold Kipf's layer exactly,
+because $\mathrm{NBR}_r$ does not see the degrees''. The Background comes before the Method and points back
+only. It cannot name $\mathrm{NBR}_r$ or the passing step. So the paragraphs are cut at the sentence. The
+sentences that state the two papers' formulas move to the Background with their words unchanged. The sentences
+that compare them with the passing step stay in the Method, with a few words that point back (in green).
+
+\section*{Part 2. Before and after}
+
+\subsection*{Background, \emph{Graph neural networks}}
+After the paragraph on the graph convolutional network, before ``A GNN can run over two kinds of graph'':
+
+\new{Gilmer et al.\ [cited as now] write one round of a message passing network as}
+\[
+  \new{m_v^{(r)} = \sum_{w \in N(v)} M_r\bigl(h_v^{(r-1)}, h_w^{(r-1)}, e_{vw}\bigr),
+  \qquad
+  h_v^{(r)} = U_r\bigl(h_v^{(r-1)}, m_v^{(r)}\bigr),}
+\]
+\new{with a message function $M_r$, an update function $U_r$ and edge features $e_{vw}$.}
+
+\new{van Knippenberg et al.\ use the graph convolution of Kipf and Welling,}
+\[
+  \new{h_v^{(r)} = \sigma\Bigl( W_r \sum_{w \in N(v) \cup \{v\}}
+    \frac{h_w^{(r-1)}}{\sqrt{\deg(v)\,\deg(w)}} \Bigr),}
+\]
+\new{with one weight matrix $W_r$ per layer and degrees counted with the vertex itself. Their layer also reads
+the cost of each edge.}
+
+\subsection*{Method, end of \emph{How information passes}}
+\old{Gilmer et al.\ write one round of a message passing network as [formula] with a message function $M_r$, an
+update function $U_r$ and edge features $e_{vw}$.} The passing step (5.15) has the same form\ \new{as the round
+of Gilmer et al.\ in the Background}, with $\mathrm{NBR}_r$ in the role of $M_r$ and the sum, and
+$\mathrm{UPD}_r$ in the role of $U_r$. It differs in three ways. It takes the mean over the neighbours where
+they take the sum. It has no edge features, which loses nothing here, because every edge of the generated
+warehouses costs 1 (Section~7.1 of the built PDF). And a vertex hears its neighbours along edges in both
+directions, so information also flows against one-way edges.
+
+\old{van Knippenberg et al.\ use the graph convolution of Kipf and Welling, [formula] with one weight matrix
+$W_r$ per layer and degrees counted with the vertex itself. Their layer also reads the cost of each edge.}
+The passing step has the same shape\ \new{as the layer of Kipf and Welling in the Background}, a weight for each
+neighbour and then an update. It does not hold Kipf's layer exactly, because $\mathrm{NBR}_r$ does not see the
+degrees. The model of this thesis learns $\mathrm{NBR}_r$ and $\mathrm{UPD}_r$ instead, so it can weigh a
+neighbour by its features, for example by whether an agent stands on it.
+
+\section*{Part 3. Questions}
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{The cut at the sentence.} Is it right that the comparison sentences stay in the Method? The
+  other way is to move them too and drop every mention of $\mathrm{NBR}_r$, which leaves the Background without
+  the point of the comparison.
+\item \textbf{Where in the Background.} I put the formulas after the graph convolutional paragraph, because the
+  second needs the first. If the Background is meant to stay formula free, they could go to a short
+  \emph{Message passing in detail} paragraph at the end of the section.
+\item \textbf{The cost of an edge.} ``Every edge \dots\ costs 1 (Section~7.1 of the built PDF)'' points to
+  the Implementation chapter from the Method, which is a forward reference, and it stays as it is. Say if it
+  should point back in words.
+\end{enumerate}
+\end{document}

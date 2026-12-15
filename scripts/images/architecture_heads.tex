@@ -1,0 +1,40 @@
+% Implementation, The network, figure 2 of 2. Score the moves, the three heads with their layers.
+% Same style as network_score (Method). No numbers, the widths are in the text. The message input is dashed
+% because it exists only with communication. Checked against models/base_model.py (score, score_wait, value_net,
+% each Linear, ReLU, Linear). The action mask and softmax are in the Method figure.
+% [A242] replaces the table tab:impl:parts and the earlier drawings (architecture_network*.tex, not used).
+% Build:  pdflatex -output-directory=../Images architecture_heads.tex   (copy to thesis/Images)
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=10mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sm/.style    = {font=\scriptsize, black!65, inner sep=2pt, align=center},
+}
+\newcommand{\nm}[2]{#1\\[-1pt]{\scriptsize #2}}
+\begin{document}
+\begin{tikzpicture}
+  \node[learn, minimum width=3.0cm, minimum height=19mm] (mv) at (6.4,0) {\nm{Move head}{Linear, ReLU, Linear}};
+  \node[learn, minimum width=3.0cm] (wt) at (6.4,-2.3) {\nm{Wait head}{Linear, ReLU, Linear}};
+  \node[learn, minimum width=3.0cm] (vl) at (6.4,-3.8) {\nm{Value head}{Linear, ReLU, Linear}};
+  \coordinate (m) at ($(mv.west)+(0,0.55)$);
+  \coordinate (v) at ($(mv.west)+(0,0)$);
+  \coordinate (a) at ($(mv.west)+(0,-0.55)$);
+  \draw[arr, dashed] (0,0|-m) -- node[sm, above=1pt, pos=0.0, anchor=south west]{message of the agent there} (m);
+  \draw[arr] (0,0|-v) -- node[sm, above=1pt, pos=0.0, anchor=south west]{vertex vector of the target} (v);
+  \draw[arr] (0,0|-a) -- node[sm, below=1pt, pos=0.0, anchor=north west]{agent vector} (a);
+  \fill (3.6,0|-a) circle (1.3pt);
+  \draw[arr] (3.6,0|-a) |- (wt.west);
+  \draw[arr] (3.6,0|-wt.west) |- (vl.west);
+  \fill (3.6,0|-wt.west) circle (1.3pt);
+  \draw[arr] (mv.east) -- node[sm, above=1pt]{move score} (10.3,0|-mv.east);
+  \draw[arr] (wt.east) -- node[sm, above=1pt]{wait score} (10.3,0|-wt.east);
+  \draw[arr] (vl.east) -- node[sm, above=1pt]{value estimate} (10.3,0|-vl.east);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,30 @@
+% One step of the loop for any controller (fig:controllerloop). Style of network_round.tex.
+% Build:  latexmk -pdf controller_loop.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt, align=center},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}
+  \node[learn, minimum width=4.6cm] (C) at (0,3.6) {Controller};
+  \node[agg, minimum width=3.6cm] (CR) at (0,1.8) {Conflict resolution};
+  \node[blk, minimum width=6.4cm] (E) at (0,0) {Graph environment};
+  \draw[arr] ($(E.north)+(-2.1,0)$) -- ($(C.south)+(-2.1,0)$) node[sh, pos=0.5, left] {view,\\reward $R_i$};
+  \draw[arr] (C) -- (CR) node[sh, pos=0.5, right] {moves $u_1,\dots,u_m$};
+  \draw[arr] (CR) -- (E) node[sh, pos=0.5, right] {moves that remain};
+  \node[sh, anchor=north] at (0,-0.9) {%
+    \legendbox{learn}{learned step}\quad
+    \legendbox{agg}{fixed rule}};
+\end{tikzpicture}
+\end{document}

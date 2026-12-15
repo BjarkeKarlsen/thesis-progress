@@ -1,0 +1,273 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,xcolor,enumitem,graphicx,float,booktabs,xparse,array}
+\usepackage[normalem]{ulem}
+\graphicspath{{../../../../thesis/Images/}{../../../scripts/Images/}}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\old}[1]{{\color{gray}\sout{#1}}}
+\newcommand{\tg}[1]{\textsuperscript{\textcolor{newc}{\scriptsize[#1]}}}
+\newcommand{\grpnote}[1]{\par\medskip\noindent\fbox{\parbox{0.94\linewidth}{\small\textcolor{orange!70!black}{#1}}}\par\medskip}
+% stand-ins for the thesis macros, so that this file builds on its own
+\newcommand{\nref}[1]{equation~\eqref{#1}}\newcommand{\Nref}[1]{Equation~\eqref{#1}}
+\makeatletter
+\let\oldref\ref
+\renewcommand{\ref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{\oldref{#1}}}
+\renewcommand{\eqref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{(\oldref{#1})}}
+\makeatother
+\newcommand{\citet}[1]{\textcolor{gray}{[#1]}}\newcommand{\citep}[1]{\textcolor{gray}{[#1]}}
+\newcommand{\Phii}{\Phi_i}
+\title{Reader check of Method 5.3.5 to the end, round two: the reward, the game, the ending, a table}
+\date{13 December 2026}
+\begin{document}
+\maketitle
+\section*{How to use this}
+This is round two of the reader check, items 3 to 6 and the small wordings left over from the first pass.
+\new{Green} is new text, \old{struck} text leaves, plain text stays. Each change carries a tag such as \tg{3.2}.
+Grey words in square brackets are references this file cannot resolve, they are fine in the thesis.
+Nothing in this file is applied yet.
+
+\begin{center}\small
+\begin{tabular}{@{}llp{9.5cm}@{}}
+\toprule
+Group & Tags & What it does \\
+\midrule
+3 & 3.1 to 3.6 & \emph{The reward}. Shaping is named before it is used, the dead ``This'' and ``first term'' are gone, every weight is introduced where it is first used, the detour argument is clearer. \\
+4 & 4.1 to 4.5 & \emph{The game}. The parts are told in words first and the tuple comes last. The observation space is explained. \\
+5 & 5.1 to 5.3 & \emph{What each controller gains from backing out}. The lock is introduced, RQ4 is named in words, the chapter gets a closing line. \\
+6 & 6.1 & A table of the three controllers, at the end of the controllers. \\
+7 & 7.1 to 7.5 & Small wordings of the controllers from the first pass. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\section*{Group 3. The reward}
+
+\subsection*{Progress and finishing}
+
+Progress is counted at every step, because the delivery bonus comes many steps later and the
+target is usually outside the field of view. \old{The reward of \citet{vanKnippenberg2021} has no
+such term.} \new{Paying for progress along the way is called reward shaping \citep{ng1999policy}.}\tg{3.1}
+
+Progress is measured by the distance left in the whole task. Before pickup that is the distance
+to where the agent picks up, plus the trip on to where it delivers. After pickup it is the
+distance to where it delivers. The two agree at the pickup, so the measure does not jump when
+the target switches. The \emph{pickup time} $t_j^{\mathrm{pickup}}$ is the step the agent first reaches $s_j$. For agent $a_i$ serving task $\tau_j$, the \emph{progress potential} is
+minus this distance,
+\begin{equation}
+  \Phi_i(t) =
+  \begin{cases}
+    -\bigl(d_G(\ell_i(t), s_j) + d_G(s_j, g_j)\bigr), & t < t_j^{\mathrm{pickup}}, \\
+    -d_G(\ell_i(t), g_j), & t \ge t_j^{\mathrm{pickup}}.
+  \end{cases}
+  \label{eq:taskpotential}
+\end{equation}
+The agent is paid the change of this potential from one step to the next,
+$\gamma\Phi_i(t+1) - \Phi_i(t)$, where $\gamma < 1$ is the discount that weighs later rewards
+less. A step that shortens the distance left pays and a step that lengthens it costs. \new{This payment is the progress term of the reward.}\tg{3.2}
+
+\old{The first term counts progress only within the task the agent serves at $t$. The step that
+finishes the task ends at potential $0$. A task handed out on that same step starts counting on
+the next step, from its own start. So no step ever charges an agent for the distance of a new
+task, and an agent with no task gets no shaping. Formally, $\Phi_i(t+1)$ is taken as $0$ when
+$a_i$ serves no task or another task at $t+1$, and the first term is $0$ when $a_i$ serves no
+task at $t$. Over one task an agent therefore earns about the task's length from shaping, plus
+the delivery bonus at the end.}
+
+\old{This matters because an agent can avoid a charge on finishing by never finishing. If a new
+task's distance were charged on the step it is handed out, delivering would cost about the
+length of the next task at once, which can be more than the delivery bonus. Within a task the
+first term is potential-based shaping \citep{ng1999policy}, so there it does not change which
+behaviour is best.}
+
+\new{The progress term must not charge an agent for the distance of a task it has only just been given. If it did, an agent could avoid a charge on finishing by never finishing, because delivering would cost about the length of the next task at once, which can be more than the delivery bonus $n_{\mathrm{deliver}}$. So progress is counted only within the task the agent serves at $t$. The step that finishes the task ends at potential $0$. A task handed out on that same step starts counting on the next step, from its own start. Formally, $\Phi_i(t+1)$ is taken as $0$ when $a_i$ serves no task or another task at $t+1$, and the whole payment is $0$ when $a_i$ serves no task at $t$. Over one task an agent therefore earns about the task's length from progress, plus the delivery bonus at the end.
+
+Within a task the progress term is potential-based shaping \citep{ng1999policy}, so there it does not change which behaviour is best.}\tg{3.3}
+
+\grpnote{The sentence on the reward of van Knippenberg is struck (3.1), it only said what the other work lacks. Why this order. The reason (never finishing) now comes before the rule that answers it, as the style notes ask. ``The first term'' pointed at an equation shown a page later, so it is named ``the progress term'' and given its name in 3.2. ``Shaping'' is named once in 3.1 and used afterwards. The sentence ``So no step ever charges...'' said what the new first lines say, so it is cut. The weight $n_{\mathrm{deliver}}$ is named here, where the bonus first matters.}
+
+\subsection*{What a step costs}
+
+Every move costs $c_{\mathrm{move}}$, with or without a task, so an agent with no reason to move
+stays put. \old{The step costs are those of \citet{vanKnippenberg2021}, which they set from common
+practice and which are taken as they are.}\tg{3.4}
+
+Standing still costs time, and the reward says so. An agent that serves a task and stands still
+pays the wait cost $c_{\mathrm{wait}}$, whether it chose to wait or was overridden. \old{It is the
+same standing still that the blocked indicator $\omega_j(t)$ of~\eqref{eq:blocked} counts for
+the task, and a free agent pays nothing. Being overridden therefore costs
+$c_{\mathrm{wait}} + n_{\mathrm{override}}$ and a chosen wait costs $c_{\mathrm{wait}}$ alone, so
+a chosen wait is never dearer than being overridden.}\new{It is the same standing still that the Problem Formulation counts as blocked time for the task, and a free agent pays nothing. Being overridden costs more. It adds the override cost $n_{\mathrm{override}}$, so it costs $c_{\mathrm{wait}} + n_{\mathrm{override}}$, and a chosen wait costs $c_{\mathrm{wait}}$ alone. So a chosen wait is never dearer than being overridden. The move and wait costs are those of \citet{vanKnippenberg2021}, which they set from common practice and which are taken as they are.}\tg{3.4}
+
+There is no collision penalty, unlike \citet{vanKnippenberg2021}. There a collision happens and
+ends the episode, so the penalty is what keeps agents apart. Here conflict resolution turns every
+clashing move into a wait, so no collision ever happens. Without a penalty, though, a refused
+move would cost exactly what a chosen wait costs, and the reward would never show the agent that
+it asked for a vertex that was taken. The override term puts that cost on the agent whose move
+is refused. It only has to make an override dearer than a chosen wait, which any positive weight
+does. A centralised agent never pays the override term, because the claim mask keeps its moves
+apart. A section-based agent pays it only at the border between two zones, and a decentralised
+agent at any clash.
+
+\old{With a discount close to one, the shaping term pays about one for a step that shortens the
+distance left in the task and charges about one for a step that lengthens it. The wait cost is
+set above the move cost. Along a route the shaping terms add up to about the potential at the
+end minus the one at the start, so what is left are the step costs. A detour of $k$ extra steps
+costs about $k\,c_{\mathrm{move}}$, and waiting $k$ steps for the same delay costs
+$k\,c_{\mathrm{wait}}$. The detour is the cheaper of the two. So $c_{\mathrm{wait}}$ makes
+standing still dearer than moving, rather than making an agent yield.}
+
+\new{With a discount close to one, the progress term pays about one for a step that shortens the distance left in the task and charges about one for a step that lengthens it. Along a route these payments add up to about the potential at the end minus the one at the start, the same for every route. So what is left are the step costs. Take a delay of $k$ steps. Going round costs about $k\,c_{\mathrm{move}}$, and waiting for the same delay costs $k\,c_{\mathrm{wait}}$. The wait cost is set above the move cost, so going round is the cheaper of the two. The wait cost makes standing still dearer than moving. It does not tell an agent to give way.}\tg{3.5}
+
+The crowding term charges an agent \new{$n_{\mathrm{crowd}}\,\delta_i(t)$,} in proportion to how full its field of view is,
+$\delta_i(t)$~\eqref{eq:congestion}. The network already sees $\delta_i(t)$, but seeing a crowd
+does not make it costly, and the term does. \old{It is read at the step the move is chosen in, so a
+move changes only the next step's charge.}\new{The charge at a step uses the crowding before the move, so a move shows up in the charge of the next step.}\tg{3.6} Even within a task it can change which behaviour is
+best, and that is accepted because it gives the policy a direct signal to avoid crowds.
+
+\grpnote{3.5 is the one place the reasoning changed in substance. The old last sentence said ``rather than making an agent yield'', and the reader has no picture of yielding at this point. The new last two sentences say what the wait cost does and what it does not do. The argument itself is the old one. No numbers are added, they wait for the Experiments table. 3.4 moves the sentence on van Knippenberg to after both costs exist and drops the equation pointer to \texttt{eq:blocked}.}
+
+\newpage
+\section*{Group 4. The game}
+
+\subsection*{The game}
+
+\textbf{The problem.} The eight-part tuple comes first and its parts are explained afterwards, and the observation space $\Omega_i$ is never explained. The new order tells each part in words and puts the tuple last. The text of each part stays, except where tagged.
+
+Except under the centralised controller, an agent neither sees the whole warehouse nor knows
+what every other agent will do. A partially observable stochastic game is the standard model of
+this situation \citep{hansen2004posg}, so the learning problem is written as one. \old{Formally, the
+learning problem is [the tuple, moved to the end]}\new{It has eight parts, and the equation at the end of this subsection lists them. The agents, the states and the actions are the ones of the Problem Formulation, and the discount $\gamma$ is the one of the reward.}\tg{4.1}
+
+The reward of agent $a_i$,
+$R_i : \mathcal{S} \times \mathcal{U}_1 \times \dots \times \mathcal{U}_m \times \mathcal{S} \to \mathbb{R}$,
+takes the state before the step, the joint action and the state after it. \old{The agents, the states
+and the actions are the ones of the Problem Formulation.}\tg{4.1}
+
+The policy says what each agent tries to do. From what the agent sees it gives a probability to
+each legal action, and one action is drawn.
+
+The transition rule $P$ says what then happens to the warehouse. It applies everything that is
+not an agent's choice. \old{These are the stages of Figure~\ref{fig:methodloop} other than the choice
+of moves.}\new{These are all the stages of one step except the choice of moves, that is, orders to tasks, task assignment, resolving clashes, the environment step and placing arriving stock (Figure~\ref{fig:methodloop}).}\tg{4.2} The result is the next state $s_{t+1}$. Its randomness is the arrival of orders and the
+dock drawn for each shipment and put-away. Moves have no randomness, so the same state and joint
+action always move the agents in the same way. Formally, $P(s' \mid s_t, u_t)$ is the probability
+that the next state is $s'$.
+
+\old{What an agent sees is the observation function. It is the same for every controller, and only the window inside the observation changes with the controller. Formally, the \emph{observation function} is}
+\new{What an agent sees is the observation of the previous subsection. The \emph{observation space} $\Omega_i$ is every observation agent $a_i$ can receive, and the \emph{observation function} gives the one it receives. Formally, the observation function is}\tg{4.3}
+\begin{equation}
+  O_i(s_t) = o_i(t), \quad \text{with } o_i(t) \text{ as in \eqref{eq:observation}}.
+  \label{eq:obsfunction}
+\end{equation}
+It is deterministic, so the same state always gives the same observation.
+Figure~\ref{fig:controllers-example} shows what each controller sees on the same small graph.
+Messages \old{(Section~\ref{sec:method:model})} and the moves of earlier agents
+\old{(Section~\ref{sec:method:choosing})} are inputs of the policy and not part of the observation
+function.\tg{4.3}
+
+\new{Put together, the learning problem is}\tg{4.1}
+\begin{equation}
+  \mathcal{M} = \bigl( \mathcal{A},\, \mathcal{S},\, \{\mathcal{U}_i\}_{i=1}^{m},\,
+                       P,\, \{\Omega_i\}_{i=1}^{m},\, \{O_i\}_{i=1}^{m},\,
+                       \{R_i\}_{i=1}^{m},\, \gamma \bigr).
+  \label{eq:posg}
+\end{equation}
+
+\subsection*{The opening of Learning}
+
+Each learned controller trains one policy, shared by all the agents it decides for.
+Each storage rule gets its own policy, trained under the same rule it is tested with, because a
+warehouse would train its fleet under the rule it runs. \new{So each pair of controller and storage rule has a policy of its own.}\tg{4.4} The gain of one storage rule over another
+then compares two whole systems, storage rule and policy together, and part of it can come from
+training.
+
+\grpnote{4.1 keeps every old sentence, it only changes the order and adds the one that announces the eight parts. 4.3 removes the repeat of ``only the window changes'', which 5.3.2 already says, and the two section pointers. I did not count the policies (the decentralised controller with and without messages makes the count depend on a choice), so 4.4 says ``each pair'' and no number. The notation row for $\Omega_i$ is already in \texttt{A.Notation.tex}.}
+
+\newpage
+\section*{Group 5. The ending}
+
+\subsection*{What each controller gains from backing out}
+
+\old{In the lock at a workstation (Section~\ref{sec:conflict-resolution}), the agent at the
+workstation can leave only onto the vertex in front of it, where the agent that wants the
+workstation stands. Nobody moves, and the lock ends only when one of them chooses to back out.}\new{A lock can form at a workstation (Section~\ref{sec:conflict-resolution}). The agent at the workstation can leave only onto the vertex in front of it, where the agent that wants the workstation stands. Nobody moves, and the lock ends only when one of them chooses to back out.}\tg{5.1}
+No rule makes it do so, so what each controller gains from backing out decides whether it
+learns to.
+
+The override flag that conflict resolution sets enters the reward as the override term, so an
+agent pays for a move that was refused. Whether a learned controller learns to back out depends
+on its credit. A decentralised agent's credit is its own reward only, so it gains nothing when
+it backs out for another agent. The section-based and centralised controllers share the credit
+of their group, so they have a reason to learn it. A message can tell a decentralised agent that
+another agent is stuck, but it does not change the agent's reward, so backing out still gains it
+nothing. Whether messages make the lock rarer is part of \old{RQ4.}\new{the research question on messages between agents.}\tg{5.2}
+
+\new{This completes the design of the three controllers and of how they learn. The Implementation chapter says how it is built, and the Experiments chapter how it is tested.}\tg{5.3}
+
+\grpnote{5.1 says that a lock can form before it describes one, since the term is only defined in the Problem Formulation. 5.3 is the only closing line the chapter would have. Please check the chapter order, because the Implementation is being rewritten and I name it as the next chapter.}
+
+\section*{Group 6. A table of the three controllers}
+
+\new{Placed at the end of the decentralised controller, before the bridge to the reward. The sentence in the text:} \new{The three controllers differ in what they see, when they choose and whose reward they share. Table~\ref{tab:controllers} sets them side by side.}\tg{6.1}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\setlength{\heavyrulewidth}{1.2pt}
+\setlength{\lightrulewidth}{0.3pt}
+\caption{\new{The three controllers side by side.}}
+\label{tab:controllers}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.5cm}@{}}
+\toprule
+ & \textbf{Centralised} & \textbf{Section-based} & \textbf{Decentralised} \\
+\midrule[\heavyrulewidth]
+Window & the whole warehouse & the zone and its halo & the field of view \\
+\midrule
+Choose & one at a time, the whole fleet & one at a time in each zone, the zones together & all agents at once \\
+\midrule
+Sees earlier moves & of every agent before it & of the agents before it in its zone & none \\
+\midrule
+Mean term of the readout & mean over all vertices & mean over the zone's vertices & mean of messages, or none \\
+\midrule
+Messages & none & none & optional \\
+\midrule
+Credit group & the whole fleet & the agents in the zone & the agent alone \\
+\midrule
+Overridden by conflict resolution & never & at a zone border & at any clash \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\grpnote{Every cell is a statement the Method already makes, in the controller subsections, the readout paragraph, the credit and the reward. Nothing new is claimed. The credit row is the one that comes from Learning, so the table reads ahead by one row. The caption has five words. The table is \texttt{\textbackslash footnotesize}, one step below the \texttt{\textbackslash small} of the storage rule table, with a thick top rule, a thick rule under the heads and thin rules between the rows. The thesis already has tables at \texttt{\textbackslash small} and \texttt{\textbackslash footnotesize}, so the size is allowed.}
+
+\section*{Group 7. Small wordings from the first pass}
+
+\textbf{Centralised controller.}
+
+The \old{order}\new{priority order}\tg{7.1} only splits that choice into steps, so the controller is still central, though an agent late in the order only gets what the earlier agents left.
+
+\old{It does not say which agent chose which vertex}\new{The mean does not say which agent chose which vertex}\tg{7.2}, so the network cannot use every detail of the earlier choices, but the claim mask still stops every collision.
+
+These controllers use no messages, so the mean takes the place of the message term in the readout. Formally, with $V_i^{\mathrm{pool}}$ the vertices the controller \old{owns}\new{decides for}\tg{7.3}, the \emph{pooled readout} \new{is the mean term $\bar h_i$ of the readout, here taken over vertices and not over messages,}\old{is}\tg{7.3}
+\begin{equation}
+  \bar h_i(t) = \frac{1}{|V_i^{\mathrm{pool}}|}
+    \sum_{v \in V_i^{\mathrm{pool}}} h_v^{(L)} .
+\end{equation}
+
+\textbf{Decentralised controller.}
+
+There is no claim mask, and no vertex is ever claimed, so the third vertex feature is always \old{no}\new{0}\tg{7.4}. Conflict resolution \old{does not carry out a clashing move}\new{turns a clashing move into a wait}\tg{7.5}.
+
+\section*{Questions for the author}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Gilmer in the centralised paragraph.} The sentence ``It is the readout over all vertices of Gilmer et al.\ in its simplest form'' interrupts the explanation and the citation is not needed for the reader. I did not cut it, because the source credit may matter to you. Cut or keep?
+\item \textbf{The table.} Are the seven rows the right ones? Is it right to put it after the decentralised controller, or should it open the controllers instead?
+\item \textbf{The closing line (\tg{5.3}).} Is the order Implementation then Experiments right, and do you want a closing line at all, or should the chapter end on the lock?
+\item \textbf{Opening of the decentralised controller.} It spends its first sentences on the arrows of the figure, not on the idea. I left it, because it is the figure's own note. Do you want the idea first and the arrows after?
+\item \textbf{Apply.} Say which groups to apply. If all, I apply them in one step, log them as [A232] and rebuild.
+\end{enumerate}
+\end{document}

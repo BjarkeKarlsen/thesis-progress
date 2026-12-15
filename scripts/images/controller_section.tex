@@ -1,0 +1,50 @@
+% Section-based controller (fig:controllersec) in the style of network_round: pale fills, thick arrows, a legend.
+% Layout as architecture_compact: controllers in a row, conflict resolution then the Environment,
+% the view on the outer sides, a zoom from the first controller to the order of its decisions.
+% Build:  latexmk -pdf controller_section.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}
+  % controllers in a row
+  \node[learn, minimum width=2.4cm] (C1) at (5.4,4.4) {Controller\\zone $Y_1$};
+  \node[learn, minimum width=2.4cm] (C2) at (8.4,4.4) {Controller\\zone $Y_2$};
+  \node[sh] at (10.45,4.4) {\large$\cdots$};
+  \node[learn, minimum width=2.4cm] (Cp) at (12.5,4.4) {Controller\\zone $Y_p$};
+  % conflict resolution and the environment
+  \node[agg, minimum width=4.4cm] (CR) at (8.9,2.1) {Conflict resolution};
+  \node[blk, minimum width=9.6cm] (E) at (8.9,0) {Graph environment};
+  % the view up the outer sides, the moves into conflict resolution
+  \draw[arr] ($(E.north -| C1)+(-0.7,0)$) -- ($(C1.south)+(-0.7,0)$);
+  \draw[arr] ($(E.north -| Cp)+(0.7,0)$) -- ($(Cp.south)+(0.7,0)$) node[sh, pos=0.5, right] {zone and halo};
+  \draw[arr] ($(C1.south)+(0.6,0)$) |- (CR.west);
+  \draw[arr] (C2.south) -- (C2.south |- CR.north);
+  \draw[arr] ($(Cp.south)+(-0.6,0)$) |- (CR.east);
+  \draw[arr] (CR) -- (E);
+  % the zoom from controller 1
+  \node[learn, minimum width=2.4cm] (d1) at (1.6,4.4) {choose for\\agent 1};
+  \node[learn, minimum width=2.4cm] (d2) at (1.6,1.9) {choose for\\agent 2};
+  \draw[arr] (d1) -- (d2) node[sh, pos=0.5, right] (em) {earlier moves};
+  % 2026-12-14 the label is inside the zoom frame, so the dashed lines no longer cross it
+  \node[draw=black!70, thick, inner sep=7pt, fit=(d1)(d2)(em)] (Zm) {};
+  \draw[dashed, thick, black!70] (C1.north west) -- (Zm.north east);
+  \draw[dashed, thick, black!70] (C1.south west) -- (Zm.south east);
+  % legend
+  \node[sh, anchor=north] at (7.2,-1.0) {%
+    \legendbox{learn}{learned step}\quad
+    \legendbox{agg}{fixed rule}};
+\end{tikzpicture}
+\end{document}

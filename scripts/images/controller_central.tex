@@ -1,0 +1,44 @@
+% Centralised controller (fig:controllercen), same style and layout as controller_section.tex. in the style of network_round: pale fills, thick arrows, a legend.
+% Layout as architecture_compact: controllers in a row, conflict resolution then the Environment,
+% the view on the outer sides, a zoom from the first controller to the order of its decisions.
+% Build:  latexmk -pdf controller_section.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  msg/.style   = {{Stealth[length=2mm]}-{Stealth[length=2mm]}, thick, black!75, dashed},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}
+  \node[learn, minimum width=4.6cm] (C) at (8.9,4.4) {Controller};
+  \node[agg, minimum width=3.6cm] (CR) at (8.9,2.1) {Conflict resolution};
+  \node[blk, minimum width=9.6cm] (E) at (8.9,0) {Graph environment};
+  \draw[arr] ($(E.north -| C)+(-2.0,0)$) -- ($(C.south)+(-2.0,0)$);
+  \draw[arr] (C.south) -- (CR.north);
+  \draw[arr] (CR) -- (E);
+  \node[learn, minimum width=2.4cm] (d1) at (1.6,4.4) {choose for\\agent 1};
+  \node[learn, minimum width=2.4cm] (d2) at (1.6,2.4) {choose for\\agent 2};
+  \node[sh] (dd) at (1.6,1.2) {\large$\vdots$};
+  \node[learn, minimum width=2.4cm] (dm) at (1.6,0) {choose for\\agent $m$};
+  \draw[arr] (d1) -- (d2) node[sh, pos=0.5, right] {earlier moves};
+  \draw[arr] (d2) -- (dd.north);
+  \draw[arr] (dd.south) -- (dm);
+  \coordinate (pad) at (3.4,1.2);
+  \node[draw=black!70, thick, inner sep=7pt, fit=(d1)(d2)(dm)(pad)] (Zm) {};
+  \draw[dashed, thick, black!70] (C.north west) -- (Zm.north east);
+  \draw[dashed, thick, black!70] (C.south west) -- (Zm.south east);
+  \node[sh, anchor=north] at (7.2,-1.0) {%
+    \legendbox{learn}{learned step}\quad
+    \legendbox{agg}{fixed rule}};
+\end{tikzpicture}
+\end{document}

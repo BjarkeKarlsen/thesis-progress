@@ -1,0 +1,277 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,xcolor,enumitem,graphicx,float,booktabs,xparse,array}
+\usepackage[normalem]{ulem}
+\graphicspath{{../../../../thesis/Images/}{../../../scripts/Images/}}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\old}[1]{{\color{gray}\sout{#1}}}
+\newcommand{\tg}[1]{\textsuperscript{\textcolor{newc}{\scriptsize[#1]}}}
+\newcommand{\grpnote}[1]{\par\medskip\noindent\fbox{\parbox{0.94\linewidth}{\small\textcolor{orange!70!black}{#1}}}\par\medskip}
+% stand-ins for the thesis macros, so that this file builds on its own
+\newcommand{\nref}[1]{equation~\eqref{#1}}\newcommand{\Nref}[1]{Equation~\eqref{#1}}
+\makeatletter
+\let\oldref\ref
+\renewcommand{\ref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{\oldref{#1}}}
+\renewcommand{\eqref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{(\oldref{#1})}}
+\makeatother
+\newcommand{\citet}[1]{\textcolor{gray}{[\detokenize{#1}]}}\newcommand{\citep}[1]{\textcolor{gray}{[\detokenize{#1}]}}
+\newcommand{\Phii}{\Phi_i}
+\title{Reader check of the Experiments chapter, version 2}
+\date{14 December 2026}
+\begin{document}
+\maketitle
+\section*{How to use this}
+This is the reader check of \texttt{5.Experiments.tex}, read by someone who has only read the chapters before it.
+\new{Green} is new text, \old{struck} text leaves, plain text stays. Each change carries a tag such as \tg{2.3}.
+Grey words in square brackets are references this file cannot resolve. Nothing here is applied yet.
+Version 2 folds in the author's answers of 14 December. Where a reason is still missing, it is marked \textbf{OPEN} and listed in the questions.
+Only the changed passages are shown, the rest of the chapter stays as it is. The next free tag is A244 (A243 is the new Introduction).
+
+\begin{center}\small
+\begin{tabular}{@{}llp{9.3cm}@{}}
+\toprule
+Group & Tags & What it does \\
+\midrule
+1 & 1.1 to 1.4 & \emph{Opening and factors}. One promise instead of two, the three value claims become one, the Token Passing paragraph is split. \\
+2 & 2.1 to 2.6 & \emph{Warehouses, orders, load, training}. Forward pointers go, the warm-up is said once, the training paragraph is cut into parts. \\
+3 & 3.1 to 3.6 & \emph{Measures}. Dead ``It'' and ``therefore'', the table made complete, the decision time equation matches how it is timed. Lost units, stalls and locks are defined in the setup. \\
+4 & 4.1 to 4.4 & \emph{Judging a condition}. The keep-up check is told once, the gain test opens with what is done. \\
+5 & 5.1 to 5.7 & \emph{Results}. A roadmap, the locks under their own heading, dead ``both fleets'', two captions, the sentence on locked seeds. \\
+8 & 8.1 to 8.5 & \emph{The new research questions} of [A243]. The opening, the mapping and the hypotheses use the new words, how much and how. \\
+6 & 6.1 to 6.3 & \emph{Costs and ending}. The hardware caveat in the text, a closing line to the Discussion. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\section*{Group 1. Opening and factors}
+
+\subsection*{The opening}
+\old{Section~\ref{sec:objective} defines the measure used to compare configurations.
+This section describes how that measure is estimated, the warm-up period, the
+measured window, the test seeds, and the aggregation across seeds.}\tg{1.1}
+
+\new{The Problem Formulation defines what is measured. This chapter says how it is measured and what was found.}\tg{1.1}
+The experiments test whether moving stock in response to traffic shortens
+service time, and for which controllers. Each research question becomes
+one comparison between runs that face the same order stream and differ in
+one factor only. This section also states the factors, the instances, how
+the three learned controllers are trained, the measures and the order in which a
+condition is measured.
+
+\old{Every value used here has a source. Appendix~\ref{app:params} lists the values of
+the storage rules, the reward, the network and the training, and
+Appendix~\ref{app:instances} those of the warehouse and the evaluation.}
+\new{Appendix~\ref{app:params} lists the values of the storage rules, the reward, the network and the training, and Appendix~\ref{app:instances} those of the warehouse and the evaluation. Each came from a sweep of Token Passing or from a cited source, and none was tuned for one controller.}\tg{1.2}
+
+\subsection*{Token Passing as the reference}
+Token Passing (Section~\ref{sec:impl:reference}) is the classic planner
+the learned controllers are measured against, not a fourth controller. \old{A
+stronger classic planner exists, so Token Passing is the reference the learned
+controllers are compared with, not the best a classic planner can do.}\tg{1.3} \new{It is not the best a classic planner can do.}\tg{1.3} It
+runs under every storage rule at the load, so its gain can be set next
+to theirs.
+
+\new{Because it needs no training, Token Passing also sets values the design needs.}\tg{1.3}
+\old{Because it needs no training, it also sets values the design
+needs.} A load sweep of Token Passing under fixed storage sets the load
+of each fleet (Appendix~\ref{app:load}), and sweeps of it set the storage
+period and the pallet size (Appendix~\ref{app:storagecal}). \new{The weight $\beta$ in the shelf score of congestion-aware storage is 1, so that a step stood still counts as a step of travel. It is not tuned.}\tg{1.3}
+\old{The weight $\beta$ of
+congestion-aware storage is 1, so that a step stood still counts as a step of
+travel. It is set to 1 to keep it simple and is not tuned.}
+\old{Its gain from demand storage is read with its workstation wait in mind (Section~\ref{sec:impl:reference}).}\tg{1.4}
+\new{Token Passing's gain from demand storage is read with its workstation wait in mind (Section~\ref{sec:impl:reference}).}\tg{1.4}
+
+\old{A result compares the controllers as a whole, so it cannot say which of their three differences caused it, the window, the order of choosing or the credit.}\tg{1.4}
+\new{A result compares the controllers as a whole, so it cannot say which of their three differences caused it, the window, the order of choosing or the credit (Table~\ref{tab:controllers}).}\tg{1.4}
+
+\grpnote{1.1 the two openers made the same promise, so there is one. The title says ``Motivation'' and gives none, I left the title, say if you want it renamed ``Setup''. 1.2 replaces the claim ``Every value has a source'', which was said again at the end of Training and at the weight $\beta$. 1.3 says once that Token Passing is not the best planner and names $\beta$ as the weight of the shelf score. 1.4 gives the dead ``Its'' its owner and points to the table of the controllers. The factor table says ``each at its load'' before the load is defined, I add ``(set below)'' in its cell.}
+
+\section*{Group 2. Warehouses, orders, load, training}
+
+\subsection*{Orders and the starting stock}
+The orders do not depend on where the stock is. Every timestep draws the
+same random numbers whatever is in stock, so the same orders arrive under
+every controller and storage rule\old{, which makes the paired comparison of
+\nref{eq:rqformal} fair}\new{. Later, a comparison of two runs on one seed can then be paired}\tg{2.1}. The stock only decides which shelf a line is
+picked from \nref{eq:pickuprule}, and whether it waits for stock first.
+
+\old{Drawing the workstation per line instead made the shelves demand storage ranks best hardly closer than an average shelf (Appendix~\ref{app:demand:workstation}).}
+\new{Drawing the workstation for each line instead would have spread an order over several categories. The shelves that demand storage ranks best would then be hardly better than an average shelf (Appendix~\ref{app:demand:workstation}).}\tg{2.2}
+
+\old{Training and evaluation start the same way, so the controller learns on the
+kind of warehouse it is judged on. An evaluation run lasts 10000 steps.
+Its first 5000 steps are the warm-up (Appendix~\ref{app:horizon}). The episodes of the first stage of training are shorter, 2000 steps.}
+\new{Training and evaluation start the same way, so the controller learns on the kind of warehouse it is judged on.}\tg{2.3}
+
+\subsection*{The load}
+\old{The experiments therefore use a load in between, 0.6 of the highest rate at which Token Passing keeps up under fixed storage, as the keep-up check below counts it. It is 0.09, 0.18, 0.3 and 0.6 order lines per step for 8, 16, 32 and 64 agents}
+\new{The experiments therefore use a load in between. The load factor is 0.6 of the highest rate at which Token Passing keeps up under fixed storage. That gives 0.09, 0.18, 0.3 and 0.6 order lines per step for 8, 16, 32 and 64 agents}\tg{2.4}
+(Appendix~\ref{app:load}). The keep-up check is set out further on.
+
+\subsection*{Training, in parts}
+\new{The long paragraph is cut into the pieces it already has. Wording is kept, only the cuts and the lead-ins are new.}\tg{2.5}
+
+\new{\textbf{Seeds and checkpoint.}} Each seed is its own warehouse. Before any run starts the seeds are split three ways. Training seeds are played in training, validation seeds choose the checkpoint and test seeds give the results. \dots\ [the checkpoint choice of lines 235 to 242 follows here, the sentence on the training return stays here and is cut in Results]
+
+\new{\textbf{No stop on jams.}} No run is stopped when agents jam. \old{In an early run a policy recovered from stops of 94 and 223 steps, so a stop would have cut runs that recover.} A stop would also make a jam cheaper, because the penalty for a refused move ends with the run. A jam is therefore seen in full, in training and in the test.\tg{2.5} \dots
+
+\new{\textbf{Two stages.}} At 16 agents, the fleet of the main results, training has two stages, \dots\ [lines 213 to 221 unchanged]
+
+\new{\textbf{Twelve policies and the test of scale.}} Each controller and storage rule has one training run, and the decentralised controller is trained with and without messages, so twelve policies are trained, all at 16 agents and at the load of that fleet.\tg{2.6} \dots\ [lines 224 to 234 unchanged]
+
+\old{No value is tuned for one controller. Every value in Tables~\ref{tab:storageparams}, \ref{tab:rlparams} and~\ref{tab:trainparams} was set once, before any learned controller was trained, and every controller trains with the same values. The storage values come from sweeps of Token Passing, the learning values from cited sources, and the reward weights are set without a test (Appendix~\ref{app:params}).}
+\new{Every value in the tables of Appendix~\ref{app:params} was set once, before any learned controller was trained. The reward weights are set without a test.}\tg{2.6}
+
+\grpnote{2.1 and 2.3 remove a forward pointer and a third telling of the warm-up (it stays at the warm-up paragraph, 5000 of 10\,000). 2.2 turns an unreadable clause into two plain sentences, the reason was already in the appendix. 2.4 gives the first 0.6 a name, so it is not confused with the 0.6 order lines per step of the 64-agent fleet. 2.5 cuts the 46-line paragraph into four with short lead-ins, no wording moves. The early-run sentence is cut (author), the reason that a stop makes a jam cheaper stays. 2.6 names ``the load of that fleet'' and drops the sentence that repeated 1.2.}
+
+\newpage
+\section*{Group 3. The measures}
+
+\subsection*{Result and where the time goes}
+The service time of one task~\eqref{eq:servicetime} is the measure of \citet{ma2017lifelong_mapf}. \old{It still explains the result, and it is the measure their results are reproduced on (Appendix~\ref{app:repro:ma}).}\new{Its mean still explains the order result, and the results of that paper are reproduced on it (Appendix~\ref{app:repro:ma}).}\tg{3.1}
+
+Every timestep of a task's life belongs to exactly one of three parts. Before assignment the task waits for an agent. After assignment its agent either moves, which is travel, or stands still, which is blocked time. \old{Both cost the agent time. A planner that waits on purpose, such as Token Passing, still shows where agents queue, so both count.}\new{Travel and blocked time both cost the agent time. A planner that waits on purpose, such as Token Passing, shows where agents queue as blocked time, so blocked time counts too.}\tg{3.2} \old{The mean blocked time is also reported split into overridden and chosen waits. The three parts therefore add up to the service time.}\new{So the three parts add up to the service time.}\tg{3.2} This \emph{service-time split} traces a change in the result to the part that moved.
+
+\new{[After the equation for $W_T$:] The mean blocked time is also reported split into overridden waits, where conflict resolution replaced the move, and chosen waits, where the controller chose to wait.}\tg{3.2}
+
+\old{The wait before assignment grows when the fleet is too small for the load. It also holds any time an order waits for stock, which is reported on its own when it is not small.}\new{The wait before assignment grows when the fleet is too small for the load. It also grows while an order waits for stock, and that wait is reported on its own when it is not small.}\tg{3.3}
+
+\subsection*{Orders finished, crowding, decision time}
+\old{The number of orders finished per timestep is reported next to the number of tasks finished per timestep. That number counts tasks, and a storage rule that splits more order lines over several shelves finishes more tasks without serving more customers.}
+\new{The number of orders finished per timestep is reported next to the number of tasks finished per timestep, the throughput $\Lambda_T$ of the keep-up check. Tasks are not orders, and a storage rule that splits more order lines over several shelves finishes more tasks without serving more customers.}\tg{3.4}
+
+\old{In Figure~\ref{fig:crowding} the three agents read $0$, $0.25$ and $0.25$, so that timestep contributes about $0.17$.}\tg{3.4}
+
+\old{The \emph{mean decision time} $\kappa_T$ is the mean of $\kappa(t)$ over the steps, in seconds}\new{The \emph{mean decision time} $\kappa_T$ is the mean of $\kappa(t)$ over the timed steps, in seconds. The timed steps are the last 1000 of a run of 3000 steps, once the warehouse has filled (see Costs), so $T$ in the equation is 1000 here}\tg{3.5}, as \citet{ma2017lifelong_mapf} report it.
+
+\subsection*{Three measures that were only met in the Results}
+\new{New paragraph, Lost units. A fleet that falls behind can lose stock. Stock keeps arriving but is picked late, so the shelves fill up and some pallets fit on no shelf (Section~\ref{sec:pf:storagerule}). The share of arriving units that are lost is reported next to the served share.}\tg{3.6}
+
+\new{New paragraph, Stalls and locks. Two measures say that a fleet has jammed. A stall is a stretch after the warm-up in which no agent finishes a task for longer than a set length, 200 steps at 16 agents (Appendix~\ref{app:cal:stall}). It looks at the whole fleet, because one agent often waits by plan. The numbers of stalled runs are in Appendix~\ref{app:results:tests}. A lock is two agents on neighbouring vertices who both stand still, each holding its task, for 200 steps in a row. It needs only two agents. The measure only watches and never stops a run. The threshold is almost three times the longest wait of Token Passing, 74 steps at any fleet size, and was fixed before the learned runs were counted. Stops shorter than 200 steps show up in the blocked time.}\tg{3.6}
+\old{[the paragraph ``Stalls'' and the lock definition in Results, lines 513 to 521 and 668 to 684]}
+
+\new{[Table~\ref{tab:measures}: add the rows orders finished, throughput $\Lambda_T$, lost units, stalls and locks, backlog, and split the row for the three parts into travel, blocked time and the overridden/chosen split. The source cell of $\bar\zeta_T$ becomes ``order form of the service time of Ma et al., with orders as in Krnjaic et al.'', and the cell of the service-time split loses ``this thesis'' and says ``own split of the service time''.]}\tg{3.6}
+
+\grpnote{3.1 and 3.2 give the dead ``It'' and ``Both'' their subjects and move the overridden/chosen sentence after the equation, where it belongs, so ``add up'' follows. 3.3 replaces ``holds''. 3.4 names throughput where first used, and cuts the crowding example, the figure shows it. 3.5 is a real mismatch, the equation averages over T steps and the Costs text times the last 1000 of 3000, the text now says which steps. 3.6 moves lost units and the two jam measures to the setup so the Results do not define as they go, and says what a lock is once. Stalls are kept (author). Their numbers are in Appendix J, so the setup now says so in one sentence. The label of that table needs a check when applying.}
+
+\section*{Group 4. Judging a condition}
+
+\subsection*{The keep-up check, once}
+\old{The check counts every task the fleet finishes in the measured steps, also one released before them, so the measure is the share of the arriving work the fleet serves.}\tg{4.1}
+\old{A pick counts as released when its order arrives, also while its stock is not yet on a shelf, because the order is work the fleet owes.}\tg{4.1}
+\old{A fleet that fell behind is credited with the older tasks it finishes.}\tg{4.1}
+\new{[Keep the three paragraphs with their examples after the equation, starting ``The check counts every task\dots'' The first paragraph there loses its opening sentence, which only said it again. The two paragraphs and their numbers are unchanged.]}\tg{4.1}
+
+\old{The check compares it with the rate at which tasks were actually released in the run, not the expected rate, because orders arrive at random and one seed releases more than another.}
+\new{The check compares what the fleet finishes with what was actually released in the run, not with the expected rate, because orders arrive at random and one seed releases more than another.}\tg{4.2}
+
+\subsection*{The gain test, opening}
+\old{The thesis does not search for the best pair. It compares three rules under three controllers, each rule against fixed storage under the same controller.}
+\new{The experiments do not rank the nine pairs of a storage rule and a controller. The networks of the learned controllers are simple and were set once, so a ranking would say more about the networks than about storage. Each research question is one comparison, a rule against fixed storage under the same controller.}\tg{4.3}
+
+\new{\textbf{Problem Formulation, the line after \nref{eq:decisionproblem}.} Now: ``the problem is to find, among the nine pairs, one with the smallest expected mean service time''. Proposed: ``the question is how the expected mean service time differs among the nine pairs of a storage rule and a controller''. The $\arg\min$ display then becomes the expected mean service time of one pair, $\mathbb{E}[\bar\zeta_T(F,\pi)]$. The label \texttt{eq:decisionproblem} is cited in Appendix~H and is kept.}\tg{4.3b}
+
+\old{RQ3, the effect of scale, is read on the served share, as set out below.}
+\new{RQ3, the effect of scale, is read on the served share, as the mapping below says.}\tg{4.4}
+
+\new{In the mapping paragraph: Decision time is measured in its own runs, up to 128 agents, \textbf{[OPEN: why 128, question 6]} and is reported as a cost beside RQ3.}\tg{4.4}
+
+\grpnote{4.1 removes the repeat, which the file itself admitted in a comment. 4.2 stops calling the share ``throughput''. 4.3 says what is done and leaves a slot for the reason. The reason is the author's (simple networks, set once). 4.3b changes the Problem Formulation line so that it no longer poses a search. The Discussion paragraph of [A237] is the place for the longer argument. 4.4 names the ``mapping'' paragraph. Another \old{``So for the learned controllers training time and decision time are reported apart''} follows from nothing, I propose ``For the learned controllers, training time and decision time are reported apart.''}
+
+\newpage
+\section*{Group 5. Results}
+
+\new{[Opening, replacing ``The results are for 16 agents\dots'']}\tg{5.1}\\
+\old{The results are for 16 agents, the fleet whose controllers were trained in full in the time available.}
+\new{The main results are for 16 agents, the fleet whose controllers were trained in full in the time available. The other sizes are in the part on scale. The learned controllers come first, then the answer to each research question in turn, and last the cost.}\tg{5.1}
+
+\subsection*{Locks get their own heading}
+\old{[the definition of a lock, lines 668 to 684, which now sits in the setup]}\tg{5.2}\\
+\new{New heading: Locks. Locks are rare at 16 agents, except for the decentralised controller under fixed storage (Table~\ref{tab:exp:locks}). The centralised and section-based controllers and Token Passing never lock. Under fixed storage the 9 seeds where the decentralised controller locks serve 0.34 on average, and the 11 where it does not serve 0.24. What this means is left to the Discussion (it is already there, ``Why the learned controllers fall behind'').}\tg{5.2}\tg{5.3}
+
+\old{Heading: Why the count does not follow the mean.} \new{Heading: The count and the mean.}\tg{5.4} A run can serve less on average and still keep up on more seeds. \dots\ \old{Two controllers play the same 20 seeds, so the difference on each seed leaves out how hard the seed is.}\new{New heading: Paired by seed. Two controllers play the same 20 seeds, so the difference on each seed leaves out how hard the seed is.}\tg{5.4}
+
+\subsection*{RQ1, RQ2, RQ3}
+\old{Demand storage makes Token Passing's orders faster at both fleets (Table~\ref{tab:exp:rq1}).}
+\new{Demand storage makes Token Passing's orders faster at every size (Table~\ref{tab:exp:rq1}).}\tg{5.5}\\
+\new{A single pick gains less, 15\,\% at 16 agents [11.3, 18.3].}\tg{5.5}\ \new{In the Discussion, ``Why adaptation helps'': An order also waits for its last order line and its shipment, and demand storage acts on the picks, so an order gains more than a pick does.}\tg{5.5b}
+
+\new{[End of RQ1, storage adaptation:] For Token Passing the answer is yes, at every size. For the learned controllers the gain cannot be formed, and how much each policy serves is the only comparison.}\tg{5.5}
+
+\new{The position traces keep their numbers (367 pairs, 284 of them in two episodes, four in five where one agent waits for a vertex the other holds, one in seven facing each other). The sentence ``show where the locks sit'' becomes ``show where the locks sit, and the Discussion reads them''. The conclusion goes to the Discussion. Note: the Discussion still says ``Why the agents wait this long was not traced'' (\texttt{5.Discussion.tex:54}), which the traces contradict. That sentence needs the author's wording.}\tg{5.6}
+
+\old{Caption: Token Passing's mean order service time under fixed storage, the gain of each rule over it and the gain of congestion-aware over demand storage, with 95\% intervals over the 20 test seeds paired by seed.}\\
+\new{Caption: Token Passing at each size. Order service time under fixed storage, then the gain of each rule, in per cent, with the number of seeds on which it is faster.}\tg{5.7}
+
+\old{label fig:exp:rq4} \new{label fig:exp:tp}. The figure stays. It is cited once, in the Token Passing subsection, ``Figure~\ref{fig:exp:tp} shows the gain at each size and where a pick's time goes''.\tg{5.7}
+
+\subsection*{Token Passing first, and the 8-agent sentence}
+\new{The Results open with a subsection \textbf{Token Passing}. It holds the Token Passing paragraphs now in RQ1 (storage adaptation, with Table~\ref{tab:exp:rq1}), the Token Passing paragraph of RQ2, and the figure. Then comes the subsection on the learned controllers at 16 agents, then RQ1 (learned), RQ1 the controller, RQ2 (learned), RQ3, RQ4 and Costs. The roadmap sentence of 5.1 names this order: Token Passing first, because it set the load of each warehouse and is the only controller where the gain test applies.}\tg{5.8}
+
+\old{At 8 agents, measured against service time under demand storage instead, congestion-aware storage is slightly slower, by 2.9\,\% [0.2, 5.5].}\tg{5.9}\\
+\new{At 8 agents the difference is $-2.0$\,\% [$-3.9$, 0.1], as in the table. It is 4.6 steps in favour of demand storage, and the interval just holds zero.}\tg{5.9}
+
+\old{\textbf{[sentence ``Token Passing plans each path ahead\dots''] unchanged.}}
+
+\grpnote{5.1 gives a roadmap and states that the answer lies in more than 16 agents. 5.2 and 5.3 move the lock definition to the setup (3.6), rename ``Locks'' and fix ``rare'', the table shows 9 of 20. The sentence on locked seeds is held back until you confirm it. 5.4 gives the pairing its own name. 5.5 fixes ``both fleets'' and ends RQ1 with its answer. 5.6 is open. 5.7 shortens the caption of the RQ1 table (it was about 40 words) and says what ``faster'' counts. The 2.9\,\% at 8 agents in RQ2 is not touched, question 10.}
+
+\section*{Group 6. Costs and the ending}
+\old{Training time follows the same order as decision time (Appendix~\ref{app:training:hours}).}\new{The long stage of training took 25 to 55 hours per policy, and the first stage 2 to 9 hours (Appendix~\ref{app:training:hours}). Token Passing needs no training.}\tg{6.1}
+
+\new{Decision time is measured up to 128 agents because that is the largest fleet whose decision time could be measured in reasonable time, and it shows the cost in a warehouse larger than the 64-agent one.}\tg{6.4}
+
+\new{The learned controllers run on a GPU and Token Passing on a CPU, so this compares two kinds of machine and not only two planners.}\tg{6.2}\ [after the sentence ``At 128 agents the decentralised controller decides almost four times faster'']
+
+\new{The learned controllers do not keep up at 16 agents, and Token Passing does. Storage adaptation shortens service time under Token Passing and the learned controllers serve most under congestion-aware storage. The Discussion asks why.}\tg{6.3}\ [last lines of the chapter]
+
+\grpnote{6.1 and 6.2 are one statement each. The caveat of the hardware was only in a caption. 6.3 is the bridge, the chapter ended on a figure. The Discussion follows in \texttt{main.tex}.}
+
+\section*{Group 8. The new research questions}
+The Introduction now asks ``how much'' and ``how'' (A243). RQ1 and RQ2 name the service time, RQ3 and RQ4 name the served share. One sentence under the list says service time is compared where a fleet keeps up and the served share where it falls behind. The Experiments still use the older wording in four places.
+
+\subsection*{Opening, mapping, hypotheses}
+\old{The experiments test whether moving stock in response to traffic shortens service time, and for which controllers.}\\
+\new{The experiments measure how much moving stock in response to traffic shortens service time, how that differs between the controllers, and what closing the loop adds.}\tg{8.1}
+
+\old{RQ1 compares fixed and demand storage under each controller, and asks whether that gain differs between controllers, read as a percentage of service time under fixed storage.}\\
+\new{RQ1 compares fixed and demand storage under each controller. It asks how large that gain is and how it differs between controllers, read as a percentage of service time under fixed storage.}\tg{8.2}
+
+\old{RQ3 plays the learned controllers at the other sizes as set out under Factors, so no gain is formed for them there. Their result is the served share, and the keep-up check says whether they fall behind.}\\
+\new{RQ3 plays the learned controllers at larger and at smaller sizes than the one they trained at, as set out under Factors, so no gain is formed for them there. Their result is how the served share changes, and the keep-up check says whether they fall behind.}\tg{8.3}
+
+\old{RQ4 compares the decentralised controller with and without messages.}\\
+\new{RQ4 compares the decentralised controller with and without messages, on the served share and under each storage rule.}\tg{8.3}
+
+\old{For RQ3, every size gives each agent the same space and aisles of the same depth, so a larger fleet does not by itself mean more crowding per agent.}\\
+\new{For RQ3, the served share should stay about the same at the other sizes as at 16 agents. Every size gives each agent the same space and aisles of the same depth, so a larger fleet does not by itself mean more crowding per agent.}\tg{8.4}\ \old{[the next sentence, the decentralised controller first to fall behind, is kept]}
+
+\old{messages should help the decentralised controller clear crowding near it and finish more tasks}\\
+\new{messages should help the decentralised controller clear crowding near it and serve more of the work}\tg{8.4}
+
+\subsection*{The answer to RQ1 in the Results}
+\new{The end of the Token Passing subsection (it replaces the sentence of 5.5): For Token Passing the gain of demand storage is 14 to 20\,\% of the service time, depending on the size. For the learned controllers it cannot be formed, so the served share compares them.}\tg{8.5}\ \new{The numbers are those of Table~\ref{tab:exp:rq1} and of the first lines of the Conclusion.}
+
+\grpnote{All five are wording only. The meaning of every paragraph is kept. The Results and the Conclusion already answer the new questions in the same words, so only the setup lags. Not done here, as the Introduction notes say: whether RQ4 should also cover the blocked time $W_T$ of the decentralised controller with and without messages. The Results use the served share only. I have not checked that $W_T$ was recorded for both. Say if I should.}
+
+\section*{Group 7. For the Discussion (not the Experiments)}
+\new{\textbf{The network was set once} [A237], one more sentence: A network that is too simple may be the reason why messages help only a little. Under congestion-aware storage the policy with messages serves no more than the one without, and the message part may be too small a part of the network to learn from. This is a possible reason and is not tested.}\tg{7.1}
+
+\new{\textbf{Why adaptation helps}: the sentence on picks and orders of 5.5b.}\tg{7.2}
+
+\new{\textbf{Why the learned controllers fall behind}: the reading of locked and unlocked seeds (0.34 against 0.24) is kept where it is, and the reading of the traces is added after the sentence on where the waits are.}\tg{7.3}
+
+\grpnote{Your idea of timing one episode of a decentralised controller with a CRAMP-size network is not in the text. It is a test, not a wording. Say if it should go into the Discussion as a possible test.}
+
+\section*{Questions for the author}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{The Problem Formulation line (4.3b).} Do you accept that it asks how the nine pairs differ and no longer asks for the best one?
+\item \textbf{The traces.} The Discussion says ``was not traced'' and the Results show traces. What does the Discussion sentence become?
+\item \textbf{The order of the Results (5.8).} Is a first subsection ``Token Passing'' the right shape, with the learned parts left in the RQ subsections?
+\item \textbf{The sentence in 7.1} about the network and the messages. Is the wording right?
+\item \textbf{RQ4 and blocked time.} Should RQ4 also cover blocked time? I would first check that it was recorded.\item \textbf{Apply.} Say which groups. Only then do I edit the thesis. Each edit is tagged \texttt{[A244]} at the end of its line.
+\end{enumerate}
+\end{document}

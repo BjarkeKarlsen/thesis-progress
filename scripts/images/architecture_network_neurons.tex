@@ -1,4 +1,5 @@
-% Backup version B of the network figure, drawn as layers of neurons. Not used in the thesis.
+% The network figure drawn as layers of neurons, the author's choice 2026-12-14 for the Implementation (the block diagram was too dense).
+% [A238] labels renamed to the Method's names, NBR_r and UPD_r (were phi_r and psi_r).
 % Same shapes as architecture_network.tex (9 inputs, width 32, one output per head).
 % Build: latexmk -pdf architecture_network_neurons.tex
 \documentclass[border=2pt]{standalone}
@@ -30,8 +31,8 @@
   \foreach \i in {1,...,5} \foreach \j in {1,...,5} { \draw[w] (a\i) -- (b\j); \draw[w] (b\i) -- (c\j); }
   \foreach \i in {1,...,5} \draw[w] (c\i) -- (d\i);
   \node[lbl] at (0,2.0) {vertex features\\ 9};
-  \node[lbl] at (2.2,2.2) {Linear $\phi_r$\\ ReLU\\ 32};
-  \node[lbl] at (4.4,2.2) {mean, Linear $\psi_r$\\ ReLU\\ 32};
+  \node[lbl] at (2.2,2.2) {$\mathrm{NBR}_r$\\ Linear, ReLU\\ 32};
+  \node[lbl] at (4.4,2.2) {mean, $\mathrm{UPD}_r$\\ Linear, ReLU\\ 32};
   \node[lbl] at (6.6,2.0) {vertex vector\\ 32};
   \node[draw=ink, dashed, rounded corners=4pt, fit=(b1)(c5), inner sep=0.35cm] (rep) {};
   \node[lbl, anchor=south east] at (rep.north east) {$\times 2$};

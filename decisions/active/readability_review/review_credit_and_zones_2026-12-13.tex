@@ -1,0 +1,175 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,xcolor,enumitem,graphicx,float,booktabs,xparse,array}
+\usepackage[normalem]{ulem}
+\graphicspath{{../../../../thesis/Images/}{../../../scripts/Images/}}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\old}[1]{{\color{gray}\sout{#1}}}
+\newcommand{\tg}[1]{\textsuperscript{\textcolor{newc}{\scriptsize[#1]}}}
+\newcommand{\grpnote}[1]{\par\medskip\noindent\fbox{\parbox{0.94\linewidth}{\small\textcolor{orange!70!black}{#1}}}\par\medskip}
+% stand-ins for the thesis macros, so that this file builds on its own
+\newcommand{\nref}[1]{equation~\eqref{#1}}\newcommand{\Nref}[1]{Equation~\eqref{#1}}
+\makeatletter
+\let\oldref\ref
+\renewcommand{\ref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{\oldref{#1}}}
+\renewcommand{\eqref}[1]{\@ifundefined{r@#1}{\textcolor{gray}{[#1]}}{(\oldref{#1})}}
+\makeatother
+\newcommand{\citet}[1]{\textcolor{gray}{[#1]}}\newcommand{\citep}[1]{\textcolor{gray}{[#1]}}
+\NewDocumentCommand{\myfig}{O{H} m m m O{\linewidth}}{\begin{figure}[H]\centering\includegraphics[width=#5]{#2}\caption{#3}\label{fig:#4}\end{figure}}
+\title{Reader check of Method 5.3.5 to the end: credit and zones}
+\date{13 December 2026}
+\begin{document}
+\maketitle
+\section*{How to use this}
+This file holds the first two items of the reader check. \new{Green} is new text, \old{struck} text leaves, plain text stays.
+Each change carries a tag such as \tg{1.2}. Grey words in square brackets are references this file cannot resolve, they are fine in the thesis.
+Items 3 to 6 of the check (the dead ``This'' and shaping in the reward, the game, the ending, the table of the three controllers) come in the next round.
+
+\begin{center}\small
+\begin{tabular}{@{}llp{9.5cm}@{}}
+\toprule
+Group & Tags & What it does \\
+\midrule
+1 & 1.1 to 1.6 & Learning, \emph{What is learned and from whose reward}. The objective and the credit no longer contradict each other, and the group is named for each controller. \\
+2 & 2.1 to 2.7 & \emph{The section-based controller}. The halo is told once, before the policy uses it, and the repeats are gone. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\grpnote{What the code does, checked in \texttt{training/env.py} (\texttt{team\_mean}, \texttt{\_groups}). The centralised arm has one group, the whole fleet. The section arm uses the robots in the same zone at the start of the step. The decentralised arm credits each robot with its own reward. So the text below states what the code does.}
+
+\newpage
+\section*{Group 1. The objective and the credit}
+
+\subsection*{What is learned and from whose reward}
+
+\textbf{The problem.} The text says every controller is trained on the same objective, the team average. It later says the three controllers do not learn the same thing. A careful reader asks which is true. Both are, but the text never says that agents train on the credit and not on the average. The group is also never named per controller. Read alone, ``the agents that chose together with it'' means all agents for the decentralised controller, because they all choose at the same time. The next subsection then says its credit is its own reward only.
+
+Every learned controller is trained with PPO \citep{schulman2017ppo}. All agents of a controller share one policy, the common recipe of Section~\ref{sec:bg:marl}. Its weights $\theta$ are the network run by every agent of the decentralised controller, or the network over the whole graph or a zone for the other two. \old{Every controller is trained on the same objective. The objective is stated for the whole team. It is the average reward the fleet earns per timestep, added up over the horizon, with rewards further in the future counting less. The discount factor $\gamma \in [0,1)$ sets how much less,}\new{What training aims for is the same for every controller. It is the average reward the fleet earns per timestep, added up over the horizon, with rewards further in the future counting less. The discount factor $\gamma \in [0,1)$ sets how much less. Formally, the objective is}\tg{1.1}
+\begin{equation}
+  \max_{\theta} J(\theta)
+    = \max_{\theta} \mathbb{E}_{\pi_\theta}
+      \Bigl[ \sum_{t=0}^{T-1} \gamma^{t}\, \frac{1}{m} \sum_{i=1}^{m} R_i(t) \Bigr].
+  \label{eq:objective}
+\end{equation}
+Here $\pi_\theta$ stands for the policy being trained, $\pi^{\mathrm{cen}}_\theta$,
+$\pi^{\mathrm{sec}}_\theta$ or $\pi^{\mathrm{dec}}_\theta$, by the controller. $R_i(t)$ is the
+reward of one step, short for $R_i(s_t, u_t, s_{t+1})$, what agent $a_i$ earns on the step from
+$s_t$ to $s_{t+1}$.
+
+\old{Each agent's choice is one training sample with its own estimate from the critic. It is credited with the
+mean reward of its group, the agents that chose together with it. Write $\mathcal{A}_i(t)$ for the \emph{group} of agent $a_i$ at timestep $t$. A joint reward of this kind lets an agent gain from
+helping the others. \citet{sartoretti2019primal} tried one for the agents within one field of
+view. A zone's agents change as agents cross its border, and the group is fixed by where the
+agents stand at the start of $t$, before anyone moves. The credit is a mean rather than a sum, so
+it stays on the scale of one agent's reward whatever the size of the group, and all three
+controllers can train with the same PPO values. Formally, the \emph{credit} of agent $a_i$ is}
+
+\new{An agent does not learn from this team average directly. Each agent's choice is one training sample, and the sample is credited with the mean reward of a group of agents.\tg{1.2} A joint reward of this kind lets an agent gain from helping the others. \citet{sartoretti2019primal} tried one for the agents within one field of view.
+
+Which agents form the group depends on the controller. For the centralised controller it is the whole fleet. For the section-based controller it is the agents in the same zone. For the decentralised controller it is the agent alone.\tg{1.3} The zone is taken from where the agents stand at the start of the step, before anyone moves, because agents cross a border during a step.\tg{1.4} The credit is a mean rather than a sum, so it stays on the scale of one agent's reward whatever the size of the group, and all three controllers can train with the same PPO values. Formally, write $\mathcal{A}_i(t)$ for the \emph{group} of agent $a_i$ at timestep $t$. The \emph{credit} of $a_i$ is}
+\begin{equation}
+  \bar R_i(t) = \frac{1}{|\mathcal{A}_i(t)|} \sum_{a_j \in \mathcal{A}_i(t)} R_j(t) .
+  \label{eq:credit}
+\end{equation}
+
+\old{The three controllers do not learn the same thing, because each agent is credited with the reward
+of the agents that chose together with it. So a decentralised agent is not charged for the delay
+it causes others, but a centralised agent is.}
+\new{Only for the centralised controller is the credit the team average of the objective. A zone's agents share the reward of their zone, and a decentralised agent learns from its own reward alone. So the three controllers do not learn the same thing. A decentralised agent is not charged for the delay it causes others, but a centralised agent is. This is part of what deciding locally costs, and the comparison keeps it.}\tg{1.5}
+
+\old{The critic of PPO estimates how much reward an agent can still expect. It is a value head
+$V_\theta$, a small fully connected network over the same vector $z_i$ as the policy. So the critic sees the same window as its own policy, because what a
+controller sees is set by the agents it decides for, so that limit should hold when it learns as
+well as when it acts. A critic that sees the whole warehouse during training, as in centralised
+training with decentralised execution \citep{lowe2017maddpg}, is therefore not used. This gives
+up the better estimate a critic over the whole warehouse would give.}
+\new{PPO also needs an estimate of how much reward an agent can still expect, and the critic gives it. The critic is a value head $V_\theta$, a small fully connected network over the same vector $z_i$ as the policy, so it sees only what the policy sees. What a controller may see is set by the agents it decides for, and that limit should hold when it learns as well as when it acts. A critic that sees the whole warehouse during training, as in centralised training with decentralised execution \citep{lowe2017maddpg}, is therefore not used. This gives up the better estimate such a critic would give.}\tg{1.6}
+
+\grpnote{Two things follow outside the Method. The notation rows for $\mathcal{A}_i(t)$ and $\bar R_i(t)$ (\texttt{2.Notation.tex} l.148 and \texttt{Appendices/A.Notation.tex} l.157) say ``the agents that choose together with it''. They should read ``the group, the whole fleet, the zone or the agent alone''. The same two rows still say ``router'' elsewhere in the table (\texttt{V\_i\^{}pool}), which is the old word. I would change both rows in the same step.}
+
+\newpage
+\section*{Group 2. The section-based controller}
+
+\textbf{The problem.} The halo is explained four times, and the policy equation uses the window before the halo is defined. Two sentences are hard to parse (\emph{the halo is as wide as the field of view} and then \emph{wider than that}, and \emph{crowding among them}). The order below is idea, zones, the halo and the window, the policy, the border.
+
+\subsection*{The section-based controller}
+
+\old{Figure~\ref{fig:controllersec} shows the idea. Each zone runs the same policy for its own agents, in turn, and the zones do not see each other's moves. A zone sees its own part of the warehouse and the halo, a strip past its edge (Figure~\ref{fig:claimmask}).}\new{The section-based controller cuts the floor into zones. Each zone runs the same policy for its own agents, in turn, and the zones do not see each other's moves (Figure~\ref{fig:controllersec}).}\tg{2.1}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{controller_section.pdf}
+  \caption{The section-based controller. Each zone chooses for its own agents in turn, so moves from two zones can still clash at a border.}
+\end{figure}
+
+\old{A section-based controller cuts the floor into $p$ zones $Y_1,\dots,Y_p$.}\new{The floor is cut into $p$ zones $Y_1,\dots,Y_p$.}\tg{2.2} The zones are blocks of
+neighbouring aisles, as equal in size as the aisles allow. Formally, the zone partition is
+\begin{equation}
+  \mathcal{Y} = \{Y_1,\dots,Y_p\}, \qquad
+  \bigcup_{q=1}^{p} Y_q = V, \qquad
+  Y_q \cap Y_{q'} = \emptyset \ \text{ for } q \neq q' .
+  \label{eq:partition}
+\end{equation}
+
+\old{The agents in a zone choose one at a time in the same priority order, each from what the zone
+sees and the moves of the earlier agents in that zone. A zone sees its own part of the warehouse and
+a strip just past its edge, so the window of the observation is the zone with its halo. Formally, for every agent that
+stands in zone $Y_q$,}
+\new{The agents in a zone choose one at a time in the same priority order, each from what the zone sees and the moves of the earlier agents in that zone. A zone sees its own part of the warehouse and a strip just past its edge, the \emph{halo} (Figure~\ref{fig:claimmask}). An agent near the edge can then see an agent just across it, so the edge of a zone is not a blind spot. Formally, the halo $H_q$ of zone $Y_q$ is the strip of vertices outside it within field-of-view range of it,}\tg{2.3}
+\begin{equation}
+  H_q = \{\, v \notin Y_q : d_G(w,v) \le d_{\mathrm{obs}}
+          \text{ for some } w \in Y_q \,\}.
+  \label{eq:halo}
+\end{equation}
+\new{and an agent in zone $Y_q$ has the zone with its halo as its window, $\mathcal{W}_i(t) = G[\,Y_q \cup H_q\,]$. Its field of view is not cut at the edge, so its crowding counts the agents across the edge too.}\tg{2.3}
+
+\myfig[t]{claim_mask.png}{The section-based controller. (a) Zone $Y_2$ and its halo. (b) and (c) The two moves the claim mask switches off for $a_2$.}{claimmask}[0.9\linewidth]
+
+\old{Zone $Y_q$ runs the network for each of its agents in priority order, on its own vertices together with a \emph{halo} $H_q$. The halo is the strip of vertices outside the zone within field-of-view range of it. Formally,} \tg{2.4}
+
+\old{An agent in zone $Y_q$ has the zone with its halo as its window, $\mathcal{W}_i(t) = G[\,Y_q \cup H_q\,]$.}\tg{2.4}
+The idea comes from distributed training of graph neural networks, where each part of a split
+graph keeps copies of the neighbouring vertices it needs, its halo vertices
+\citep{zheng2020distdgl}. Here the halo is as wide as the field of view. \old{The network passes
+information over $L$ rounds, and the halo is wider than that, so the network of a zone never
+reads past its halo.}\new{The network passes information over $L$ rounds, so a vertex learns only of vertices at most $L$ steps away. The halo is at least that wide, so the network of a zone never reads past its halo.}\tg{2.5}
+The halo's vertices carry the same features as any other vertex. No agent on them chooses in this zone, and
+they are left out of the mean, because they are only context. \old{The features of an agent at the zone edge, crowding among them, mean the same as under the
+other controllers.}\tg{2.4}
+
+\old{A section-based agent's field of view is not cut at the edge of its zone.
+A reading that reaches a short way into the next zone is still there,
+because the zone's window includes its halo $H_q$. The halo exists so that
+the edge of a zone is not a blind spot, and cutting every reading at the
+edge would undo it.}\tg{2.4}
+
+\new{Every agent standing in zone $Y_q$ chooses with the same policy, from its observation and the moves of the earlier agents in its zone,}\tg{2.6}
+\begin{equation}
+  u_i(t) \sim \pi^{\mathrm{sec}}_\theta\bigl(\cdot \mid o_i(t),\, u^{(q)}_{\prec i}(t)\bigr),
+  \qquad \ell_i(t) \in Y_q ,
+  \label{eq:sectionpolicy}
+\end{equation}
+where $u^{(q)}_{\prec i}(t)$ are the moves of the earlier agents in the zone. \old{It uses the pooled
+readout of the centralised controller, over the vertices of its zone.}\new{Its mean term is the pooled readout of the centralised controller, taken over the vertices of the zone and not over its halo.}\tg{2.6}
+
+A zone does not know the choices made in other zones, so an agent treats every occupied halo
+vertex as holding an agent that has not chosen yet, and does not move onto it. The weights are
+shared, so moving into the next zone changes the agent's context but not its policy. The zones
+run in parallel, and two zones may still send agents onto the same empty vertex at the border.
+Conflict resolution removes these clashes as it does
+everywhere else. So, unlike a centralised agent, a section-based agent can be overridden at a
+zone border. \old{This is part of what deciding in zones costs, and the comparison keeps that cost.}\new{Being overridden at a border is part of what deciding in zones costs, and the experiments keep that cost.}\tg{2.7}
+
+\grpnote{Where the text moved. The zone sentence of the opening is now in the idea paragraph and the halo sentence of the opening is in the halo paragraph, so the halo is told once with its equation and the window follows it. The paragraph ``not cut at the edge'' is folded into one sentence after the window. The sentence on the crowding at the edge and the repeat of ``the halo is the strip...'' are gone. The equation order is partition, halo, policy. Labels do not change.}
+
+\section*{Questions for the author}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Credit and the objective (\tg{1.5}).} For the decentralised controller the objective is then only a statement of what the team wants, and the agent trains on its own reward. Is that how you want it said, or should the objective be written per controller?
+\item \textbf{The reason for zones.} Your notes still say the section-based controller has no reason. I did not invent one. One candidate is that it sits between the two others, one policy for a whole area but no knowledge of other areas. Do you want that clause, or another?
+\item \textbf{Halo at least $L$ wide (\tg{2.5}).} The text now says the halo is at least $L$ steps wide, which holds with the thesis values but is a condition on $d_{\mathrm{obs}}$ and $L$. Should it be stated as a condition, or left implicit as it is today?
+\item \textbf{Notation rows.} May I change the two notation rows (group, credit) in the same step as the Method?
+\end{enumerate}
+\end{document}

@@ -1,0 +1,309 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+% [A101] Background and Related Work rewritten from
+% readability_review/review_background_related_v2.pdf, approved 2026-11-18.
+% [A163] Both chapters rewritten from
+% readability_review/review_background_related_v2_2026-11-30.pdf. The research
+% gap section is removed (author, 2026-11-30).
+
+\chapter{Background}
+
+This chapter gives the ideas that the rest of the thesis builds on. % [A179] cut: list of sections and the next-chapter sentence
+Each idea is explained once here, and later chapters refer back to it.
+
+\section{Storage assignment}
+\label{sec:bg:storage}
+Where a warehouse keeps each stock-keeping unit (SKU) decides how far its
+robots must travel later. This is the Storage Location Assignment Problem
+(SLAP). A good answer makes picking cheap, which usually means a short
+expected travel distance or picking time~\citep{reyes2019slap_review}. In the
+classic static form the problem is solved once, before operations start,
+against a demand that is fixed or averaged over a long
+period~\citep{dekoster2007picking}.
+
+In practice warehouses seldom solve it in full. They follow a simple rule
+instead, and two are widely used~\citep{dekoster2007picking}. Dedicated
+storage gives every SKU one fixed home. Class-based storage sorts SKUs by how
+often they are picked and puts the busiest classes nearest the place where
+orders are packed. A well known way to rank them is the cube-per-order index
+of \citet{heskett1963coi}, the space an SKU needs divided by how often it is
+picked, so that small and often ordered SKUs come first.
+
+% [A48]
+Both rules assume that demand stays put. The dynamic storage location
+assignment problem (DSLAP) drops that assumption and decides where goods go
+as they arrive~\citep{WaubertdePuiseau2022DynamicSL}. This is the version the
+thesis studies, because its storage rule keeps choosing shelves while the
+fleet is at work.
+
+\section{Multi-Agent Path Finding}
+\label{sec:bg:mapf}
+Several agents sharing a floor must avoid each other, and Multi-Agent Path
+Finding (MAPF) is the problem of doing so. Each agent has a start and a goal.
+The floor is a graph, whose vertices are the places an agent can stand and
+whose edges are the moves between them. Time runs in steps, and in each step
+every agent either waits or moves along one edge~\citep{stern2019mapf}.
+
+Two kinds of collision are most often ruled out~\citep{stern2019mapf}. In a
+vertex conflict two agents stand on the same vertex in the same step. In a
+swap conflict two agents trade places along one edge in the same step. Two
+agents at opposite ends of a narrow aisle, each heading for the other end,
+show why this matters. One must wait or step aside, or they meet in the
+middle.
+
+A solution is judged by its cost, usually the sum of all path lengths or the
+time until the last agent arrives~\citep{stern2019mapf}. Finding the cheapest
+solution is NP-hard for both costs~\citep{ma2022graph_based_mapf_review}, so
+large problems are solved by methods that are fast but not always optimal.
+These come in two broad kinds~\citep{ma2022graph_based_mapf_review}. Coupled
+methods plan for all agents together, so every combination of the agents'
+places is a state and the number of states grows exponentially with the
+number of agents. Decoupled methods plan one agent at a time and treat the
+paths already planned as moving obstacles. This is fast, but it promises
+neither the cheapest paths nor a path for every agent. Conflict-Based Search
+(CBS) sits between the two, because it plans each agent alone and plans again
+only for the agents whose paths clash~\citep{sharon2015cbs}.
+
+The simplest decoupled scheme is prioritised
+planning~\citep{silver2005cooperative}. The agents plan one at a time in a
+fixed order, and each books the vertices it will use in a shared table that
+every later agent plans around. An agent late in the order can therefore find
+its way blocked by the bookings before it.
+
+MAPF has one fixed set of starts and goals, but a warehouse does not stop.
+Multi-Agent Pickup and Delivery (MAPD) keeps the problem running. Tasks keep
+arriving, each with a pickup place and a delivery place, and each is given to
+one agent, which moves to the pickup and then to the
+delivery~\citep{ma2017lifelong_mapf}. A lifelong solver is judged by how long
+tasks take and how many it finishes per
+step~\citep{ma2017lifelong_mapf,li2021lifelong}. Some MAPD solvers can only
+promise to finish every task on \emph{well-formed} instances. In these, idle
+agents have enough places to wait out of the way, and no place where a task
+starts or ends blocks the path between two others~\citep{ma2017lifelong_mapf}.
+
+\section{Reinforcement learning}
+\label{sec:bg:marl}
+In reinforcement learning an agent learns by trying. In each step it sees part
+of the situation, chooses an action and receives a reward. Over many runs it
+learns a policy, a rule from what it sees to what it does, that collects the
+most reward over time.
+
+Proximal Policy Optimization (PPO)~\citep{schulman2017ppo} is one common
+method. It is an actor-critic method. The actor is the policy that picks
+actions. The critic estimates, during training only, how good a situation is,
+and the actor learns from how much better or worse an action turned out than
+the critic expected. Deep Q-learning has no critic. It learns the value of
+each action directly and acts on the best one.
+
+Learning is slow when the reward comes only at the end of a task. A common
+fix adds a small extra reward on the way, for example for every step that
+brings an agent closer to its goal. This can teach the wrong thing, such as
+circling near the goal to collect the reward again and again.
+\citet{ng1999policy} show which extra rewards are safe. If the extra reward is
+the change in a potential, a score of how good a situation is, the best policy
+stays the same, and the distance to the goal can serve as such a potential.
+\citet{devlin2012dynamic} show that the same holds when the potential changes
+over time.
+
+Warehouses have many agents, so the setting is Multi-Agent Reinforcement
+Learning (MARL). Several agents act at the same time in a shared environment,
+and what is best for one depends on what the others do. When each agent sees
+only part of the state, the standard model is a partially observable
+stochastic game~\citep{hansen2004posg}.
+
+% [A129] CTDE is explained in the Method, where it is rejected.
+A common recipe trains one policy shared by all agents. Agents that are all
+alike then act from the same weights, and the experience of every agent trains
+the same network. This speeds up training~\citep{vanKnippenberg2021}. Agents
+may also choose their actions one after another, each seeing the choices
+before it. Any joint choice can be built this way, while the network runs only
+once per agent~\citep{wen2022mat,fu2022revisiting}.
+
+\section{Graph neural networks}
+\label{sec:bg:gcn}
+A warehouse floor is a graph, so a network that works on graphs suits it. A
+Graph Neural Network (GNN) learns about a graph by repeatedly combining each
+vertex's features with those of its neighbours. \citet{gilmer2017mpnn}
+describe this in general as message passing. In each round every vertex sends
+a message to its neighbours and updates its own state from the messages it
+receives. After one round a vertex knows about its neighbours, and after two
+rounds about their neighbours too. If each vertex records whether an agent
+stands on it, an agent at a junction sees in the first round which of the next
+positions are taken, and in the second the positions one step further on.
+
+A graph convolutional network (GCN)~\citep{kipf2017gcn} is one simple kind of
+message passing. Each vertex takes a weighted average of its neighbours'
+states and passes it through one small learned layer. That layer is the same
+at every vertex, so the number of learned weights does not depend on the size
+of the graph. The same network can then be applied to graphs of any size and
+shape, although the memory it needs still grows with the graph, because every
+vertex holds its own state.
+
+A GNN can run over two kinds of graph. Over places, the vertices are positions
+on the floor and the edges are moves. Over agents, the vertices are agents and
+an edge joins two agents close enough to talk, which is how agents send each
+other messages. % [A179] cut: 'Related Work uses these two names'
+
+\section{Congestion}
+\label{sec:bg:congestion}
+Congestion happens when several agents need the same piece of floor, a
+vertex, an edge or an aisle, at the same time. The cost of using that piece
+then depends on who else is there, so one agent's route or wait changes the
+cost for every other agent. An agent does not take that cost into account
+unless something shows it. In the MAPF model a move costs the same in an empty
+aisle and a full one, and crowding shows only as the waits and detours that
+the collision rules force.
+
+No one decides to cause congestion. It grows out of many choices that each
+look sensible alone, such as single route choices or a storage placement that
+looks good by itself. Together they overload a shared resource. This is the
+pattern of the tragedy of the commons, where agents that each look after their
+own return together wear down a resource they all need~\citep{hardin1968commons}.
+Warehouses show it too. Robots that share one learned policy can run into each
+other and deadlock~\citep{krnjaic2022warehouse_marl}.
+
+% [A179] cut: paragraph on the two answers to crowding, the Related Work gives the detail
+
+% -----------------------------------------------------------------
+\chapter{Related Work}
+\label{sec:related}
+This chapter describes the systems closest
+to this thesis, what each found and what it leaves fixed. % [A179] cut: roadmap
+
+\section{Storage and integrated warehouse planning}
+\label{sec:rw:storage}
+Earlier storage papers differ in what they let change and what they keep % [A48]
+fixed. The work falls in three groups. The first solves storage together with the
+route of one picker. The second learns the storage rule from demand. The last studies
+robotic warehouses in which robots carry shelves to pickers.
+
+\citet{silva2020integrating} solve storage locations and picking routes as one
+problem. Even small instances are hard to solve exactly, so they use a
+variable neighbourhood search, which improves on common storage policies.
+Their routes, though, are tours for a single picker, planned once per batch of
+orders. They are not robots that react to each other, and no robot's route
+changes the cost another one faces.
+
+\citet{WaubertdePuiseau2022DynamicSL} learn where arriving goods go with deep
+reinforcement learning, trained on a year of one warehouse's data. The learned
+rule cuts transport cost by 6.3\% against the warehouse's own ABC rule. It
+reacts to demand, not to measured traffic, so its storage follows \emph{what}
+is ordered and not \emph{how crowded} it is to fetch it.
+
+The third group is the robotic mobile fulfilment systems, known from Kiva, in
+which robots carry whole shelves to pickers. \citet{weidinger2018kiva} decide
+where to park a rack while orders are processed. They solve it as a
+scheduling problem and find that the rules of picker-to-parts warehouses, such
+as random and dedicated storage, leave large gaps, while rules adapted to Kiva
+warehouses come close to the best result. \citet{merschformann2019rmfs}
+compare simple decision rules for assigning orders, choosing shelves and
+storing them, in a simulation with realistic robot movement. Rules for
+assigning orders matter a lot for throughput, and the storage rules matter
+little. In both, storage follows how racks are used, but the robots' traffic
+and the crowding it causes are not read back into the storage decision, and
+routing is not a learned controller.
+
+\section{Lifelong MAPD solvers}
+\label{sec:rw:mapf}
+Planned solvers take their tasks as given and plan the paths.
+\citet{ma2017lifelong_mapf} define MAPD and give two solvers. In Token
+Passing, agents take turns with a shared token that holds every agent's
+planned path. Each agent picks its own task and plans around the paths already
+in the token. In Token Passing with Task Swaps an agent may also take over a
+task from another agent that would reach it later. Both finish every task on
+well-formed instances. Token Passing needs less computation, and task swaps
+finish tasks sooner at the price of some communication between agents.
+
+Two later methods scale further. LNS-PBS~\citep{xu2022lnspbs} gives each agent
+a sequence of tasks. Large Neighbourhood Search keeps improving the sequences
+and Priority-Based Search plans the paths. It finishes every task on
+well-formed instances and does better than the centralised method of
+\citet{ma2017lifelong_mapf}, and a faster version drops that promise and
+scales to thousands of agents and tasks in a large warehouse.
+Rolling-Horizon Collision Resolution (RHCR)~\citep{li2021lifelong} scales to
+warehouse size in another way. It plans only the next few steps and plans
+again often.
+
+In all of these, tasks come from outside the planner, so where a pickup
+happens is fixed before planning starts. This thesis uses Token Passing as its
+classic planner. It was made for MAPD, it promises to finish every task on
+well-formed instances, it needs no training and it is cheap to run. LNS-PBS
+and RHCR scale further, so a stronger classic planner exists.
+Section~\ref{sec:exp:setup} says what that means for the comparison.
+
+\section{Learning-based multi-agent routing}
+\label{sec:rw:learning-routing}
+Learned routing replaces the planner with a policy trained by reinforcement
+learning, often with help from a planner to copy.
+
+PRIMAL~\citep{sartoretti2019primal} trains one decentralised policy for MAPF
+on grids. Each agent sees a $10\times 10$ window around itself. It learns by
+reinforcement and by copying a centralised planner, ODrM*. Once trained, the
+policy runs on any number of agents, and it was tested with up to 1024.
+SePar~\citep{zhao2025separ} solves MAPD in warehouses. Its agents decide one
+after another with a Transformer, so each knows what the agents before it
+chose without sending messages. It beats earlier learned methods, although its
+authors find that in warehouse maps it also needs to learn by copying a
+planner.
+
+\citet{krnjaic2022warehouse_marl} train robots and human pickers to work
+together in a warehouse, up to 24 workers. Each worker learns which location
+to go to next, and a path search moves it there. A manager gives each worker a
+zone, because one policy choosing for every worker at once would face a choice
+that grows exponentially with the fleet. The learned workers beat the rules
+the warehouse used to assign tasks, and the zones help more as the warehouse
+grows. The section-based controller of this thesis
+(Section~\ref{sec:method:sectionbased}, The section-based controller) keeps the zones but fixes them in
+advance. It has no learned manager.
+
+\citet{lau2022mapd_mapf_marl} survey MAPF, MARL and their warehouse uses.
+Storage is not part of their survey. In their own warehouse experiments each
+new pickup place is drawn at random, so no part of the system decides where
+it is.
+
+\section{Graph policies and messages between agents}
+\label{sec:rw:comm-decentral}
+% [A179] cut: opening that names the two kinds of graph again
+\paragraph{A GNN over places.}
+\citet{vanKnippenberg2021} solve MAPF on directed graphs that are not grids,
+with time windows on when each task may start and end. Each agent sees the
+part of the graph within a set depth of its position, every vertex labelled
+with its distance to the agent's goal. A GCN turns that view into the agent's
+action, trained with Deep Q-learning, and the number of GCN layers varied
+between their experiments. They assume every vertex can reach every other, and
+their pickup places are fixed by the problem instance.
+
+\paragraph{A GNN over agents.}
+Four methods let agents send each other messages. % [A14]
+\citet{li2020gnn_mrpp} pair an image network, which reads each robot's local
+view, with a GNN that passes what it found between nearby robots. They train it
+by copying an expert planner, and it comes close to that planner while running
+on larger maps and teams than it was trained on. MAGAT~\citep{li2021magat}
+extends this network with attention, so each robot weighs the messages it
+receives, and it also does well on problems 100 times larger than those it was
+trained on. DHC~\citep{ma2021dhc} trains an agent network with Deep Q-learning
+instead of copying a planner. Agents share what they see through graph
+convolution, and each is guided by several possible shortest paths to its goal.
+PICO~\citep{li2022pico} learns what agents send each other. Each agent's
+network has a separate message output, computed from its own observation and
+trained together with the policy. PICO adds a second learned part, a priority
+for each agent, copied from a classic planner. The priorities decide who talks
+to whom, and agents with high priority become the centres of groups that
+collect their members' messages and send them back out.
+
+\citet{pham2024optimizingcrowdawaremultiagentpath} are the closest to this % [A101]
+thesis, because they use messages and reward agents for avoiding crowds. They
+work on grids. Each agent reads its own window with an image network, and a
+GNN passes messages between agents in view of each other. They report a higher
+success rate than earlier learned methods in most settings, with those
+methods' numbers taken from the earlier papers because they could not run
+them. In one $80\times 80$ test they switch each part off in turn. With 4
+agents, success falls from 85\% to 79\% without messages and to 75\% without
+the crowd reward.
+
+% [APP] Transformer based approaches moved to Future work (sec:future)
+
+\end{document}

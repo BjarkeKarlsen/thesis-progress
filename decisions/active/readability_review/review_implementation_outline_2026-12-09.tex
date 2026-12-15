@@ -1,0 +1,117 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,enumitem,longtable,array}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\title{The Implementation chapter, what it needs and an outline for the rewrite}
+\date{9 December 2026, version 1}
+\begin{document}
+\maketitle
+
+\section*{How to read this}
+The author said the Implementation chapter is built wrongly after the Method, holds the wrong things and
+states the logging without a reason. This is the reading, an outline and the decisions I need. The chapter is not
+changed. The working folder is \texttt{decisions/active/implementation\_rewrite/}, set up like the one of the Method
+(old copy, ledger of 70 rows, checklist, a file for later, a handover). Row numbers L001 to L070 are the ledger rows.
+
+\section*{Part 1. What the chapter is for, and what it holds}
+
+An Implementation chapter lets a reader judge two things. That the code is the model, and that the results can be
+reproduced. For this thesis it needs six things.
+\begin{enumerate}[leftmargin=1.6em,nosep]
+\item The parts of the software and how they fit, so the model can be found in the code.
+\item What the model leaves open and the code decided, with the reason (ties, padding to a cap, the action slots).
+\item Evidence that the code is the model (the rule checks, the reproduction of Ma et al.).
+\item Reproducibility (seeds, streams, settings, what is logged).
+\item The stack, and how training and the tests were run.
+\item Where the code and data are.
+\end{enumerate}
+It does not need the definition of the model (Method), the experimental choices and values (Experiments and the
+appendices) or any result.
+
+\begin{center}\small
+\begin{tabular}{@{}p{3.4cm}p{1.5cm}p{3.6cm}p{5.2cm}@{}}
+\toprule
+Section now & Rows & Gives & Verdict\\
+\midrule
+The simulator: parts of a step & L005--L008 & 1 & Fits. The pointer to the loop figure is checked.\\
+Correctness and reproducibility & L009--L011 & 3, 4 & Fits.\\
+What is logged & L012--L014 & 4 & Too thin for a part of its own, see Part 3.\\
+The warehouse generator & L015--L025 & 2 & Mixed. How a warehouse is built is how the simulator works ([A157] put it here on purpose). The shape of the warehouses is an experimental choice.\\
+The storage rules as built & L028--L034 & 2 & Mixed. The tie rule fits. ``How standing still is read'' is part of the definition of the rule ([A182] moved it here from the Method).\\
+The network as built & L035--L041 & 2, 5 & Fits, and thin since the design is in the Method ([A209]).\\
+The reference planner & L042--L046 & --- & Mixed. Token Passing is a baseline with a design reason for it. [A183] put it here.\\
+Computational cost & L047--L054 & --- & Mixed. How decision time is timed fits. The reasons it grows with the fleet are an analysis.\\
+Training & L055--L062 & 5 & Mixed. The runners, the stack and the machines fit. PPO, the seeds, the episode cut and the warm start are choices of how the policy is learned.\\
+Evaluation & L063--L067 & 4 & Mixed. The seed split is in the setup, this part points back to it. How the test is run fits.\\
+Code and data & L068--L070 & 6 & Fits.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+So the kinds of content fit an Implementation chapter, and the position after the Method and before the Experiments
+is the usual one. The trouble is four things. About half the chapter is experimental design that [A157] and
+[A183] placed here on purpose, to keep the setup short, and I do not know if the author still wants that. The seed
+split and the shape of the warehouses are said in two places. ``What is logged'' is too thin. And the chapter opening
+says what the simulator does, not what the chapter gives. I said earlier that the chapter is not entirely wrong, and I
+think that holds, but the author's reading may differ, so D1 asks.
+
+\section*{Part 2. Two outlines}
+
+\paragraph{(a) Lean, engineering only.}
+1~The software and one step (L005--L008). 2~Correctness and reproducibility, with the logging folded in
+(L009--L014). 3~The network as built (L035--L041) and the tie rule (L033). 4~Training as run, the stack and the
+machines (L061, L062 and the runners). 5~Code and data (L068--L070). Out: the generator (L015--L025) and the
+evaluation protocol (L063--L067) go to the Experiments setup, Token Passing (L042--L046) to the Experiments or the
+Method, the cost analysis (L049--L054) to the Experiments or the Discussion, ``How standing still is read''
+(L029--L032) to the Method, PPO and the warm start (L056--L060) to the end of the Method.
+
+\paragraph{(b) As now, regrouped, the repeats cut. Recommended.}
+1~The simulator, with logging folded into correctness and reproducibility. 2~The warehouse generator, with the
+sizes left to the setup. 3~The controllers as built, with ``How standing still is read'' moved to the Method (it is
+the definition of the rule) and the growth of decision time shortened to how it is timed. 4~Training. 5~Evaluation,
+only how the test is run. 6~Code and data. This keeps what the author approved in [A157] and [A183], fixes the
+repeats and the opening, and does not move whole sections between chapters.
+
+(a) is the stricter reading of the author's remark. It moves four sections out of the chapter and into others,
+so it needs the Experiments and the Method to be opened again, which is a larger job than (b).
+
+\section*{Part 3. Logging, and the opening}
+
+\paragraph{Why logging is stated.} It carries one claim the reader needs. The tables and figures are made from the
+logged rows alone, and nothing is worked out again from a replay. That is a statement about how the results were
+produced, and it belongs with reproducibility. The rest of the part points to Appendix~\texttt{app:repro}, which lists
+what is logged. The override flag sentence is about a measure, not about logging.
+
+\paragraph{Proposal, fold it into \emph{Correctness and reproducibility}} (moved sentences keep their words).
+\new{A run replays exactly, because every random draw has its own stream, \dots\ the same seed gives the same run on any
+machine. The simulator also checks the hard rules of the model. \dots\ Each run writes one row per episode, a line of
+the run's row file with every measure of the episode. The tables and figures of the thesis are made from these rows
+alone, so nothing is worked out again from a replay. Appendix~\texttt{app:repro} lists every check, what is logged and
+which measure each record gives.}
+\old{What each measure needs is logged while the run goes, so nothing is worked out again from a replay. The backlog is
+logged every timestep, so a growing queue shows in the log.} (the second sentence needs a place or a cut,
+NEEDS AUTHOR) \old{The override flag is a field the environment produces when conflict resolution replaces a move, and it
+is logged with the other measures.} (to the measures, or one clause here, NEEDS AUTHOR)
+
+\paragraph{Opening, proposal.}
+\old{The simulator runs the model of the Problem Formulation and the Method as written. The orders it plays and the sizes
+of the warehouses are part of the experimental setup.} \new{This chapter says how the model was built and run. It starts
+with the simulator, the order of a step and the checks that show the code is the model. It then gives the warehouse
+generator, the controllers as built, how the learned controllers were trained and tested, and where the code and
+data are. The model is in the Problem Formulation and the Method, and the values and the results are in the
+Experiments.}
+
+\section*{Part 4. Questions}
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{D1, how wide.} Outline (a) or (b)? I recommend (b).
+\item \textbf{D2 to D7} each move one block out or keep it. They are in the checklist with the rows. If you answer D1
+  with (b), only D7 (standing still to the Method) and D5 (shorten the cost analysis) remain open.
+\item \textbf{D8, logging.} Fold it in as in Part~3? What happens to the backlog sentence and the override flag sentence?
+\item \textbf{D9, order.} Keep the order of the sections?
+\end{enumerate}
+\end{document}

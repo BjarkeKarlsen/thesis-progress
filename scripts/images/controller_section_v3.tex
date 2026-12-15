@@ -1,0 +1,51 @@
+% Section-based controller, draft 3: the warehouse with zones and a halo, one controller per zone,
+% and a zoom from one controller to the order in which it decides for its agents.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  box/.style={draw, line width=0.6pt, align=center, inner sep=4pt, minimum height=0.8cm, font=\small},
+  flow/.style={-{Latex[length=2mm]}, line width=0.6pt},
+  vtx/.style={circle, draw, line width=0.4pt, minimum size=0.28cm, inner sep=0pt},
+  agt/.style={circle, draw, fill=black, line width=0.4pt, minimum size=0.34cm, inner sep=0pt, text=white, font=\tiny},
+  lbl/.style={font=\footnotesize, align=center},
+}
+\begin{document}
+\begin{tikzpicture}[x=0.95cm,y=0.8cm]
+  % the graph, 6 columns in three zones of two
+  \foreach \c in {0,...,5} {\foreach \r in {0,1,2} { \node[vtx] (v\c\r) at (\c+0.6*\the\numexpr\c/2\relax,\r) {}; }}
+  \foreach \c in {0,...,5} {\foreach \r in {0,1} { \draw[line width=0.4pt] (v\c\r) -- (v\c\the\numexpr\r+1\relax); }}
+  \foreach \c in {0,...,4} {\foreach \r in {0,1,2} { \draw[line width=0.4pt] (v\c\r) -- (v\the\numexpr\c+1\relax\r); }}
+  \node[agt] at (v00) {1}; \node[agt] at (v12) {2};
+  \node[agt] at (v21) {1}; \node[agt] at (v32) {2};
+  \node[agt] at (v40) {1}; \node[agt] at (v51) {2};
+  \foreach \q/\a/\b in {1/0/1, 2/2/3, 3/4/5} {
+    \node[draw, rounded corners=3pt, line width=0.7pt, inner sep=7pt, fit=(v\a0)(v\b2)] (Z\q) {};
+  }
+  \node[draw, dotted, rounded corners=5pt, line width=0.9pt, inner sep=12pt, fit=(v10)(v42)] (H2) {};
+  % conflict resolution, part of the warehouse, at its top
+  \node[box, minimum width=6.4cm] (CR) at (3.1,3.5) {Conflict resolution};
+  \node[draw, dashed, line width=0.5pt, inner sep=8pt, fit=(Z1)(Z3)(H2)(CR)] (W) {};
+  \node[lbl, anchor=north east] at (W.south east) {warehouse};
+  % one controller per zone
+  \foreach \q/\x in {1/0.5, 2/3.1, 3/5.7} {
+    \node[box, minimum width=1.9cm] (C\q) at (\x, 7.0) {Controller\\ zone $Y_\q$};
+    \draw[flow] ($(W.north -| C\q)+(-0.45,0)$) -- ($(C\q.south)+(-0.45,0)$);
+    \draw[flow] ($(C\q.south)+(0.45,0)$) -- ($(CR.north -| C\q)+(0.45,0)$);
+  }
+  \node[lbl, left=1pt of $(C1.south)!0.5!(W.north -| C1)$, xshift=-0.45cm] {view};
+  \node[lbl, right=1pt of $(C1.south)!0.5!(W.north -| C1)$, xshift=0.45cm] {moves};
+  % the zoom, from controller 2 to the order of its decisions
+  \node[box, minimum width=2.6cm] (d1) at (1.05, 10.6) {choose for\\ agent 1};
+  \node[box, minimum width=2.6cm, right=1.3cm of d1] (d2) {choose for\\ agent 2};
+  \draw[flow] (d1) -- (d2) node[pos=0.5, below, lbl] {earlier\\ moves};
+  \node[draw, dashed, line width=0.5pt, inner sep=7pt, fit=(d1)(d2)] (Zm) {};
+  \draw[flow] ($(Zm.west)+(-1.3,0)$) -- (d1.west) node[pos=0.25, above=1pt, lbl, anchor=south] {zone and\\ halo};
+  \draw[flow] (d2.east) -- ++(0.9,0) node[pos=0.5, above=1pt, lbl, anchor=south] {moves};
+  \draw[dashed, line width=0.5pt] (C2.north west) -- (Zm.south west);
+  \draw[dashed, line width=0.5pt] (C2.north east) -- (Zm.south east);
+\end{tikzpicture}
+\end{document}

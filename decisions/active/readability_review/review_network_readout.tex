@@ -1,0 +1,111 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,array}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{ok}{HTML}{1f6f43}
+\definecolor{bad}{HTML}{a02020}
+\definecolor{unk}{HTML}{8a6d00}
+\newcommand{\V}{\textcolor{ok}{\textbf{verified}}}
+\newcommand{\U}{\textcolor{unk}{\textbf{unverified}}}
+\newcommand{\X}{\textcolor{bad}{\textbf{not found}}}
+\title{Review for discussion: how the network turns embeddings into a move, and what to call it}
+\date{15 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{Why this paper exists}
+While rewriting the opening of \emph{The network} (Method, \texttt{4.Method.tex}, subsection \texttt{sec:method:model}) a claim came up that nobody has checked. The claim is that the earlier graph-network planners squash the whole graph into one vector and predict from it, while this thesis keeps one embedding per vertex and reads the agent's own vertex. The claim was written by Claude in chat and the author is not sure it is right. This paper lays out what is known, what is not, and what to ask. It is meant to be read by the author and by a second reviewer, who should challenge it. Every statement is marked \V{} (read in the source, in this session), \U{} (from memory or inferred) or \X{}.
+
+\section{What the thesis does now}
+The agent vector $z_i$ is the join of three parts (\texttt{eq:readout}, \texttt{4.Method.tex} lines 570 to 577, code \texttt{models/gnn\_encoder.py}, \texttt{output\_dim}). \V{}
+\begin{itemize}[nosep]
+  \item the embedding $h^{(L)}_{\ell_i}$ of the vertex the agent stands on (always),
+  \item a mean term $\bar h_i$ that holds the mean of the messages (decentralised with messages), or the mean of $h^{(L)}$ over the vertices the controller owns (centralised and section-based), or nothing (decentralised without messages),
+  \item the crowding $\delta_i$ (always, one number).
+\end{itemize}
+Each move to a vertex $w$ is then scored from $z_i \,\Vert\, h^{(L)}_w \,\Vert\, \xi_j$, where $\xi_j$ is the message of the agent standing on $w$ (\texttt{eq:edgescore}). The wait is scored from $z_i$ alone. One score per candidate and a softmax follow, which the Method calls the pointer mechanism of Vinyals et al. \V{}
+
+So the design has three separate choices.
+\begin{enumerate}[nosep]
+  \item \textbf{Read the agent's own vertex.} The decision starts from the embedding of the vertex the agent stands on.
+  \item \textbf{Score each move from the embedding of the vertex it leads to.} There is no fixed list of four directions.
+  \item \textbf{Add a pooled mean only where the window is wider than the rounds reach.}
+\end{enumerate}
+The thesis calls both the join (choice 1 with the crowding) and the pooled mean (choice 3) a ``readout''. The sentence at line 721 says the pooled mean is ``the readout over all vertices of Gilmer et al.\ in its simplest form''. \V{}
+
+\section{What reasons the thesis records}
+\begin{tabular}{p{0.34\linewidth}p{0.18\linewidth}p{0.40\linewidth}}
+\toprule
+Choice & Reason written? & Where \\ \midrule
+2, score from the target vertex & yes & Method, Score the moves: on a graph a move has no name of its own, only the vertex it leads to. Vinyals pointer. \V{} \\
+3, pooled mean on wide windows & yes & [A29] in \texttt{GAPS.md}: without it a window larger than $L$ hops adds nothing, so the centralised arm would carry the same information as a decentralised arm without messages. \V{} \\
+Crowding joins once per agent & yes & Method, Score the moves, after Pham et al. \V{} \\
+Graph network at all & yes & [A204]: the warehouse is a graph, windows differ in size, one set of weights serves every vertex and agent. \V{} \\
+1, read the own vertex and not a pooled vector & \textbf{no} & No entry in \texttt{GAPS.md} and no sentence in the Method gives a reason. \X{} \\ \bottomrule
+\end{tabular}
+
+[A29] also records two open points. Mean pooling ``has not been tested for learning'' and ``a mean dilutes a local signal in a large graph''. The setting \texttt{none} is kept as an ablation. The docstring of \texttt{gnn\_encoder.py} still says the thesis leaves pooling TBD. \V{}
+
+\section{What the cited papers do}
+\begin{tabular}{p{0.17\linewidth}p{0.20\linewidth}p{0.55\linewidth}}
+\toprule
+Paper & Nodes of the graph & How the graph becomes a decision \\ \midrule
+van Knippenberg et al.\ 2021 & open cells, with agent properties & ``A GCN component [produces] an embedding of the local observation. This embedding is further processed by a series of fully connected layers'' that give Q-values. \V{} The text does not say how the node embeddings are reduced to one embedding (no ``pool'', ``mean'' or ``sum'' in the paper). \X{} The action set is ``defined in terms of local movement options'', small and shared. \V{} \\
+Pham et al.\ 2023 (CRAMP) & agents in the field of view & Node embeddings $N\times 512$, GNN gives $N\times 128$, ``these nodes are averaged and concatenated with the LSTM feature vector'', then fully connected layers. \V{} This is a mean over agents, a graph-level readout. The ego agent is one of the rows. \\
+You et al.\ 2020 & any & Design space with pre-process, message passing and post-process layers. Uses ``embedding of node $v$'' and ``message passing layers''. Covers node, edge and graph-level tasks. \V{} \\
+Gilmer et al.\ 2017 & any & Message passing for $T$ steps, then a readout $R$ over all final node states into one graph-level output. \U{} Not in the papers folder. \\
+Kipf and Welling 2017 & any & Graph convolution, a weighted mean of neighbours. \U{} \\
+Vinyals et al.\ 2015 & input positions & Pointer network, attention scores over the inputs. \U{} \\
+Distill GNN intro & any & Names three task levels (graph, node, edge). Uses ``pooling'' for gather then aggregate, ``message passing'', ``update''. ``Readout'' not in the first 40k characters read. \V{} \\ \bottomrule
+\end{tabular}
+
+\textbf{What this shows.} Only Pham et al.\ is confirmed to pool a whole graph into one vector. For van Knippenberg et al.\ the claim ``they pool the graph'' is Claude's inference from the words ``an embedding of the local observation''. It may be right (graph-level pooling or a flatten) but the paper does not say. Both papers' graphs also differ from ours. Pham's nodes are agents, ours are floor vertices.
+
+\section{Three designs, side by side}
+\begin{tabular}{p{0.20\linewidth}p{0.24\linewidth}p{0.24\linewidth}p{0.22\linewidth}}
+\toprule
+ & A. Pool the graph & B. Own vertex, fixed moves & C. Ours \\ \midrule
+Decision starts from & one vector for the whole window & embedding of the agent's vertex & own embedding, plus a mean where the window is wide, plus crowding \\
+Moves & a fixed set of outputs & a fixed set of outputs & one score per target vertex (pointer) \\
+Needs a name for each move & yes & yes & no \\
+Window larger than $L$ hops & seen through the mean & not seen & seen through the mean (central and section) \\
+Same weights for any degree of vertex & only with a fixed set & only with a fixed set & yes \\
+Evidence it works here & Pham (agents) & none found & the thesis runs \\ \bottomrule
+\end{tabular}
+
+The table is Claude's reading, not a result. \U{}
+
+\section{Terms}
+\begin{description}[nosep]
+  \item[Embedding.] Used by van Knippenberg, Pham and You et al.\ for what a GNN builds on a node. \V{} It is the right word for $h^{(L)}_v$.
+  \item[Round or layer.] You et al.\ say ``message passing layer'', Gilmer says time step, no GNN paper in the folder says round. \V{} The author asked on 2026-12-15 to say ``message passing layer'' where that is more correct.
+  \item[Readout.] In Gilmer et al.\ \U{} and the Distill article (``pooling'') \V{} it reduces all node states to one graph-level output. The thesis uses the word for two things, the pooled mean (this matches) and the join of the own embedding with the crowding (this does not, because it reads one node).
+\end{description}
+
+\section{Candidate reasons for choice 1, and their status}
+\begin{enumerate}
+  \item \textbf{The agent is a position in the graph, so its decision is a node-level task.} The natural input is the embedding of that node. Distill names node-level prediction as a task type. \V{} That the own-node read is the usual choice in such tasks is \U{}.
+  \item \textbf{The move score is an edge-level prediction.} Scoring the edge from the agent's vertex to $w$ by joining the two end embeddings is the usual head for edge prediction. \U{} This would put choices 1 and 2 under one standard pattern and is the most useful frame to check.
+  \item \textbf{A pooled vector alone cannot say where each move leads.} This is Claude's argument. It argues against design A with a pointer, not against design C, which also carries a pooled mean in two arms. It is also untested. \U{}
+  \item \textbf{One set of weights for every vertex and agent.} True of every GNN design, so it does not separate A, B and C. \V{}
+\end{enumerate}
+
+\section{What could be tested}
+\begin{itemize}[nosep]
+  \item The ablation \texttt{pooling = none} exists in the code for the centralised and section arms (design C without the mean). \V{}
+  \item A design with a pooled vector and no own-vertex read does not exist. Building it is a change in \texttt{gnn\_encoder.py} and a retrain. The author decided on 2026-11-30 not to retrain for the main results, so this is a question for the Discussion, not a plan. \U{}
+\end{itemize}
+
+\section{Questions for the discussion}
+\begin{enumerate}
+  \item Is reading the agent's own vertex and scoring each move from the target vertex a recognised pattern for graph policies? Which papers show it, besides the link-prediction head of GNNs generally?
+  \item Does van Knippenberg et al.\ pool the graph, flatten it, or read the agent's node? The PDF needs a closer reading of its network figure and appendix.
+  \item Does the thesis need to say why it does not pool, or is it enough to say what it does and the reason for the pointer score? What is the cost for the reader of each choice?
+  \item If the join keeps the name ``readout'', the pooled mean needs another word. If the join is renamed, \texttt{eq:readout}, \texttt{eq:pooledreadout}, the figure box, and lines 721, 794, 817 and 848 change. Which is less confusing?
+  \item Is ``agent vector'' a good name for a join of an embedding and the crowding, or should the text call it the agent's embedding and say it holds the crowding?
+\end{enumerate}
+
+\section*{Sources read in this session}
+\texttt{4.Method.tex} lines 280 to 290, 384 to 400, 490 to 600, 715 to 735. \texttt{3.Background.tex} lines 120 to 150. \texttt{GAPS.md} [A29], [A204], [A207], [A208], [A224]. \texttt{models/gnn\_encoder.py} docstring and \texttt{output\_dim}. PDFs of van Knippenberg et al., Pham et al., You et al.\ (text search). The Distill article through a summarising agent, the first 40k of 70k characters verbatim.
+\end{document}

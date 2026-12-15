@@ -222,5 +222,54 @@ def main():
     print("wrote", path)
 
 
+def main_cases():
+    """2026-12-14: the claim mask in one scene, for the Method (How agents choose). Three agents choose in the order
+    a_2, a_1, a_3 as in the text. At the moment a_1 chooses, a_2 has chosen the vertex to its right and a_3 on the
+    vertex to the right of v has not chosen. Both moves of a_1 onto them are switched off (eq:claimmask, first two
+    cases). The zones and the halo are in the Problem Formulation figure of the three controllers.
+    Output claim_mask_cases.png. Run: python3 claim_mask.py cases"""
+    A2, W2, V, W3, E3, U, D = (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (0, -1), (0, 1)
+    fig, ax = plt.subplots(figsize=(8.2, 3.0))
+    for (x0, y0), (x1, y1) in [(A2, W2), (W2, V), (V, W3), (W3, E3), (V, U), (V, D)]:
+        ax.plot((x0, x1), (y0, y1), color=PG["edge"], lw=1.2, zorder=1)
+    for p in (A2, W2, V, W3, E3, U, D):
+        aisle_node(ax, p, s=40)
+    ORANGE, PURPLE = PG["to_pickup"], PG["putaway"]
+    # a_2 has chosen, a_3 has not, a_1 chooses now
+    arrow(ax, A2, W2, ORANGE)
+    agent(ax, A2, ORANGE, "$a_2$", offset=(0, 14))
+    ax.scatter(*W3, s=150, c="white", edgecolors=ORANGE, linewidths=2.4, zorder=6)
+    ax.annotate("$a_3$", W3, textcoords="offset points", xytext=(0, 14), ha="center",
+                color=PG["text"], fontsize=12, zorder=7)
+    for n in (U, D):
+        arrow(ax, V, n, PURPLE)
+    arrow(ax, V, W2, PURPLE, refused=True)
+    arrow(ax, V, W3, PURPLE, refused=True)
+    agent(ax, V, PURPLE, "$a_1$", offset=(13, -13))
+    ax.annotate("$v$", V, textcoords="offset points", xytext=(-12, -14), color=PG["text"], fontsize=12)
+    ax.set_xlim(-2.6, 2.6)
+    ax.set_ylim(-1.5, 1.5)
+    ax.set_aspect("equal")
+    ax.invert_yaxis()
+    ax.axis("off")
+    handles = [
+        Line2D([], [], color=ORANGE, lw=1.8, marker=">", ms=7, label="move chosen"),
+        Line2D([], [], color=PURPLE, lw=1.8, marker=">", ms=7, label="move open to $a_1$"),
+        Line2D([], [], color=REFUSED, ls=(0, (3, 2)), marker="x", mec=PG["text"], ms=7,
+               lw=1.6, label="switched off"),
+        Line2D([], [], marker="o", ls="", mfc="white", mec=ORANGE, mew=2.2, ms=9,
+               label="has not chosen"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
+               fontsize=10.5, bbox_to_anchor=(0.5, 0.0), handletextpad=0.4, columnspacing=1.4)
+    path = os.path.join(OUT, "claim_mask_cases.png")
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.05)
+    print("wrote", path)
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["cases"]:
+        main_cases()  # only claim_mask_cases.png, python3 .../claim_mask.py cases
+    else:
+        main()
+        main_cases()

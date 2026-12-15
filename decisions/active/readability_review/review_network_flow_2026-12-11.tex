@@ -1,0 +1,231 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,enumitem,graphicx,array}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f6f43}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\old}[1]{\textcolor{gray}{\sout{#1}}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{The flow from the policy to the network (Method 5.3), figures and reader check}
+\date{13 December 2026, version 5}
+\begin{document}
+\maketitle
+
+\section*{How to read this}
+Part~1 checks every figure of this part against the equations and the code, and says what to trust. Part~2
+reads the text as a reader would. Part~3 gives the text changes. Part~4 has the decisions I need. \new{Green} is
+new text, \old{struck} text leaves. The thesis is not changed yet.
+
+\section*{Part 1. The figures}
+
+\textbf{Where the files are.} The TikZ sources stay in \texttt{thesis-progress/scripts/images}, like
+\texttt{agent\_policy.tex}. Their outputs now sit in \texttt{thesis-progress/scripts/Images}, the output folder,
+and this review reads them from there. Nothing is copied into \texttt{thesis/Images} until you approve a figure.
+I removed my \texttt{passing\_combined} files, because the figure was wrong (see below).
+
+\subsection*{What was checked, and what to trust}
+Each figure was checked against the equations of the Method and against \texttt{gnn\_encoder.py} and
+\texttt{base\_model.py}.
+
+\begin{center}\small
+\begin{tabular}{@{}P{3.1cm}P{2.6cm}P{9cm}@{}}
+\toprule
+Figure & Verdict & What I found \\
+\midrule
+Policy, Figure~5.4 & one mistake, two choices &
+  The order of the steps, the learned and fixed colours and the crowding into the readout are right. The
+  mistake is that the vertex vectors also reach the score step directly, because the move score reads the vector
+  of the vertex each move leads to. The figure only shows the agent vector going in. The two choices are that
+  crowding is drawn outside the \emph{observation} arrow although it is part of the observation, and that
+  messages and the pooled mean are not drawn, so it shows the decentralised arm without messages. \\
+Heads, \texttt{network\_heads} & right &
+  The move head reads the agent vector, the vertex vector of the target and the message. The wait head and the
+  value head read the agent vector. The mask and softmax follow. This matches the code. This figure already says
+  what the policy figure leaves out. \\
+Toy example, \texttt{passing\_rounds} & right, one question &
+  The numbers follow the rule in the text. The vertex of $a_2$ reads 1.5 in round 2, an echo of its own number
+  that came back through $v$. A reader may ask why it grows. \\
+Round, \texttt{network\_round} & right, three weaknesses &
+  See below. \\
+Network drawing, \texttt{network\_focus} & right &
+  The policy figure with the network outlined. It now has the direct arrow from the vertex vectors to the score
+  step. It has no words of its own. \\
+Combined passing, version 3 & wrong, withdrawn &
+  See below. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Why the combined figure dropped the arrow}
+I cut words from the round figure and treated the dashed arc as a label. It is not a label. Equation~5.15 gives
+the update step two inputs, the own vector and the mean. I did not check the simplified figure against the
+equation before showing it, and that was my mistake, not a design choice. The table above is the check I should
+have made.
+
+\subsection*{The round figure, how to make it better}
+The existing figure is right but has three weaknesses. First, one NBR box takes the own vector and all neighbours
+together, which hides that NBR runs once for each neighbour with the same weights. Second, the box called
+\emph{Mean over neighbours} is a mean of the results of NBR, not of the neighbours' vectors. Third, the own
+vector reaches UPD by a dashed arc around the whole figure, far from UPD, and the boxes carry descriptions that
+belong in the paragraph. The proposed figure shows NBR once for each neighbour, the mean after them, and the
+own vector going to UPD on its own arrow. The boxes hold names only.
+
+\begin{center}
+\includegraphics[width=0.46\linewidth]{../../../../thesis/Images/network_round.pdf}\quad
+\includegraphics[width=0.46\linewidth]{../../../scripts/Images/network_round_proposed.pdf}
+
+{\scriptsize Left, the existing figure. Right, the proposal. Two neighbours are drawn, the text says it runs for each.}
+\end{center}
+
+\subsection*{The network drawing}
+It is the policy figure with the warehouse, the fixed steps and the output faded and the two learned steps
+outlined. It stands at the opening of \emph{The network}, in place of the roadmap sentence, and has no words of
+its own. The caption would say that the outlined steps are the network.
+
+\begin{center}
+\includegraphics[width=0.95\linewidth]{../../../scripts/Images/network_focus.pdf}
+\end{center}
+
+\section*{Part 2. Reading it as a reader}
+The questions below follow the order of the text, from \emph{The policy} to the bridge at the end of
+\emph{How a move gets a score}.
+
+\subsection*{1. Does the reader understand yet?}
+\begin{center}\small
+\begin{tabular}{@{}P{3.6cm}P{2.2cm}P{9.9cm}@{}}
+\toprule
+Part & Understood? & Why \\
+\midrule
+The policy & partly &
+  One paragraph holds the input, four steps and four new words (window, vertex vector, agent vector, mean term).
+  The mean term is never explained there. \\
+What an agent sees & yes &
+  Observation, window, target and crowding each come with a reason. \\
+The vertex features & yes, two snags &
+  \emph{Claimed} needs the later section on choosing in turn. The scaled label is justified by estimating the
+  reward still to come, an idea the reader has not met. \\
+The network, opening & no &
+  \emph{The agents may take in each other} says nothing. The reader gets no input and no output. \\
+Update from neighbours & mostly &
+  The idea is clear. The words drift (below). \\
+Gilmer and Kipf paragraphs & no &
+  A citation and a formula arrive with no lead in. \\
+Messages & partly &
+  Clear on who hears whom. Training is mentioned before training is explained. \\
+Score the moves & partly &
+  The readout, a separate step in the figure, is hidden inside this subsection. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{2. Technical words with no introduction}
+\begin{itemize}[leftmargin=1.6em,itemsep=0pt]
+\item \emph{mean term}, used in \emph{The policy} and explained only in the scoring subsection.
+\item \emph{message passing network}, first named in a Gilmer sentence, with no plain sentence before it.
+\item \emph{layer} in ``a message has no layer of its own'', and \emph{graph filters} in the Pham paragraph.
+\item \emph{head}, in ``a third head'', when no head has been named. \emph{Softmax} and \emph{pointer mechanism}
+  are used without a gloss.
+\item \emph{deep Q-network}, in the closing comparison.
+\item \emph{CRAMP}, written as a name with no introduction. A reader takes it for a term of the field.
+\item \emph{estimates how much reward is still to come}, in the scaled label, before the value head exists.
+\end{itemize}
+
+\subsection*{3. Dead references and drifting words}
+Sentences that point at nothing clear.
+\begin{itemize}[leftmargin=1.6em,itemsep=0pt]
+\item ``It differs in three ways'' (it is the equation, two sentences back) and ``has the same form'' (which form).
+\item ``This is switched on only for the decentralised controller'' (this is the passing between agents).
+\item ``Equation~5.x does the same with one round only'' (the same as what).
+\item ``This happens in rounds'' (this is a vertex taking in its neighbours).
+\item ``A third head'' (third of what).
+\end{itemize}
+Words that change meaning.
+\begin{itemize}[leftmargin=1.6em,itemsep=0pt]
+\item \textbf{Row, list of numbers, vector.} The features are a row. The passing step calls the same thing a
+  list of numbers. The policy paragraph calls the result a vertex vector.
+\item \textbf{Round.} A round is one step of vertex passing, and ``a message goes one round only'' is a second
+  meaning.
+\item \textbf{Network.} The network is the two blue steps, and NBR, UPD and SCORE are each called a small network.
+  The figure legend calls them learned steps, which is the better word.
+\end{itemize}
+
+\subsection*{4. How does the flow feel?}
+The order is good. The policy gives the whole path, the observation is explained next, then the features, the
+network, the messages and the score. Three bridges are strong. They are the one at the start of the messages,
+``every vertex now carries a summary of its area'', and the last sentence about two agents scoring the same
+vertex. Four places break the flow.
+\begin{itemize}[leftmargin=1.6em,itemsep=0pt]
+\item The features end and the network starts with a roadmap, with no hand over (changes A and B).
+\item After the passing equation the text jumps to two papers (change E).
+\item The readout appears inside the scoring subsection, so the step between the two blue boxes has no place of its own.
+\item The last bridge, to choosing in turn, comes after four paragraphs of comparisons. By then the reader has
+  forgotten the score.
+\end{itemize}
+
+\subsection*{5. Do we over reference?}
+From \emph{The policy} to the last bridge there are 17 citations, 13 of them to two papers (Pham 7, van
+Knippenberg 6), and 22 cross references to figures, equations and sections. At least five point forward, to the
+choosing in turn, the pooled readout and the Implementation. Most citations earn their place where an idea is
+borrowed, the crowding, the distance feature, the mask, the pointer score. The rest repeat the same two papers to
+contrast, and that is where a reader loses the thread. A working rule is to cite once where an idea is
+borrowed, put the contrasts in one closing paragraph, use at most one pointer in a paragraph, and point forward
+only when the reader cannot follow without it.
+
+\section*{Part 3. The text changes}
+
+\subsection*{A. End of \emph{The vertex features}}
+\new{Each vertex of the field of view now has a row of numbers, the five features. In the field of view figure
+that is every vertex in the blue area. The target has entered through the distance labels. The crowding enters
+later, at the readout. These rows are everything the network reads.}
+
+\subsection*{B. Opening of \emph{The network}}
+\old{The network is the learned part of the policy, the two blue steps of Figure~5.4. It has three parts. The
+vertices take in their neighbours, the agents may take in each other, and each move gets a score.}
+
+\new{The network is the learned part of the policy, the two blue steps of Figure~5.4. The new figure shows them
+again, with the rest faded. The first step takes the row of features on each vertex and gives each vertex a
+vector. The second step scores each move from the agent vector and from the vector of the vertex the move leads
+to. The readout between them is fixed, so it is not part of the network. The next subsections follow the two
+steps in this order.}
+
+\subsection*{C. Headings}
+\old{How information passes} becomes \new{Update from neighbours}, \old{How agents pass information} becomes
+\new{Messages between agents} and \old{How a move gets a score} becomes \new{Score the moves}. The first two
+words of the last one are the figure's. The readout gets its own opening paragraph in it.
+
+\subsection*{D. Update from neighbours}
+The retelling of the numbers 0.5 and 0.25 goes, because the toy figure shows them. The toy figure stays, as the
+original three rows. The round figure becomes the proposed one. Both stay as separate figures. In the words, a
+small network becomes a \new{small learned step}, and the list of numbers becomes the \new{vector} of the
+vertex.
+
+\subsection*{E. The comparisons with other work}
+Most of this is reading notes. The thesis keeps one short paragraph, placed before the bridge to choosing in turn.
+It says what is borrowed and why it was changed, the mean, the missing edge features, the mask instead of a
+penalty, PPO instead of a deep Q-network and no memory. The formula by formula comparisons with Gilmer, Kipf and
+Pham are cut, and the Background has the ideas in words. This cuts text instead of moving it, so it is your
+decision.
+
+\subsection*{F. From the reader check}
+\begin{itemize}[leftmargin=1.6em,itemsep=0pt]
+\item Split the policy paragraph in two, the input and the four steps, and drop the mean term from it.
+\item Say \emph{claimed} with one clause, ``an agent that chose earlier in the step''.
+\item Justify the scaled label by ``how far there is still to go changes what a good move is''.
+\item Write ``the crowd density of Pham et al.'' and drop the name CRAMP.
+\item Give each dead reference its noun, for example ``the equation differs in three ways''.
+\item Use \emph{step} for a round of vertex passing and \emph{message} alone for the one between agents.
+\end{itemize}
+
+\section*{Part 4. Decisions I need}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0pt]
+\item \textbf{Policy figure.} Add the direct arrow from the vertex vectors to the score step in
+  \texttt{agent\_policy.tex}, the same arrow as in the network drawing?
+\item \textbf{Round figure.} Replace the existing one with the proposal? I earlier leaned to dropping it. Since you
+  want one, the proposal is the only drawing that shows the own vector reaching UPD.
+\item \textbf{Comparisons.} Cut the formula comparisons from the thesis, and keep one paragraph on what is borrowed?
+\item \textbf{The toy echo.} Leave the 1.5 at $a_2$, or add a half sentence to say why it grows?
+\item \textbf{Words.} Is \emph{step} the word you want for NBR, UPD and the rounds, as the legend has it?
+\end{enumerate}
+\end{document}

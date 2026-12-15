@@ -1,0 +1,42 @@
+% Implementation, The network, figure 1 of 2. Update from neighbours (a graph neural network) with the layers
+% of its two small networks. Same style as network_stack (Method). No numbers, the widths are in the text.
+% Names are the Method's (NBR, UPD, vertex features, vertex vectors). Checked against models/gnn_encoder.py:
+% per round phi = Linear then ReLU on (own, neighbour), mean over neighbours, psi = Linear then ReLU on (own, mean).
+% [A242] replaces the table tab:impl:parts and the earlier drawings (architecture_network*.tex, not used).
+% Build:  pdflatex -output-directory=../Images architecture_update.tex   (copy to thesis/Images)
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=10mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  zoom/.style  = {dashed, black!55, thick},
+  sm/.style    = {font=\scriptsize, black!65, inner sep=2pt, align=center},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\newcommand{\nm}[2]{#1\\[-1pt]{\scriptsize #2}}
+\begin{document}
+\begin{tikzpicture}
+  \node[learn, minimum width=2.6cm] (nbr) at (3.2,0) {\nm{Read neighbour NBR}{Linear, ReLU}};
+  \node[agg]   (mean) at (6.6,0) {mean};
+  \node[learn, minimum width=2.2cm] (upd) at (9.2,0) {\nm{Update UPD}{Linear, ReLU}};
+  \draw[arr] (-0.9,0) -- node[sm, above=1pt]{vertex\\features} (nbr.west);
+  \draw[arr] (nbr) -- (mean);
+  \draw[arr] (mean) -- (upd);
+  \draw[arr] (upd.east) -- node[sm, above=1pt]{vertex\\vectors} (12.2,0);
+  % the own vector goes round the mean into UPD
+  \fill (0.9,0) circle (1.3pt);
+  \draw[arr] (0.9,0) -- (0.9,1.25) -| (upd.north);
+  % one round, repeated twice
+  \draw[zoom, rounded corners=3pt] (1.0,-0.95) rectangle (10.6,0.95);
+  \node[font=\footnotesize, black!65, anchor=south east] at (10.6,0.95) {$\times 2$};
+  \node[font=\footnotesize, anchor=north] at (5.8,-1.15) {%
+    \legendbox{learn}{learned step}\quad\legendbox{agg}{fixed step}};
+\end{tikzpicture}
+\end{document}

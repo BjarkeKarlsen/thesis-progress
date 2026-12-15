@@ -1,0 +1,64 @@
+% One agent in the warehouse and the policy that chooses its move (fig:network). Style of network_round.tex.
+% Build:  latexmk -pdf agent_policy.tex, copy the pdf to thesis/Images/.
+% The network variant (fig:networkfocus) is the same drawing with everything but the two learned steps faded:
+%   pdflatex -jobname=network_focus '\def\networkfocus{1}\input{agent_policy.tex}'
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\definecolor{agentred}{HTML}{C0392B}
+\ifdefined\networkfocus\tikzset{fd/.style={opacity=0.3}}\else\tikzset{fd/.style={}}\fi
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  outp/.style  = {blk, fill=red!12},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt, align=center},
+  sm/.style    = {font=\scriptsize, black!65, inner sep=1.5pt, align=center},
+  vtx/.style   = {circle, draw=black!70, line width=0.4pt, minimum size=0.28cm, inner sep=0pt},
+  agt/.style   = {circle, draw=black!70, fill=agentred, draw=white, minimum size=0.36cm, inner sep=0pt, text=white, font=\scriptsize},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}[x=0.9cm,y=0.8cm]
+  \foreach \c in {0,...,4} {\foreach \r in {0,1,2} { \node[vtx,fd] (v\c\r) at (\c,\r) {}; }}
+  \foreach \c in {0,...,4} {\foreach \r in {0,1} { \draw[line width=0.4pt, black!70, fd] (v\c\r) -- (v\c\the\numexpr\r+1\relax); }}
+  \foreach \c in {0,...,3} {\foreach \r in {0,1,2} { \draw[line width=0.4pt, black!70, fd] (v\c\r) -- (v\the\numexpr\c+1\relax\r); }}
+  \node[agt,fd] (a) at (v11) {$a_1$};
+  \node[draw=black!70, rounded corners=3pt, thick, inner sep=6pt, fit=(v00)(v22), fd] (view) {};
+  \node[draw=black!70, dashed, thick, inner sep=10pt, fit=(v00)(v42), fd] (W) {};
+  \node[sh, anchor=south west, fd] at (W.north west) {warehouse};
+  % 2026-12-14 the vertex features are data, not a step. wf is only room inside the policy frame for the arrow label.
+  \node[fd, inner sep=0pt, minimum width=1.7cm, minimum height=9mm, right=2.0cm of W.east |- view.east] (wf) {};
+  \node[learn, right=0.15cm of wf] (pass) {Update from\\neighbours};
+  \node[agg, fd,  right=1.7cm of pass] (ro) {Agent\\vector};
+  \node[learn, right=1.0cm of ro] (sc) {Score\\the moves};
+  \node[outp, fd, right=0.6cm of sc] (pr) {Probability\\of each move};
+      \draw[arr, fd] (pass) -- (ro) node[sm, pos=0.5, above=3pt, opacity=1] {vertex\\embeddings};
+  \draw[arr, fd] (ro) -- (sc);
+  \draw[arr, fd] (sc) -- (pr);
+  \node[draw=black!70, dashed, thick, inner xsep=7pt, inner ysep=12pt, fit=(wf)(pass)(ro)(sc)(pr), fd] (pol) {};
+  \node[sh, anchor=south east, fd] at ($(pol.north east)+(0,0.04)$) {policy};
+  % 2026-12-14 two arrows. The observation reaches the policy frame, and from its edge the vertex features go on to the first learned step.
+  \draw[arr, fd] (view.east) -- (pol.west |- view.east);
+  \node[sh, above=1pt, fd] at ($(W.east |- view.east)!0.5!(pol.west |- view.east)$) {observation};
+  \draw[arr, fd] (pol.west |- view.east) -- node[sm, above=1pt]{vertex\\features} (pass.west);
+  % [A230] the crowding enters at the readout (eq:readout), it was not drawn
+  \node[sh, fd] (cr) at ($(ro.north)+(0,1.25cm)$) {crowding};
+  \draw[arr, fd] (cr.south) -- (ro.north);
+  \draw[arr, fd] (pr.south) |- ($(W.south)+(0,-0.7)$) -| (W.south);
+  \node[sh, above=1pt, fd] at ($(pr.south |- W.south)+(-2.2,-0.7)$) {one move is drawn,\\ then conflict resolution};
+  \node[sh, anchor=north] at ($(W.south)!0.5!(pr.south)+(0,-1.9)$) {%
+    \legendbox{learn}{learned part}\quad
+    \legendbox{agg}{fixed part}\quad
+    \legendbox{outp}{output}};
+  \ifdefined\networkfocus
+    \node[draw=blue!60!black, thick, rounded corners=3pt, inner sep=5pt, fit=(pass)] {};
+    \node[draw=blue!60!black, thick, rounded corners=3pt, inner sep=5pt, fit=(sc)] {};
+  \fi
+\end{tikzpicture}
+\end{document}

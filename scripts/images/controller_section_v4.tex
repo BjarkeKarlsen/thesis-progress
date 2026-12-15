@@ -1,0 +1,36 @@
+% Section-based controller, draft 4: Graph environment as a box, one controller per zone,
+% a zoom from one controller to the order of its decisions.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  box/.style={draw, line width=0.6pt, align=center, inner sep=4pt, minimum height=0.8cm, font=\small},
+  flow/.style={-{Latex[length=2mm]}, line width=0.6pt},
+  lbl/.style={font=\footnotesize, align=center},
+}
+\begin{document}
+\begin{tikzpicture}[x=0.95cm,y=0.8cm]
+  % the environment, with conflict resolution at its top
+  \node[box, minimum width=6.6cm] (CR) at (3.1,1.3) {Conflict resolution};
+  \node[box, minimum width=7.2cm, minimum height=2.6cm, anchor=south, inner sep=0pt] (E) at (3.1,0) {};
+  \node[font=\small, anchor=south] at ($(E.south)+(0,0.12)$) {Graph environment};
+  % one controller per zone
+  \foreach \q/\x in {1/0.5, 2/3.1, 3/5.7} {
+    \node[box, minimum width=1.9cm] (C\q) at (\x, 6.2) {Controller\\ zone $Y_\q$};
+    \draw[flow] ($(E.north -| C\q)+(-0.45,0)$) -- ($(C\q.south)+(-0.45,0)$);
+    \draw[flow] ($(C\q.south)+(0.45,0)$) -- ($(CR.north -| C\q)+(0.45,0)$);
+  }
+  \node[lbl, anchor=east] at ($(C1.south)!0.5!(E.north -| C1)+(-0.55,0)$) {zone and\\ halo};
+  \node[lbl, anchor=west] at ($(C1.south)!0.5!(E.north -| C1)+(0.55,0)$) {moves};
+  % the zoom
+  \node[box, minimum width=2.6cm] (d1) at (1.05, 9.8) {choose for\\ agent 1};
+  \node[box, minimum width=2.6cm, right=1.3cm of d1] (d2) {choose for\\ agent 2};
+  \draw[flow] (d1) -- (d2) node[pos=0.5, below, lbl] {earlier\\ moves};
+  \node[draw, dashed, line width=0.5pt, inner sep=7pt, fit=(d1)(d2)] (Zm) {};
+  \draw[dashed, line width=0.5pt] (C2.north west) -- (Zm.south west);
+  \draw[dashed, line width=0.5pt] (C2.north east) -- (Zm.south east);
+\end{tikzpicture}
+\end{document}

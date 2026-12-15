@@ -1,0 +1,162 @@
+% Review document for the advisor. Every way tried on 2026-12-14 to show the network in the Implementation chapter
+% (section "The network" of "The controllers as built"), with what works and what does not.
+% Build: pdflatex -output-directory=<scratch> network_figure_attempts.tex (figures are in network_figures/)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,tabularx,enumitem,xcolor}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\definecolor{good}{HTML}{2E7D32}
+\definecolor{bad}{HTML}{B3261E}
+\newcommand{\works}{\textbf{\textcolor{good}{Works.}}}
+\newcommand{\fails}{\textbf{\textcolor{bad}{Does not work.}}}
+\newcommand{\fig}[2]{\begin{center}\includegraphics[width=#2\linewidth]{network_figures/#1}\end{center}}
+\title{The network in the Implementation chapter\\ Every way tried to show it, and why each works or fails}
+\author{Working note for the author and the advisor}
+\date{14 December 2026}
+\begin{document}
+\maketitle
+
+\section*{What is being decided}
+The Implementation chapter has a part called The network. The Method already describes the network and draws it in three figures (the policy, one round of Update from neighbours opened, and the three heads). So the question is what the Implementation adds, and whether it needs a picture at all.
+
+The reader of this part has just read the Method. They know the structure. What they do not have is the layers of each small network, the sizes, how the code runs the network (padding, batching, the cap, the weight counts) and that the widths were set once and not tuned.
+
+Eight versions were tried in one day, each after a reaction from the author. This note records each one so that the decision can be taken once, with the advisor, instead of by trial and error.
+
+\section*{Facts the figures must respect}
+These were checked against the code (\texttt{models/gnn\_encoder.py}, \texttt{models/base\_model.py}) and all hold.
+\begin{itemize}[nosep]
+  \item Nine numbers per vertex (the five features of the Method, with the kind written as five numbers).
+  \item Two rounds. Each round has NBR (one Linear and a ReLU, reading the own vector and one neighbour's vector, then a mean over the neighbours) and UPD (one Linear and a ReLU, reading the own vector and that mean). Every layer is 32 wide. The own vector goes round the mean into UPD.
+  \item The agent vector has 33 numbers, or 65 when messages or pooling are used.
+  \item Three heads, each Linear 32, ReLU, Linear 1. The move head reads the agent vector, the vector of the vertex the move leads to and, with communication, the message of the agent standing there. The wait and value heads read the agent vector only. The value head is the PPO critic and is used in training only.
+  \item The encoder has 6\,112 weights, and the whole network 10\,499, 14\,595 or 13\,571 depending on the controller.
+\end{itemize}
+
+\section*{What published diagrams do}
+Transformer and graph network papers draw boxes and their order and put the sizes in the text or a table. The Transformer figure has no 512 or 2048 in it. You, Ying and Leskovec draw one layer taken out of its stack and list the options in a table. Sizes go into a picture only when the size is the point, as in convolutional networks where the feature maps shrink. This is the convention, and several of the versions below broke it by putting numbers into the boxes.
+
+\section*{The versions}
+
+\subsection*{Version 0. The original block diagram (from the earlier Implementation, now cut)}
+\fig{v0_block_diagram_original.pdf}{0.85}
+Three bands, Encoder, Readout and Heads, with a box for every layer and the sizes on the arrows.
+
+\works{} It shows everything, so nothing needs to be looked up. The author said this one worked somewhat well.
+
+\fails{} It is dense. It repeats the three figures of the Method. It dropped arrows that the numbers depend on. UPD reads $d{+}32$ numbers but the own vector is not drawn going into it. The move head's input names the target's vector and the message but has no arrow from where they come. It also carries explanations inside the boxes.
+
+\subsection*{Version 1. The same, with the own-vector arrow added}
+\fig{v1_block_diagram_own_arrow.pdf}{0.85}
+\works{} The own-vector arrow is now there and the figure agrees with the code on the encoder.
+
+\fails{} Everything else from version 0 remains. The two missing arrows for the move head are still missing, and fixing them needs a rerouted layout that makes it denser. It is still a copy of the Method's figures with numbers.
+
+\subsection*{Version 2. Collapsed overview with one round opened}
+\fig{v2_collapsed_overview.pdf}{0.9}
+The three steps as boxes with the sizes on the arrows, and one round opened underneath, like the Method's zoom figure.
+
+\works{} It is the standard way to draw a network, an overview and a zoom, and it is less dense than version 0.
+
+\fails{} The author found it the worst so far and said it hides everything. The overview repeats the Method's policy figure and the zoom repeats the Method's round figure, so the only new thing, the sizes, shrank to small labels on arrows. The heads were reduced to one line of text inside a box.
+
+\subsection*{Version 3. Layers of neurons}
+\fig{v3_neurons.pdf}{0.95}
+Circles for the vertex features, the two rounds, the vertex vector, the agent vector and the three heads.
+
+\works{} It is the easiest picture to look at. A reader sees at once how wide each part is and that the heads shrink to one number. It is a familiar way to draw a network.
+
+\fails{} It reads as a plain feed-forward network over nine fixed inputs, with every input joined to every neuron. The real encoder runs the same small networks at every vertex and mixes in the neighbours through a mean, and the picture hides that in a label. The author saw this as two different models, one in the Method and one here. The labels also used the old names $\phi$ and $\psi$ instead of NBR and UPD (fixed later).
+
+\subsection*{Version 4. One round and the move head in one picture}
+\fig{v4_round_and_move_head.pdf}{0.95}
+Cut down from version 0. It shows what NBR reads ($2d$ numbers, the own and a neighbour's vector joined), what UPD reads ($d{+}32$), and the move head on one line.
+
+\works{} It is the first picture to show what goes into the small networks, which no Method figure does. The own-vector arrow is drawn.
+
+\fails{} It opens two different parts at once, a round of the first step and a head of the third, so the levels are mixed. It uses symbols that the picture does not explain. It shows one head of three.
+
+\subsection*{Version 5. Two frames, one for each learned part}
+\fig{v5_two_frames.pdf}{0.95}
+Update from neighbours on top, the fixed readout in the middle, Score the moves below, all at the level of layers. The first draft showed only the move head and used the symbols $z_i$, $h_w$ and $\xi_j$. After the author's questions it shows all three heads and uses words.
+
+\works{} One level, and it shows that there are two networks used one after the other. It shows which input goes where.
+
+\fails{} The wiring between the two parts is the job of the Method's policy figure, and drawing it again brought in the readout, the crowding and a long line from the vertex vectors to the move head. The first draft was also wrong. It said the whole step runs once for each move, which is true only of the move head, and it left the value head, the only trace of PPO, out. It is the most complete picture, and still busy.
+
+\subsection*{Version 6. A table (no picture)}
+Four columns, part, layers, what it reads, what it gives, with a row for the features, NBR, UPD, the agent vector and the heads.
+
+\works{} It gives the sizes exactly and is easy to check against the code.
+
+\fails{} The author said it was too much information for a human and the worst of all versions. The cells for what each part reads are full sentences with several sizes each. It is also a table where the author had asked for a picture.
+
+\subsection*{Version 7. Two small pictures without numbers (in the chapter now)}
+\fig{v7a_update.pdf}{0.9}
+\fig{v7b_heads.pdf}{0.8}
+One picture for Update from neighbours (NBR, mean, UPD, the own vector round the mean, times two) and one for the three heads. The style is the Method's, blue for learned and orange for fixed. The sizes are one sentence in the text.
+
+\works{} It is simple, each picture has one network at one level, and it agrees with the Method's style and the convention that pictures carry no sizes. It is what the author asked for in the end.
+
+\fails{} It is almost the Method's round figure and heads figure with the words Linear and ReLU added. The Implementation gains little from it.
+
+\subsection*{Version 8. Text only (proposed, not in the chapter)}
+Drop the pictures. Keep one sentence with the layers and the sizes, then the padding and batching paragraph, the outputs and the weight counts.
+
+\works{} Nothing is repeated, and the part is short. The real content of the part is the engineering, which no figure carries.
+
+\fails{} There is no picture to help the reader, which the author wants.
+
+\section*{Summary}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Version & Verdict & Main reason \\
+\midrule
+0 Block diagram & rejected & dense, repeats the Method, dropped arrows \\
+1 With own arrow & rejected & same, plus two arrows still missing \\
+2 Collapsed overview & rejected, worst picture & hides the sizes, repeats two Method figures \\
+3 Neurons & rejected & reads as a second model, a plain feed-forward net \\
+4 Round and move head & rejected & mixes two levels, symbols \\
+5 Two frames & rejected & wiring repeats the Method, busy \\
+6 Table & rejected, worst overall & too much information at once \\
+7 Two small pictures & in the chapter & simple, but repeats the Method \\
+8 Text only & proposed & nothing repeated, no picture \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{What was learned}
+\begin{enumerate}[nosep]
+  \item Decide the job of a figure before drawing it. Most of the churn came from asking one picture to show the structure, the sizes and the wiring at once.
+  \item One picture, one level, one kind of box. Versions 3, 4 and 5 broke this in different ways.
+  \item Use words, not symbols, in a picture. The names must equal the Method's (NBR, UPD, agent vector).
+  \item A figure may not drop an arrow that the numbers depend on, but a figure that does not claim to show the wiring (version 7) cannot drop one.
+  \item Sizes belong in a sentence or a table, not in the boxes. A table of full sentences is too much, so a sentence is the safest.
+  \item The Method already carries the structure in three figures, so any picture added here must show something those do not.
+\end{enumerate}
+
+\section*{Errors found on the way}
+\begin{itemize}[nosep]
+  \item The Method said ``the policy is a graph neural network''. Only Update from neighbours is. Score the moves is a small feed-forward network and the readout between them is fixed. Fixed in three places (GAPS A240), with a sentence that PPO trains both together.
+  \item Update from neighbours is a message-passing network in the sense of Gilmer et al., not the GCN of Kipf. The Method already says so, and ``GCN'' is used for our network nowhere in the chapters, only in the project shorthand.
+  \item The neuron figure used the names $\phi$ and $\psi$ for what the thesis calls NBR and UPD.
+\end{itemize}
+
+\section*{Questions for the advisor}
+\begin{enumerate}[nosep]
+  \item Should the Implementation carry any picture of the network, given that the Method has three? If yes, is version 7 enough?
+  \item Where should the sizes live, in one sentence, a table, or only in the appendix of parameters?
+  \item Is it right to call the two learned parts two networks used one after the other, and should the Method use the same words?
+  \item The Discussion now has a paragraph that the network was set once and not searched. Is that the right place and strength? The note \texttt{thesis-progress/notes/network\_vs\_gnn\_design\_space.md} lists the possible weaknesses (the mean hides the number of neighbours, width 32, nothing tuned) against the design space of You, Ying and Leskovec.
+\end{enumerate}
+
+\section*{State of the chapter and still open}
+The chapter holds version 7 and the sentence with the sizes. The padding paragraph is kept. One sentence in it, that no message is dropped because the cap is one less than the fleet, has not been checked against the code. All drawings are kept in \texttt{thesis-progress/scripts/images} and \texttt{scripts/Images}, and nothing is committed. The record of each change is in \texttt{GAPS.md} (A238 to A242).
+
+\end{document}

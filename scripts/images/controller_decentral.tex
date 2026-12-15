@@ -1,0 +1,47 @@
+% Decentralised controller (fig:controllerdec), same style and layout as controller_section.tex. in the style of network_round: pale fills, thick arrows, a legend.
+% Layout as architecture_compact: controllers in a row, conflict resolution then the Environment,
+% the view on the outer sides, a zoom from the first controller to the order of its decisions.
+% Build:  latexmk -pdf controller_section.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=9mm,
+                  align=center, font=\small, thick, inner sep=3pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=2.2mm]}, thick, black!75},
+  msg/.style   = {thick, black!75, dashed},
+  sh/.style    = {font=\footnotesize, black!65, inner sep=1.5pt},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=3mm,minimum width=6mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}
+  \node[learn, minimum width=2.4cm] (C1) at (6.6,4.4) {Controller\\agent 1};
+  \node[learn, minimum width=2.4cm] (C2) at (11.2,4.4) {Controller\\agent 2};
+  \node[sh] at (13.7,4.4) {\large$\cdots$};
+  \node[learn, minimum width=2.4cm] (Cp) at (15.8,4.4) {Controller\\agent $m$};
+  \draw[msg] (C1) -- (C2) node[sh, pos=0.5, above] {messages};
+  \node[agg, minimum width=4.4cm] (CR) at (11.4,2.1) {Conflict resolution};
+  \node[blk, minimum width=11.6cm] (E) at (11.4,0) {Graph environment};
+  \draw[arr] ($(E.north -| C1)+(-0.7,0)$) -- ($(C1.south)+(-0.7,0)$) node[sh, pos=0.45, right] {$o_1, R_1$};
+  \draw[arr] ($(E.north -| Cp)+(0.7,0)$) -- ($(Cp.south)+(0.7,0)$) node[sh, pos=0.5, right] {$o_m, R_m$};
+  \draw[arr] ($(C1.south)+(0.6,0)$) |- (CR.west);
+  \draw[arr] (C2.south) -- (C2.south |- CR.north);
+  \draw[arr] ($(Cp.south)+(-0.6,0)$) |- (CR.east);
+  \draw[arr] (CR) -- (E);
+  \node[learn, minimum width=2.2cm, minimum height=1.3cm] (d1) at (2.3,3.0) {Policy};
+  \draw[arr] ($(d1.west)+(-1.7,0.35)$) coordinate (i1) -- ($(d1.west)+(0,0.35)$) node[sh, pos=0.4, above] {$o_1$};
+  \draw[arr] ($(d1.west)+(-1.7,-0.35)$) coordinate (i2) -- ($(d1.west)+(0,-0.35)$) node[sh, pos=0.4, below] {messages};
+  \draw[arr] (d1.east) -- ++(1.1,0) coordinate (o1) node[sh, pos=0.45, above] {move};
+  \node[draw=black!70, thick, inner sep=9pt, fit=(d1)(i1)(i2)(o1)] (Zm) {};
+  \draw[dashed, thick, black!70] (C1.north west) -- (Zm.north east);
+  \draw[dashed, thick, black!70] (C1.south west) -- (Zm.south east);
+  \node[sh, anchor=north] at (9.6,-1.0) {%
+    \legendbox{learn}{learned step}\quad
+    \legendbox{agg}{fixed rule}};
+\end{tikzpicture}
+\end{document}
