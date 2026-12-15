@@ -4384,4 +4384,18 @@ Review `notes/network_readout_decisions_2026-12-15.md` (the full log, sections 1
 (d) A van Knippenberg claim that they pool the graph cannot be confirmed from the paper, so it is not in the text.
 (e) The `gnn_encoder.py` docstring (pooling TBD, readout), the config name `num_rounds`, and the box names in `scripts/images/agent_policy.tex` still use the old words in the code and the sources.
 
-Next free tag **A247**.
+### [A247] Descriptions of other work moved to Related Work, Background and Related Work is one chapter (author, 2026-12-15)
+Scan of the chapters and appendices for passages that describe or compare other work (note `notes/network_readout_decisions_2026-12-15.md`, section 20). Rule used: a credit stays where the idea is used, a description of what a paper did goes to Related Work, a difference between a paper and the thesis goes to the Discussion. The files before the change are in `thesis-progress/archive/temp/before_A247_2026-12-15/`.
+
+**Moved to Related Work, wording kept.** PRIMAL gives each agent a memory and tried a joint reward shared by the agents within one field of view (it was in the Method, Score the moves and What is learned). van Knippenberg et al. route up to 128 agents with the GCN (Discussion). Pham et al.: the team reward, the crowd reward, the blocking prediction as an extra training target, the drop without the crowd reward at 32 and 64 agents, that messages help at every size in their grids, that they trained with at most 8 agents and name it as the reason for doing worse with many agents, and that their agents have a memory (Discussion and Method).
+**Left behind.** The Method keeps the reason for no memory and a credit clause for the joint reward. The Discussion keeps the comparison: Pham et al. trained with at most 8 agents, the learned controllers here trained at 16 and also fall behind at 32 and 64.
+
+**One chapter.** `3.Background.tex` is the chapter Background and Related Work (`sec:bgrw`). Background and Related Work are its two sections, their old sections are subsections, and the labels are unchanged. The Introduction points to the chapter and to the section Related Work (`sec:related`). The text that says "the Background" or "Related Work" still names something. 98 pages, no undefined references.
+
+**Overleaf.** Overleaf wrote the stale ten old appendix files, `main.tex`, `styles/` and two images back again after the push of 12-08 (commit 5e3b3d6, as in 026bea2 and b991606). Merged with the strategy ours, so the local files are kept. Pushed 2026-12-15 (thesis 2d33f2c, thesis-progress 924490b). Left out of the commit: `papers/2011.08843v2.pdf` (6.3 MB, the 5 MB rule), `4.Method_new.tex` (stale), and the unused `Images/architecture_heads.pdf` and `architecture_update.pdf`.
+
+**Also done.** The twelve generated build files of the architecture figures are deleted.
+
+**Open.** (a) The scan found more candidates, not done: the comparison "no collision penalty, unlike van Knippenberg et al." in the Method reward repeats the Discussion; three clauses in the Problem Formulation on how Ma et al. and Krnjaic et al. differ could go to one Discussion paragraph; Pham's message ablation is a range of numbers in Experiments (4 to 11 points), in Related Work (4 agents) and in the Discussion. (b) The Related Work chapter is now longer in the Pham paragraph, read it once. (c) No chapter uses any `architecture*` figure. Proposed, not done: remove the five PDFs from `thesis/Images` and archive the sources in `scripts/images`. (d) `slap-mapd-coupling` was not touched, its `gnn_encoder.py` docstring still says readout and TBD pooling.
+
+Next free tag **A248**.
