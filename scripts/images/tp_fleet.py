@@ -4,7 +4,7 @@ Token Passing at each fleet's main load on the 20 test seeds ([A142], fig:exp:rq
 95 % intervals. (b) where a pick's time goes under fixed and demand storage.
 
 Run:  python thesis-progress/scripts/images/tp_fleet.py   (from the workspace root)
-Out:  thesis-progress/scripts/Images/tp_fleet.png, copy to thesis/Images/
+Out:  thesis-progress/scripts/Images/results_tp.png, copy to thesis/Images/  ([A288] was tp_fleet.png, renamed so the live figure stays until the change is merged)
 Rows: thesis-progress/results/L_results/scaling/tp_test_seeds/fleet_<m>/load_sweep.jsonl
 The gains are those of tab:exp:rq1 (printed for a check).
 """
@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROWS = os.path.join(HERE, "..", "..", "results", "L_results", "scaling", "tp_test_seeds")
 FLEETS = (8, 16, 32, 64)
 PARTS = (("mean_wait_for_agent", "wait for an agent"), ("mean_travel_time", "travel"),
-         ("mean_blocked_time", "blocked"))
+         ("mean_blocked_time", "standing still"))  # [A288] the legend said blocked, the thesis says standing still
 
 
 def rows(m):
@@ -72,6 +72,6 @@ a2.set_ylabel("pick service time (steps)")
 a2.legend(frameon=False, fontsize=8)
 style(a2)
 panel_title(a2, "(b) where a pick's time goes")
-path = os.path.join(OUT, "tp_fleet.png")
+path = os.path.join(OUT, "results_tp.png")
 fig.savefig(path, dpi=200, bbox_inches="tight")
 print(path)

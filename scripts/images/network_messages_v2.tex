@@ -1,0 +1,41 @@
+% Figure for Messages between agents (Method, the decentralised controller), wrapped beside the text: what is sent and where it goes.
+% Two senders and one receiver, all with the same weights. A message is the sender's embedding at its own vertex, the receiver takes
+% the mean (eq:message). Replaces network_messages. Drawn at its printed width, about 7 cm. [A258]
+% Build:  pdflatex -output-directory=../Images network_messages_v2.tex   (output in scripts/Images, copy to thesis/Images after approval)
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\definecolor{agentred}{HTML}{C0392B}
+\tikzset{
+  blk/.style   = {draw=black!70, rounded corners=2pt, minimum height=6.5mm, align=center, font=\scriptsize, thick, inner sep=2pt},
+  learn/.style = {blk, fill=blue!15},
+  agg/.style   = {blk, fill=orange!20},
+  arr/.style   = {-{Stealth[length=1.8mm]}, thick, black!75},
+  sm/.style    = {font=\fontsize{6}{7}\selectfont, black!65, inner sep=1pt, align=center},
+  sh/.style    = {font=\fontsize{6.5}{7}\selectfont, black!65, inner sep=1.5pt, align=center},
+  agt/.style   = {circle, fill=agentred, draw=white, minimum size=0.42cm, inner sep=0pt, text=white, font=\scriptsize},
+}
+\newcommand{\legendbox}[2]{\tikz[baseline=-0.5ex]\node[blk,#1,minimum height=2.2mm,minimum width=4.5mm]{};~#2}
+\begin{document}
+\begin{tikzpicture}
+  \node[agt] (s2) at (0,1.7)  {$a_2$};
+  \node[agt] (s3) at (0,0.5)  {$a_3$};
+  \node[agt] (r1) at (0,-1.05) {$a_1$};
+  \node[learn] (u2) at (1.45,1.7)  {Update from\\neighbours};
+  \node[learn] (u3) at (1.45,0.5)  {Update from\\neighbours};
+  \node[learn] (u1) at (1.45,-1.05) {Update from\\neighbours};
+  \foreach \s/\u in {s2/u2, s3/u3, r1/u1} { \draw[arr] (\s) -- (\u.west); }
+  \node[agg] (mean) at (4.5,1.1) {Message\\mean};
+  \node[agg] (av)   at (6.7,-0.35) {Agent\\vector};
+  \draw[arr] (u2.east) -| node[sm, above=1pt, pos=0.3]{message} (mean.north);
+  \draw[arr] (u3.east) -| node[sm, below=1pt, pos=0.3]{message} (mean.south);
+  \draw[arr] (mean.east) -| node[sm, above=1pt, pos=0.2]{summary} (av.north);
+  \draw[arr] (u1.east) -| node[sm, above=1pt, pos=0.3]{own embedding} ($(av.south west)+(0.12,0)$);
+  \draw[arr] ($(av.south east)+(-0.12,-0.6)$) -- node[sm, right=1pt, pos=0.3]{crowding} ($(av.south east)+(-0.12,0)$);
+  \draw[arr] (av.east) -- node[sm, above=1pt]{agent\\vector} ++(0.8,0);
+  \node[sh, anchor=north] at (3.6,-1.95) {\legendbox{learn}{learned step}\quad\legendbox{agg}{fixed step}};
+\end{tikzpicture}
+\end{document}

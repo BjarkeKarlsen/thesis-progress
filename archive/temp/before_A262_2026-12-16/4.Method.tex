@@ -1,0 +1,1095 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+% The rewritten Method chapter. Drafted section by section, see
+% thesis-progress/decisions/active/method_rewrite/CHECKLIST_method.md.
+% Old text: thesis-progress/archive/temp/4.Method_old.tex (history, read-only). Renamed from 4.Method_new.tex on 2026-12-08.
+
+\chapter{Method}
+\label{sec:method}
+
+% The old section "Overview of the method" is gone (decided 2026-12-07). Its
+% content is the opening of the chapter. Labels sec:method:overview and
+% sec:method:coupling are cut, nothing referred to them. [L002]
+% Third draft 2026-12-07. The table and the paragraph of reasons are cut, the
+% reasons are told where each part is built (storage L010, assignment, network).
+% (What "environment" means is settled, A191, the simulation, the warehouse is what it simulates.)
+
+% First four sentences from the author. Replaces L003.
+The Problem Formulation describes the warehouse as a simulated environment. It
+names three decisions, where the stock goes, which agent takes a task and how the
+agents move, and says what each may see and how a run is measured. It does not say
+how they are made. This chapter designs them. % [A213] three decisions, as in the Problem Formulation (A202)
+
+% The aim, from the Introduction. The mention that the controllers learn is flat,
+% with no reference back (author, 2026-12-07). The reason is the research
+% questions (RQ3 trains a controller at one size, RQ4 has learned messages).
+The aim is to design the storage rules and the controllers so that the research
+questions can be answered. The storage rules go from fixed storage to
+congestion-aware storage, which closes the loop between the two layers. The
+research questions ask about learned controllers, so each controller has a
+policy that learns its moves. The policy has two learned parts, a graph neural network and a small
+feed-forward network, the same for all three. From what an agent sees it gives each legal move a probability, and
+training raises the reward the agent earns.
+% [A240] the policy has a graph network and a feed-forward network, not one graph network (author, 2026-12-14)
+
+% The route through the chapter, one sentence.
+The chapter follows the three decisions in the order a task meets them. It starts
+with the storage rule, which decides where new stock goes. It then turns to the task
+assignment, which gives each waiting task to a free agent. Last comes the learned
+controller, which decides how the agents move. It is built from the policy, what an agent sees
+and the network that scores its moves, then how the agents of one decision choose and the three
+controllers. The chapter ends with the reward and the training. % [A213] carries the thread of the chapter. [A218] N6, follows the new order and no longer says choose together
+
+% KEPT from L005, L006 and L007. The Token Passing sentence is cut here (author,
+% 2026-12-07) and goes into the task assignment section (checklist 4.3). Figure is Images/methodloop_new.pdf, source
+% thesis-progress/scripts/images/methodloop_new.tex (boxes cut, the log left out).
+Figure~\ref{fig:methodloop} shows one timestep of the environment. The
+controller chooses the move of every agent in stage 3. The storage rule places
+the stock that has arrived in stage 6.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{methodloop_new.pdf}
+  \caption{One environment step. Stage 3 is shaded because it is the only stage that differs among the learned controllers.}
+  \label{fig:methodloop}
+\end{figure}
+
+% L004 (the parameter paragraph) is moved to the Experiments setup, 2026-12-07.
+% No value and no pointer to an appendix for a value stays in the Method.
+
+% =================================================================
+% Storage rules (checklist 3.1 to 3.9). Old rows L008 to L027.
+% [A258] the paragraph Where the ideas come from and its list are cut, the Background tells each system and the Method credits an idea where it uses it
+
+\section{Storage rules}
+\label{sec:method:storage}
+
+% Applied 2026-12-07 after the author's review (readability pass). The goal sentence is new,
+% it maps the three rules to RQ1 and RQ2. The example table is cut (it repeated the prose and
+% its numbers did not match the figure). "Change together" is moved to the Discussion.
+At every storage update, stage 6 of the timestep, the storage rule places the pallets that
+arrived, which gives the placement $\varphi_t$. The storage rule also ranks the shelves for the picks until
+the next update. Fixed storage is the baseline, demand storage follows the orders, and
+congestion-aware storage also follows the traffic.
+
+% L010 (the rules are made by hand and not learned) is moved to the Discussion,
+% sec:disc:design (author, 2026-12-07).
+
+% L011. Linked to the Problem Formulation through the room condition (eq:updateroom). The
+% condition "no more than arrived" is not restated, each arrived pallet is placed once (A196).
+Every storage rule gives each pallet that arrived a shelf, one SKU at a time. It puts each
+pallet whole on the first shelf in the ranking of its SKU that still has room for it
+\eqref{eq:updateroom}. The storage rules differ in the order in which they take the SKUs and in how they rank the
+shelves of a SKU.
+
+% L012 and L013. Idea first, the source right after it. The trips are named by the kind of task.
+Demand and congestion-aware storage rank the shelves for a put-away by the \emph{shelf cost}. Fixed storage
+keeps each SKU on one home shelf and uses the shelf cost only when that shelf has no room. A good
+shelf keeps the travel of a SKU short, and the shelf cost measures it. The shelf cost adds two trips, the put-away of a pallet and the picks of its units
+(Table~\ref{tab:taskkinds}). A pallet is put away once, but its units leave in
+many picks, so the pick trip is walked far more often. The put-away trip has length $d^{\mathrm{put}}(v_{\mathrm{str}})$, the mean distance from
+the docks to shelf $v_{\mathrm{str}}$. The pick trip has length $d^{\mathrm{pick}}(k,v_{\mathrm{str}})$,
+the mean distance from shelf $v_{\mathrm{str}}$ to the workstations of the category of SKU $k$. Both
+distances are means, because the dock of a pallet is drawn at random and an order may use
+any workstation of the category of its SKU. Write $V_{\mathrm{work}}(k)\subseteq V_{\mathrm{work}}$ for these workstations.
+Formally, with $d_G$ the travel distance along the aisles, % [A214] one letter for each kind of position
+\begin{equation}
+  \begin{aligned}
+  d^{\mathrm{put}}(v_{\mathrm{str}}) &= \frac{1}{|V_{\mathrm{dock}}|}
+    \sum_{v_{\mathrm{dock}} \in V_{\mathrm{dock}}} d_G(v_{\mathrm{dock}}, v_{\mathrm{str}}), \\
+  d^{\mathrm{pick}}(k,v_{\mathrm{str}}) &= \frac{1}{|V_{\mathrm{work}}(k)|}
+    \sum_{v_{\mathrm{work}} \in V_{\mathrm{work}}(k)} d_G(v_{\mathrm{str}}, v_{\mathrm{work}}) .
+  \end{aligned}
+  \label{eq:tripdistance}
+\end{equation}
+
+These workstations are the ones the order lines of SKU $k$ go to, fixed for the run. Every storage rule uses them
+in the pick trip. The demand rules learn them from the SKU's first order line, which always goes to a workstation
+of that category. % [A221] moved here from Appendix C, wording kept (author, 2026-12-08) The four is cut, a value stays out of the Method
+A pallet holds $Q$ units, so
+the put frequency $\hat\rho^{\mathrm{put}}_t(k)$ is the units of SKU $k$ ordered per step over the last storage period, divided
+by $Q$. Formally, with $\Delta$ the storage period and $\lambda^{\mathrm{unit}}_s(k)$ the units of $k$ in the order lines that come in at step $s$,
+\begin{equation}
+  \hat\rho^{\mathrm{put}}_t(k) = \frac{1}{\Delta Q} \sum_{s=t-\Delta}^{t-1} \lambda^{\mathrm{unit}}_s(k) .
+  \label{eq:putrate}
+\end{equation}
+The pick frequency $\hat\rho^{\mathrm{pick}}_t(k)$ is the number of order lines of $k$ per step over the same period,
+as in the Problem Formulation. Formally, with $\lambda^{\mathrm{line}}_s(k)$ the order lines of $k$ that come in at step $s$,
+\begin{equation}
+  \hat\rho^{\mathrm{pick}}_t(k) = \frac{1}{\Delta} \sum_{s=t-\Delta}^{t-1} \lambda^{\mathrm{line}}_s(k) .
+  \label{eq:estimates}
+\end{equation}
+Say tea came in on 30 order lines over a period of 100 steps, and the units on these lines add
+up to 60. The pick frequency is then $\hat\rho^{\mathrm{pick}}_t(\mathrm{tea})=30/100=0.3$ lines per step.
+With pallets of $Q=10$ units, the 60 units are 6 pallets, so the put frequency is
+$\hat\rho^{\mathrm{put}}_t(\mathrm{tea})=6/100=0.06$ pallets per step.
+
+The shelf cost follows classic slotting
+\citep{heskett1963coi,dekoster2007picking}, which puts the SKUs picked most often nearest to the
+workstations. Classic slotting counts the pick trip only. Here a pallet is also put away, so the
+shelf cost adds that trip. It weights the put-away trip by the put frequency and the pick trip by the pick frequency. It is
+\begin{equation}
+  \mathrm{cost}^{\mathrm{trip}}(k,v_{\mathrm{str}}) = \hat\rho^{\mathrm{pick}}_t(k)\, d^{\mathrm{pick}}(k,v_{\mathrm{str}})
+    + \hat\rho^{\mathrm{put}}_t(k)\, d^{\mathrm{put}}(v_{\mathrm{str}}) .
+  \label{eq:shelfscore}
+\end{equation}
+% L017 to L019. The reason is the one of the old text and the Problem Formulation
+% (the estimate is measured on the picks of a shelf). The weight beta is a value, the
+% Experiments set it (D3). % [A216] "A lower shelf cost is a better shelf" is cut, the sentence on a good shelf above says it
+Demand storage puts the SKUs that are ordered most on the shelves with the lowest shelf cost, close to
+the workstations of their category. The shelf cost looks only at distance, so it cannot see where agents hold each other up. An agent that
+serves a pick can stand still, often because another agent is in the way, and every such step is lost
+time. If the picks from one shelf keep standing still, the aisle in front of it is crowded, as in the
+crowding example of the Introduction, and a short trip to it is not short in practice.
+Congestion-aware storage therefore adds the standing still of a shelf to its pick trip. Formally, the
+standing-still estimate $\hat\omega_t(v_{\mathrm{str}})$ is the average number of steps that picks from
+shelf $v_{\mathrm{str}}$ stood still. It is measured on the picks from the shelf, so it belongs to the
+pick trip. A shelf where it is high is one whose picks lose time on the way, so stock that is ordered
+often is better placed elsewhere. The weight $\beta \ge 0$ says how many steps of travel one step stood
+still counts for.
+The \emph{congestion-aware shelf cost}, written $\mathrm{cost}^{\mathrm{ca}}$, is the shelf
+cost plus a standing-still term. Every pick from the shelf meets the standing still, so the term is
+weighted by the pick frequency, like the pick trip it is added to. Formally,
+\begin{equation}
+  \mathrm{cost}^{\mathrm{ca}}(k,v_{\mathrm{str}}) = \mathrm{cost}^{\mathrm{trip}}(k,v_{\mathrm{str}}) + \beta\,\hat\rho^{\mathrm{pick}}_t(k)\,\hat\omega_t(v_{\mathrm{str}}) .
+  \label{eq:storagegreedy}
+\end{equation}
+
+% Formal statement as a table (author, 2026-12-07). The table realises F_place and F_rank
+% of the Problem Formulation. New symbol v^home_k, in A.Notation.
+Table~\ref{tab:rulerank} gives how each storage rule ranks the shelves for a put-away of SKU $k$ and for a pick at workstation $v_{\mathrm{work}}$. The lowest comes first and ties go to the lower vertex number.
+Write $v^{\mathrm{home}}_k$ for the shelf where fixed storage keeps SKU $k$, its home shelf.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{How each storage rule ranks the shelves.}
+  \label{tab:rulerank}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{rule} & \textbf{put-away} & \textbf{pick} \\
+    \midrule
+    fixed & $v^{\mathrm{home}}_k$, then $\mathrm{cost}^{\mathrm{trip}}(k,v_{\mathrm{str}})$ & $d_G(v_{\mathrm{str}},v_{\mathrm{work}})$ \\
+    \midrule
+    demand & $\mathrm{cost}^{\mathrm{trip}}(k,v_{\mathrm{str}})$ & $d_G(v_{\mathrm{str}},v_{\mathrm{work}})$ \\
+    \midrule
+    congestion-aware & $\mathrm{cost}^{\mathrm{ca}}(k,v_{\mathrm{str}})$ & $d_G(v_{\mathrm{str}},v_{\mathrm{work}})+\hat\omega_t(v_{\mathrm{str}})$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+A pick does not weigh the put-away trip, because the stock is already there. A
+congestion-aware pick adds the steps stood still as they are, so that a step stood still
+counts as a step of travel.
+
+% The rule text is cut to what the table does not say (author, 2026-12-07): the home
+% shelves of fixed storage, the order of the SKUs, the intuition. Demand and congestion-aware
+% storage share one paragraph, the example is its own paragraph after them. L020 to L022.
+Fixed storage, the dedicated storage of the Background, gives every SKU a home
+shelf once, at the start. At the start the SKUs are taken from most to least
+popular, in the ranking the warehouse has before any order has come in, and each gets the
+free shelf nearest the workstations that serve it.
+When pallets arrive, the SKUs are taken in a fixed order, one after the other. The order only matters
+when two SKUs have to share the room left on a shelf. A pallet that does not fit
+on the home shelf goes to the next shelf with capacity in the ranking. % [A198] was the ratio claim of [A122], withdrawn, and the two orders of the SKUs told apart (code: _section_homes, storage/arrival.py)
+
+Demand storage and congestion-aware storage take the SKUs from most to
+least ordered, by the pick frequency $\hat\rho^{\mathrm{pick}}_t(k)$.
+
+% Moved unchanged from the Problem Formulation (A195), with its figure.
+Figure~\ref{fig:storageexample} shows tea that has become the most ordered
+SKU. New tea goes to its home shelf C under fixed storage, to shelf A
+under demand storage and to shelf B under congestion-aware storage.
+
+\myfig[H]{arrival_storage.png}{Arriving tea under the three storage rules. Old tea stays where it is, so only the new tea's shelf differs.}{storageexample}[0.95\linewidth]
+
+One storage period after demand storage sent the tea to A, agents queue there. Demand storage ranks the shelves for the next pick by
+distance alone, so it takes A again. Congestion-aware storage adds the steps stood still
+to the distance, $4+5=9$ for A (4 moves and 5 steps stood still) against $6+1=7$ for C (6 moves and 1), so the next pick takes C. The new tea goes to B, which is as close to the workstation
+as A, 4 edges, and where no pick has stood still. With the pallets on their shelves, tasks have to
+find an agent. % [A197] the figure fig:loop is cut, Figure storageexample shows the same warehouse with the same numbers
+% =================================================================
+% Task assignment (checklist 4.1 to 4.6, old rows L028 to L032). Approved by the author
+% 2026-12-07. "released" is kept (the Problem Formulation word, not "created").
+\section{Task assignment}
+\label{sec:method:assignment}
+
+Every task waits for a free agent. One fixed rule gives each task to an agent, the same in every run,
+so that differences between results come from storage and move selection. The rule runs
+in stage 2 of the timestep (Figure~\ref{fig:methodloop}) and is the same for every learned controller. % [A203] new opening, was "Task assignment is the second decision of the Problem Formulation"
+
+Waiting tasks form a FIFO queue,\footnote{FIFO stands for first in, first out. The task that came in first is served first.}
+so the task that has waited longest goes first. A pick that had to wait for stock counts from the
+moment its order came in, so it keeps its place. If two tasks came in at the same step, a fixed rule chooses
+between them, so that a run can be repeated exactly.
+
+Each task, in this order, goes to the nearest
+free agent, counted from the agent to where the task picks up, the shelf of a pick, the dock of a
+put-away or the workstation of a shipment (Table~\ref{tab:taskkinds}). That agent is then no longer
+free. Formally, the \emph{assignment rule} gives task $\tau_j$ to agent $a_{i^\star(j)}$, where
+\begin{equation}
+  i^\star(j) = \arg\min_{i \,:\, a_i \text{ free}} d_G(\ell_i(t), s_j) .
+  \label{eq:assignmentrule}
+\end{equation}
+Between two free agents at
+the same distance, a fixed ranking of the agents decides. It is drawn at random once at the start
+of each run, so that no agent is always favoured and a run can be repeated exactly. % [A218] the tie rule said in words first, the priority order named after it
+
+% Model revision 07, D11: no priority for a put-away. The last sentence (4.4) follows from
+% the rule, one queue and oldest first, and from the Problem Formulation (slow put-aways
+% delay stock). It is not a result.
+All kinds of task wait in the same queue and are taken alike. A put-away gets no
+priority of its own, because first in, first out is the simplest rule and adds no parameter. A
+long queue therefore delays the put-aways too, and with them the stock that arrives. Once a
+task has an agent, the agent has to find its way there. That is the third decision, and a policy makes it. The
+policy chooses each move from what the agent can see. % [A224] [A205] bridge, 2 to 3. [A218] N1, the policy named and its limit said
+
+% 4.3, from L005. The Token Passing sentence is cut here (author, 2026-12-07, A203). The
+% reference planner is described in sec:impl:reference, the Method does not mention it.
+
+% L031 (the tea example of the assignment) is cut, it pointed to an earlier table and a
+% later section and repeated the sentence above it. L032 (the Hungarian remark) is moved
+% to the Discussion, sec:disc:design.
+
+% =================================================================
+% New section, the third decision (restructure of 2026-12-08, MOVE_LIST L1, L2). Holds The policy,
+% the agent's view, the network, how agents choose and the three controllers once they are placed.
+\section{The controllers}
+\label{sec:method:controllers}
+
+\mywrapfig[r]{controller_loop.pdf}{One step of the loop. The controller chooses the moves, conflict resolution removes clashes, and the graph environment carries them out.}{controllerloop}[0.42] % [A258] a small wrapped figure
+The third decision is how the agents move. At every step each agent either waits or moves to a
+neighbouring vertex, and no two agents may end on the same vertex or swap places. The three controllers of
+the Problem Formulation make this decision for the whole fleet, one zone or one agent at a time. Each controller makes its choice with a policy, and Figure~\ref{fig:controllerloop} shows one step of the loop, the same for all three controllers. % [A230] the two sentences on the order of choosing are dropped (said in 5.3.2, 5.3.4 and each controller), the sentences on the weights and on training are dropped, and the paragraph break is gone, the author, 2026-12-11
+The graph environment gives the controller the observation of each agent (Section~\ref{sec:method:reads}). % [A225] Each agent also earns a reward $R_i$, which the policy does not read. It is what training uses.
+The controller chooses a move $u_i$ for every agent.
+Conflict resolution, as the Problem Formulation sets it out, then removes the moves that would clash, and
+the graph environment carries out the rest. % [A222] new figure, the general loop before the controllers are told apart
+
+
+\subsection{The policy}
+\label{sec:method:policy}
+
+The controller in Figure~\ref{fig:controllerloop} holds the policy, the rule that chooses a move for an agent. Figure~\ref{fig:network} shows one choice. % [A258] the opening is cut to what the 4.3 opening does not say
+
+The policy chooses one agent's move from that agent's observation. The observation holds the window, the target and the crowding. The window is the part of the warehouse the controller lets the agent read: the whole graph, one zone with a strip past its edge, or the field of view around the agent (the three cases of Figure~\ref{fig:controllers-example}). The policy is memoryless.
+
+It has three parts. Update from neighbours turns the vertex features (Section~\ref{sec:method:features}) into vertex embeddings. Agent vector joins the embedding of the agent's own vertex with its crowding. Score the moves gives each legal move a score. The scores become the probability of each move, and one move is drawn. The two learned parts and the fixed one between them form the network (Section~\ref{sec:method:model}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{agent_policy.pdf}
+  \caption{Inside the controller, one choice for one agent. The outlined part is what this agent sees, here its field of view.}
+  \label{fig:network}
+\end{figure}
+
+The design follows \citet{vanKnippenberg2021}, who built on PRIMAL \citep{sartoretti2019primal}. From them it takes the distance feature, the local view of the decentralised controller and the rule that an agent may follow another. What changes is that a graph network reads the window, and that three controllers use one form of policy. % [A258] the credit paragraph, the only full credit in the chapter
+
+% =================================================================
+% Section 3 of 7, What an agent reads (A204, A205). Layout of 2026-12-07 (readability_review/
+% method_layout_2026-12-07.pdf). Old rows L039 to L057 (the first subsection) and L065 to L075
+% (the second). Label sec:method:reads kept, three appendices point to it. The communication graph
+% (L058 to L062) and the decentralised policy (L063, L064) go to the controllers section (parked,
+% LATER_method.md). The D5 sentence on the section-based field of view is in the field of view
+% paragraph. The window is defined in the Problem Formulation (A192), so it is not defined here.
+\subsection{What an agent sees} % [A218] L3, was the section What an agent reads, the two parts are merged into one subsection (author, 2026-12-08)
+\label{sec:method:reads}
+
+What an agent sees is its \emph{observation} $o_i(t)$. It has three parts: its window, its target $v^{\star}_i(t)$ and its crowding $\delta_i(t)$. Formally,
+\begin{equation}
+  o_i(t) = \bigl( \mathcal{W}_i(t),\; v^{\star}_i(t),\; \delta_i(t) \bigr).
+  \label{eq:observation}
+\end{equation}
+% [A230] the observation is named first with its three parts and where each enters the policy of Figure 5.4, the equation moved up from after the crowding. [A218] N4, new opening
+The observation is built the same way for every controller, and only the window changes with the controller. The graph of the window, with each vertex marked by whether another agent stands on it, is written $\mathcal{W}_i(t)$. The smallest window is the \emph{field of view}, and the other windows are larger and contain it. The field of view of an agent holds every vertex within $d_{\mathrm{obs}}$ moves of it, along the aisles, and the edges between them. The decentralised controller reads exactly this. Formally, the field of view is
+the subgraph of $G$ on those vertices, each marked by whether another agent stands on it, % [A230] D1: window and field of view defined together here, the window contains the field of view, the decided-area rule is only in the controller subsections. [A218] was "near it", true only for the decentralised window. The first sentence names the range as a fixed number
+\begin{equation}
+  \mathcal{G}^{(d_{\mathrm{obs}})}_i(t) = G\bigl[\{ v \in V : d_G(\ell_i(t), v) \le d_{\mathrm{obs}} \}\bigr].
+  \label{eq:localsubgraph}
+\end{equation}
+% [A230] the window is defined in the Problem Formulation and pointed to in The policy (5.3.1), the symbol and its relation to the field of view come before the field of view, which leads straight into the target (author, 2026-12-11)
+% [A218] one object, the vertex set V_i^(dobs) is gone, the crowding feature writes V(G_i) for the vertices of the field of view
+% [A206] the marks are in the sentence before the equation, the sentence "In what follows, G means the subgraph together with these marks" is cut
+% [A223] the two sentences on the decentralised window and the strip past a zone are cut here, the strip is said once, in the halo paragraph of the section-based controller
+
+A field of view says what is near, not which way to go, because the goal is usually outside
+it. So the agent is also given a target, the vertex it is heading for. While it serves a task,
+that is where the task picks up, $s_j$, and after the pickup where it delivers, $g_j$. The
+pickup happens when the agent first reaches $s_j$. A free agent has no task. If it stands in the way, the warehouse gives it a parking vertex to wait at, written $v^{\mathrm{ep}}_i(t)$, and that is its
+target. Otherwise its target is the vertex it stands on. Formally, for agent $a_i$, the \emph{current target} is
+\begin{equation}
+  v^{\star}_i(t) =
+  \begin{cases}
+    s_j, & \text{serving } \tau_j \text{, before pickup}, \\
+    g_j, & \text{serving } \tau_j \text{, after pickup}, \\
+    v^{\mathrm{ep}}_i(t), & \text{free, with a parking vertex}, \\
+    \ell_i(t), & \text{free, without}.
+  \end{cases}
+  \label{eq:currenttarget}
+\end{equation}
+% [A230] #5d: four cases, the loose sentence on the free agent is gone. [A206] the rule that gives a free agent in the way an endpoint is in the Problem Formulation (A task's life), the Method keeps the target
+
+Figure~\ref{fig:observation} shows the field of view of agent $a_1$ with $d_{\mathrm{obs}}=2$ in blue. The
+agent is heading for workstation $W_1$, and the blue numbers are the number of moves from each vertex to it.
+
+\myfig[H]{observation.png}{The field of view of agent $a_1$ with $d_{\mathrm{obs}}=2$, heading for workstation $W_1$. Blue numbers are the moves from each vertex to $W_1$. Agent $a_4$ is outside the view.}{observation}[0.7\linewidth] % [A218] moved here from the field of view, it shows the target and the numbers, [A206] caption names the target
+
+\mywrapfig[r]{crowding.png}{The crowding on a small graph. Agent $a_3$ sees one other agent among its four neighbours, so it reads 0.25.}{crowding}[0.42] % [A258] a small wrapped figure
+Knowing the direction does not say how busy the surroundings are. The \emph{crowding} $\delta_i(t)$ tells the agent that. It is the share of the other vertices in its field of view that have an agent on them, so it is always between 0 and 1. With $n^{\mathrm{agent}}_i(t)$ the number of other agents in the field of view and $n^{\mathrm{vertex}}_i(t)$ the number of other vertices in it, the agent's own vertex left out,
+\begin{equation}
+  \delta_i(t) = \frac{n^{\mathrm{agent}}_i(t)}{\max\bigl\{1,\, n^{\mathrm{vertex}}_i(t)\bigr\}} .
+  \label{eq:congestion}
+\end{equation}
+The agent reads it as an input, so that it can avoid a crowded area before it is stuck in one. It adapts the crowd density of \citet{pham2024optimizingcrowdawaremultiagentpath}, without its threshold. Figure~\ref{fig:crowding} shows it on a small graph. % [A230] one paragraph, the restated definition, the guard sentence and the comparison with CRAMP are cut (author, 2026-12-11), the reward and the Experiments refer back to this definition. [A221] [A143] [A108] was a second paragraph on CRAMP, moved here from Appendix C
+
+\subsection{The vertex features}
+\label{sec:method:features}
+
+The observation reaches the network as one row of numbers for each vertex of the window, the \emph{vertex features} $f(v,t)$ of the vertex $v$. A row holds five features: the kind of the vertex, whether it is occupied, whether it is claimed, and the relative and the scaled distance label, which show the target. Formally,
+\begin{equation}
+  f(v,t) = \bigl(\, \mathrm{kind}(v),\;\; \mathrm{occupied}_i(v,t),\;\; \mathrm{claimed}_i(v,t),\;\; \tilde\eta_i(v,t),\;\; \eta^{\mathrm{scaled}}_i(v,t) \,\bigr).
+  \label{eq:features}
+\end{equation}
+The first three describe the vertex and what stands or is planned on it. The \emph{kind} says what the vertex is, a shelf, a workstation, a dock, a parking vertex or an aisle position. It is written as five numbers, each 0 or 1, with a 1 for the kind the vertex has. The vertex is \emph{occupied} if another agent stands on it. It is \emph{claimed} if an agent that chose before this one will stand on it at the end of the step. Under the centralised and section-based controllers the agents choose in turn, as the centralised controller describes (Section~\ref{sec:method:centralised}). Occupied and claimed are each a single number, 0 or 1.
+
+The last two features show the target from the vertex. The target is one vertex, but the network reads a row for every vertex in the window, so the target is written as a number on each of them. Both numbers start from the \emph{distance label}, the number of moves from the vertex to the target. It is the shortest-path distance feature of \citet{vanKnippenberg2021}. Formally,
+\begin{equation}
+  \eta_i(v,t) = d_G\bigl(v,\, v^{\star}_i(t)\bigr).
+  \label{eq:potential}
+\end{equation}
+% [A230] the features are their own subsection, between what an agent sees and the network (author, 2026-12-11). Merged to three paragraphs, the figure sentence and the second credit of Knippenberg and the closing bridge sentence are cut.
+
+One of the two target features is the \emph{relative distance label}. To choose a move, the agent needs to know which neighbour is nearer the target, not how far the target is. The relative label therefore subtracts the label of the vertex the agent stands on (Figure~\ref{fig:distancedifference}), so a vertex nearer the target reads negative and one further away reads positive. The difference is capped at $\pm d_{\mathrm{obs}}$, the largest it can be in a field of view. A larger window would give larger differences, and the cap keeps the range the same under every controller. Formally,
+\begin{equation}
+  \tilde\eta_i(v,t) = \min\bigl(d_{\mathrm{obs}},\, \max\bigl(-d_{\mathrm{obs}},\,
+    \eta_i(v,t) - \eta_i(\ell_i(t),t)\bigr)\bigr) .
+  \label{eq:relativeeta}
+\end{equation}
+
+\mywrapfig[r]{distance_difference.png}{The distance label and the relative label on each vertex in view. Only the relative label tells the way at a glance.}{distancedifference}[0.42] % [A258] drawn one above the other, a small wrapped figure
+
+The other is the \emph{scaled distance label}. The relative label shows which way the target lies, but not how far away it is, because an agent two steps from the target reads the same as one forty steps away. The network needs the distance as well, to estimate how much reward is still to come, which depends on how far the agent has to go. The scaled label is the distance label divided by one fixed number, the same in every warehouse, so that it stays in the range of the other features. Formally, with $d_{\mathrm{scale}}$ that fixed number,
+\begin{equation}
+  \eta^{\mathrm{scaled}}_i(v,t) = \frac{\eta_i(v,t)}{d_{\mathrm{scale}}} .
+  \label{eq:scaledeta}
+\end{equation}
+ % [A221] moved here from Appendix C, wording kept (author, 2026-12-08) The order follows the five features above, and the last entry is the scaled label of eq:scaledeta (was eta/50). [A205] the value of the divisor and its history wait in the TODO block below for the Experiments.
+
+Each vertex of the field of view now has a row of numbers, the five features. In Figure~\ref{fig:observation} that is every vertex in the blue area. The target has entered through the distance labels. These rows are the input of the network. The crowding joins later, when the agent vector is formed.
+
+% =================================================================
+% Section 4 of 7, The network (A204, A205). Part 1 written, parts 2 to 4 to write (passing,
+% scoring, the source). Old rows L033 (label), L034, L035, L037, L038. Words only on the arrows
+% of the figure, the symbols are introduced where they are used (A205).
+\subsection{The network} % [A218] L4, was a section
+\label{sec:method:model}
+
+% The opening of this section is now in The policy, in the section The controllers above (L2, 2026-12-08).
+The network is the learned part of the policy. It turns the vertex features into embeddings, and the embeddings into a score for each move. It has two learned parts, Update from neighbours and Score the moves, and between them a fixed part, Agent vector, that forms one vector for the agent. A learned part is one whose numbers, its weights, are not set by hand, and Section~\ref{sec:method:learning} says how they are set. All agents of a controller use the same network, with the same weights. % [A246] the opening is one paragraph, the parts are told in the subsections and in The policy. The agent-vector reasons moved to The agent vector, the heads to Score the moves, the PPO sentence is cut (Learning says it), the messages sentence is in Messages between agents. Draft 2026-12-15, the older A244 comment is replaced
+
+% [A233] old faded copy of the policy figure replaced by the input and output drawing of the update step:
+% \begin{figure}[H]
+%   \centering
+%   \includegraphics[width=\linewidth]{network_focus.pdf}
+%   \caption{The network is the two outlined steps of the policy.}
+%   \label{fig:networkfocus}
+% \end{figure}
+
+% [A233] input and output drawing (network_update_io.pdf), replaced by the stack and zoom figure under Update from neighbours:
+% \begin{figure}[H]
+%   \centering
+%   \includegraphics[width=0.85\linewidth]{network_update_io.pdf}
+%   \caption{The first learned step, for the field of view of $a_1$. A vector replaces the row of features on every vertex.}
+%   \label{fig:networkio}
+% \end{figure}
+
+% Part 4 of the network section, how information passes (A207). Old rows L076, L077 (the first two
+% equations). The third equation (the message and the readout) and the messages (L078 to L083) go
+% with part 5 and the parked communication graph.
+\subsubsection{Update from neighbours} % [A218] L4, was a subsection
+
+Update from neighbours is the graph neural network of the policy (Section~\ref{sec:bg:gcn}). A vertex starts with only its own row of features, which says nothing about the area around it. So each vertex takes in what its neighbours hold, as in the example of Figure~\ref{fig:reach}. % [A249] the example with the vertices $v$, $a_1$ and $a_2$ and the figure moved to the Background (Graph neural networks), the wording kept there
+
+Each layer lets information travel one edge, so after $L$ layers a vertex has heard from vertices up to $L$ edges away. This distance is the receptive field of the network. It depends only on $L$. The controller decides something different, the window. For the decentralised controller the window is the field of view of radius $d_{\mathrm{obs}}$. For the centralised controller it is the whole warehouse, which is larger than the receptive field. What lies beyond the receptive field reaches the agent only through the crowding and a mean over all vertices (the pooled mean), or through messages where the controller has them. % [A258] the layers and window paragraphs are one, in the author's words
+
+Formally, write $h_v^{(r)}$ for the embedding of vertex $v$ after layer $r$, so that $h_v^{(0)} = f(v,t)$. In layer $r$ each vertex runs a small network on itself and each neighbour, the message function $\mathrm{NBR}_r$, and takes the mean of the results, the \emph{neighbour mean}, which has the same size whatever the number of neighbours. What a neighbour sends here is a message between vertices, inside the network. It is not a message between agents (Section~\ref{sec:method:messages}). It passes its own embedding and that mean through a second small network, the update function $\mathrm{UPD}_r$. Each layer has its own weights (layer sizes in Section~\ref{sec:impl:network}). With $\mathcal{N}_i(v)$ the neighbours of $v$ in the window of agent $a_i$, along an edge in either direction, % [A258]
+\begin{equation}
+  h_v^{(r)} = \mathrm{UPD}_r\Bigl(h_v^{(r-1)},\;
+    \operatorname*{mean}_{w \in \mathcal{N}_i(v)} \mathrm{NBR}_r\bigl(h_v^{(r-1)},\, h_w^{(r-1)}\bigr)\Bigr),
+  \qquad r = 1,\dots,L.
+  \label{eq:msgpass}
+\end{equation}
+Figure~\ref{fig:networkstack} opens Update from neighbours in Figure~\ref{fig:network}. The vertex features go in, the layers follow one after the other and the vertex embeddings come out. The new embedding of one layer is the own embedding of the next. The drawing follows \citet{you2020designspace}, one layer taken out of its stack. % [A233] 1.3 the stack and zoom figure, idea after You et al. (2020), replaces the round figure
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{network_stack.pdf}
+  \caption{Update from neighbours of Figure~\ref{fig:network}, opened, with one layer opened again. Each layer has its own weights.}
+  \label{fig:networkstack}
+\end{figure}
+
+% [A233] the round figure is cut (author, 2026-12-14), it redrew the equation above. Old text:
+% Figure~\ref{fig:round} shows one round. % [A220] rewritten twice, the toy figure of the second time is dropped (author, 2026-12-13). The word message is kept for agents, so the vertex network is NBR (author, 2026-12-08)
+% 
+% \begin{figure}[H]
+%   \centering
+%   \includegraphics[width=\linewidth]{network_round.pdf}
+%   \caption{One round of passing for vertex $v$. The round runs $L$ times, each time with its own weights.}
+%   \label{fig:round}
+% \end{figure}
+
+% Part 4b, how agents pass information, the messages (A208). Old rows L058 to L062 (who hears,
+% the communication graph) and L078 to L083 (what a message is). The decentralised policy
+% (L063, L064) goes to the controllers section.
+% [A233] old text, kept for comparison, cut from the reading text:
+% \citet{gilmer2017mpnn} write one round of a
+% message passing network as
+% \begin{equation*}
+%   m_v^{(r)} = \sum_{w \in N(v)} M_r\bigl(h_v^{(r-1)}, h_w^{(r-1)}, e_{vw}\bigr),
+%   \qquad
+%   h_v^{(r)} = U_r\bigl(h_v^{(r-1)}, m_v^{(r)}\bigr),
+% \end{equation*}
+% with a message function $M_r$, an update function $U_r$ and edge features
+% $e_{vw}$. \Nref{eq:msgpass} has the same form, % [A108]
+% with $\mathrm{NBR}_r$ in the role of $M_r$ and the sum, and $\mathrm{UPD}_r$ in the role of
+% $U_r$. It differs in three ways. It takes the mean over the neighbours % [A108]
+% where they take the sum. It has no edge features, which loses
+% nothing here, because every edge of the generated warehouses costs 1
+% (Section~\ref{sec:impl:instances}). And a vertex hears its neighbours along
+% edges in both directions, so information also flows against one-way edges.
+% 
+% \citet{vanKnippenberg2021} use the graph
+% convolution of \citet{kipf2017gcn},
+% \begin{equation*}
+%   h_v^{(r)} = \sigma\Bigl( W_r \sum_{w \in N(v) \cup \{v\}}
+%     \frac{h_w^{(r-1)}}{\sqrt{\deg(v)\,\deg(w)}} \Bigr),
+% \end{equation*}
+% with one weight matrix $W_r$ per layer and degrees counted with the vertex
+% itself. Their layer also reads the cost of each edge. The passing % [A143] [A223]
+% step has the same shape, a weight for each neighbour and then an update. It
+% does not hold Kipf's layer exactly, because $\mathrm{NBR}_r$ does not see the
+% degrees. The model of this thesis learns $\mathrm{NBR}_r$ and $\mathrm{UPD}_r$ instead, so it
+% can weigh a neighbour by its features, for example by whether an agent
+% stands on it. % [A221] moved here from Appendix C, wording kept (author, 2026-12-08)
+The update is one layer of \citet{gilmer2017mpnn}. It takes the mean over the neighbours where they take the sum. It has no edge features, which loses nothing here, because every edge of the generated warehouses costs 1 (Section~\ref{sec:impl:instances}). A vertex hears its neighbours along edges in both directions, so information also flows against one-way edges. Because $\mathrm{NBR}_r$ and $\mathrm{UPD}_r$ are learned, a neighbour can be weighed by its features, for example by whether an agent stands on it. % [A246] the comparison with the graph convolution of Kipf and van Knippenberg et al. moved to the Discussion
+
+
+% [A233] old text, kept for comparison, cut from the reading text:
+% \citet{pham2024optimizingcrowdawaremultiagentpath}
+% run a GNN over the agents in an agent's field of view, with $L$ layers of
+% graph filters,
+% \begin{equation*}
+%   h^{(l+1)}_f = \sigma_{l+1}\bigl( \textstyle\sum_{g} H_l(A)\, h^{(l)}_g \bigr), % [A108] subscript f as in their Section III-E
+% \end{equation*}
+% where $f$ and $g$ number the features of a layer, not the agents. $A$ holds the distances between the visible agents and each agent's % [A108]
+% starting state comes from an image network over its grid window. The final
+% states are averaged and joined with the agent's own features. \Nref{eq:readout} does the same with one round only. Each agent's message
+% $\xi_j(t)$ is its own final vertex state, the messages of the agents it
+% hears are averaged, and the mean is joined with its own state. One round
+% keeps the decentralised window at $d_{\mathrm{obs}}$. \Nref{eq:commgraph}
+% is unweighted and directed, where theirs weighs agents by distance. % [A221] moved here from Appendix C, wording kept (author, 2026-12-08)
+% [A246] the paragraph "Here each agent's message is its own final vertex embedding, as in the crowd-aware planner of Pham et al." moved to the Discussion (5.Discussion_tmp.tex), the credit stays in A message needs nothing new.
+
+Every vertex now has an embedding.
+What remains is to form the agent vector and to score the moves. % [A208] bridge into part 5, [A246] follows the two boxes that are left
+
+% Part 5 of the network section, how a move gets a score (A208). Old rows L084 to L090 and the
+% third equation of L077 (the readout). No bold lead-ins, the author does not want them.
+
+\subsubsection{The agent vector} % [A246] new heading, the section now follows the three boxes of the policy figure
+\label{sec:method:agentvector}
+
+The agent vector $z_i$ is built from the vertex embeddings and is the input to the move scores. It joins three things: the embedding of the vertex the agent stands on, a summary of the rest of the window, and the crowding. Nothing in this step is learned. % [A258]
+
+The first part is the embedding of the agent's own vertex. Every move starts at that vertex, so a move can be scored by comparing the vertex it leaves with the vertex it enters. No feature marks the agent's own vertex, because occupied counts other agents only, so taking that embedding is what tells the network where the agent is.
+
+The summary is the pooled mean under the centralised and section-based controllers (Section~\ref{sec:method:centralised}). Under the decentralised controller it is the message mean (Section~\ref{sec:method:messages}), and it is empty without messages. The crowding is one number for the agent and belongs to no vertex, so it joins here and is not a vertex feature. With it the network can route around a crowd
+before an agent gets stuck in it. \citet{pham2024optimizingcrowdawaremultiagentpath} give this reason for their crowd-density feature. % [A246] the two reasons for the own vertex moved here from the opening of The network. [A224] the mean term is said in each controller subsection. [A213] the Pham reason of L066
+Formally, the agent vector is the embedding of the agent's own vertex, the summary $\bar h_i(t)$ and the crowding $\delta_i(t)$, one after another,
+\begin{equation}
+  z_i = \bigl( h^{(L)}_{\ell_i(t)},\; \bar h_i(t),\; \delta_i(t) \bigr) .
+  \label{eq:readout}
+\end{equation}
+
+\subsubsection{Score the moves} % [A218] L4, was a subsection
+\label{sec:method:scoring}
+
+Score the moves gives each legal move one score. On a graph a move has no name such as north, and the only thing that identifies a move is the vertex it leads to. So each move is scored from its own vertex, with one network shared by all moves. A single output vector with one slot per direction, as \citet{pham2024optimizingcrowdawaremultiagentpath} use on a grid, would need slot 3 to mean the same move everywhere, which it cannot on a graph. % [A258]
+
+The move head reads the agent vector $z_i$, the
+embedding of the vertex $w$ the move leads to, and the message of the agent standing on $w$ (Section~\ref{sec:method:messages}), if there is
+one. The wait head scores waiting from $z_i$ alone. Formally, with $a_j$ the agent on $w$ and
+$\xi_j(t)$ its message~\eqref{eq:message}, which is $0$ when $w$ is empty, the \emph{move score} is
+\begin{equation}
+  \mathrm{logit}(\mathrm{move\ to\ } w) = \mathrm{SCORE}_\theta\bigl(z_i,\, h_w^{(L)},\, \xi_j(t)\bigr), \qquad
+  \mathrm{logit}(\mathrm{wait}) = \mathrm{SCORE}^{\mathrm{wait}}_\theta(z_i).
+  \label{eq:edgescore}
+\end{equation}
+The agent vector tells the head where the agent is, the embedding of the destination vertex says where the move leads, and the message, where there is one, says what an agent on that vertex sees. Without messages the move score has no message term. One score for each candidate, followed by a softmax, is the pointer mechanism of
+\citet{vinyals2015pointer}. It works for any number of exits. % [A246] the sentence that the numbering of the edges does not matter is cut, the reason above says it, the sentence on the summary is in The agent vector
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{network_score_v2.pdf}
+  \caption{Score the moves of Figure~\ref{fig:network}, opened. The move head runs once for each move. The claim mask is used when agents choose in turn, and the value head only in training.}
+  \label{fig:heads}
+\end{figure}
+
+Figure~\ref{fig:heads} opens Score the moves. The network ends in heads. A head is a small feed-forward network, a few fully connected layers in a row, that turns vectors into one kind of output. The move head and the wait head give the scores above. They are the actor of PPO. Waiting has no destination vertex, so it has a head of its own and is scored from the agent vector alone. A third head, used only in training, is described in Section~\ref{sec:method:training}. % [A258] the value head moves to Learning
+
+After the heads come three fixed steps. The scores of the legal choices go through a softmax, which gives the probability of each move, and one move is drawn. Two masks decide which choices are legal. The \emph{action mask} switches off the scores of choices that do not exist at this vertex, the empty slots of the network (Section~\ref{sec:impl:network}). It follows PRIMAL \citep{sartoretti2019primal}. The \emph{claim mask} switches off the vertices that agents earlier in the order have claimed. Only the centralised and section-based controllers use it (Section~\ref{sec:method:centralised}). The scores pass through the masks in this order, and then through the softmax. The decentralised agents use only the action mask. % [A258] the numbered list, $d_{\max}$ and $\mathcal{U}_i$ are cut, the slots are in the Implementation
+
+Formally, with $v = \ell_i(t)$ the vertex the agent stands on, both masks are added to the scores before the softmax, and the probability of each choice is
+\begin{equation}
+  \begin{aligned}
+  \Pr[u_i(t) = \cdot] &= \mathrm{softmax}\bigl(\, \mathrm{logit}(\cdot) + M(v,\cdot) + M^{\prec}_i(t,\cdot) \,\bigr), \\
+  M(v,\cdot) &= \begin{cases} 0 & \cdot \in \mathcal{U}(v), \\
+                               -\infty & \text{otherwise.} \end{cases}
+  \end{aligned}
+  \label{eq:mask}
+\end{equation}
+% [A221] moved here from Appendix C, wording kept (author, 2026-12-08)
+
+% [A246] the paragraph "The network follows van Knippenberg et al., who built on PRIMAL" is now the last sentence of the opening of The network. It said the local view keeps the input the same size, which holds for the decentralised controller only, so it now says so
+
+% [A258] the memory sentence is cut here. The policy is memoryless is said in The policy, the reason moves to the Discussion
+
+% [A258] the bridge sentence is cut, the 4.3 opening and the next subsection say it
+
+% =================================================================
+% Section 5 of 7, The controllers (A210). Old rows L091 to L112 and the decentralised policy
+% (L063, L064). Order: centralised, section-based, decentralised (author, 2026-12-07). The three
+% windows are in the Problem Formulation (A192) and are not retold. The formal game is in section 7.
+% [A230] the heading The three controllers is gone, it held no text and named its parent. The three controllers are subsections of The controllers (author, 2026-12-11)
+\subsection{The centralised controller}
+\label{sec:method:centralised}
+\label{sec:method:choosing} % [A258] kept so that the pointers of the Implementation still resolve
+
+One policy chooses every move, and its window is the whole warehouse, $\mathcal{W}_i(t) = G$. Figure~\ref{fig:controllercen} shows the order of the choices. % [A222] [A258] the one-line stub is merged into the first paragraph
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{controller_central.pdf}
+  \caption{The centralised controller. One policy chooses for the agents in turn, and each agent sees the moves of the earlier ones.}
+  \label{fig:controllercen}
+\end{figure}
+
+% [A258] Choosing in turn, moved here from the subsection How agents choose, wording kept except the comparison with the single pass of van Knippenberg et al.
+% [A230] the paragraph on the group and the sentence on the state are cut (author, 2026-12-11), the group is defined in What is learned, where the credit uses it, the priority order is the one of the Problem Formulation
+The centralised and section-based controllers do not pick the joint action in one go. % [A224]
+The number of joint actions grows exponentially with the number of agents, so scoring every joint action at once is out of reach
+for a fleet of any real size. Instead the agents choose one at a time, in their priority order.
+Each agent chooses from its observation $o_i(t)$ and the moves already chosen by the agents
+before it. The priority order is the random ranking of the Problem Formulation, so the labels do not say who is first. Take three agents in the order $a_2, a_1, a_3$. Agent $a_2$ chooses first. Agent % [A233] 1.7 why a_2 chooses first
+$a_1$ then knows which vertex $a_2$ will move to and can keep clear of it, and $a_3$ chooses
+last, knowing both. The priority order only splits the choice into steps, so the controller is still central, though an agent late in the order only gets what the earlier agents left. This is prioritised planning one timestep ahead, with a learned policy
+choosing each move instead of a path search \citep{silver2005cooperative}. Write
+$u_{\prec i}(t)$ for the moves already chosen by the agents before $a_i$ in the priority order,
+where $\prec$ reads ``comes before''.
+
+Each agent runs the network on every vertex of its window \citep{wen2022mat,fu2022revisiting}, with its own distance label and the vertices the earlier agents have chosen. Choosing in turn needs a rule that keeps the agents of one decision apart, so that no two of
+them move onto the same vertex. It enters as a second mask, the \emph{claim mask}
+$M^{\prec}_i$~\eqref{eq:claimmask}, on top of the action mask. This is the reservation table of
+prioritised planning \citep{silver2005cooperative}, kept for one timestep. One thing differs. In
+prioritised planning an earlier agent has right of way. Here it does not. An earlier agent may
+not move onto an agent that has not chosen yet, because that agent may stay. So it must wait or
+go around, and the later agent, which sees that choice, is the one that can step aside. A swap
+never arises inside one decision, for the same reason. The rule against swapping places does its
+work in conflict resolution of the Problem Formulation, where agents choose at the
+same time. Waiting is never switched off, so an agent always has an action left. Conflict
+resolution therefore never overrides a centralised agent.
+
+Formally, with $\mathcal{V}_{\prec i}(t)$ the claimed vertices, those the agents before $a_i$ in the same decision have chosen to end the step on, and $v = \ell_i(t)$ as in the action mask, the claim mask is
+\begin{equation}
+  M^{\prec}_i(t,\mathrm{move\ to\ }w) =
+  \begin{cases}
+    -\infty & w \in \mathcal{V}_{\prec i}(t), \text{ or } w = \ell_j(t) \text{ with } j \not\prec i,\ j \neq i, \\
+            & \text{or } w = \ell_j(t) \text{ with } j \prec i \text{ and } a_j \text{ has chosen } v, \\
+    0       & \text{otherwise}.
+  \end{cases}
+  \label{eq:claimmask}
+\end{equation}
+The last case is a swap. Figure~\ref{fig:claimmask} shows the two cases before it, for $a_1$ in the example above. % [A233] 1.8 the claim mask figure is one scene, the zones and halo are in the figure of the Problem Formulation
+
+% [A221] moved here from Appendix C, wording kept (author, 2026-12-08)
+
+\mywrapfig[r]{claim_mask_cases_wrap.png}{The claim mask for $a_1$, which chooses after $a_2$ and before $a_3$. Both moves along the dashed arrows are switched off.}{claimmask}[0.48] % [A258] a small wrapped figure, the legend on two lines
+A larger window alone adds little, because the receptive field of the network is only $L$ edges. The network
+therefore adds the \emph{pooled mean}, the mean of the embeddings over the vertices
+the controller owns, every vertex for the centralised controller. This mean is also how an agent
+learns of earlier choices more than $L$ edges away. It is the simplest form of the pooling over all vertices in
+\citet{gilmer2017mpnn}. A mean has the same size for a window of any size,
+and the numbering of the vertices does not change it. The mean does not say which agent chose which
+vertex, so the network cannot use every detail of the earlier choices, but the claim mask still
+stops every collision. These controllers use no messages, so the pooled mean is their summary in the
+agent vector. Formally, with $V_i^{\mathrm{pool}}$ the vertices the controller
+decides for, the pooled mean is the summary $\bar h_i$, taken over
+vertices and not over messages, % [A232] 7.3. [A246] named pooled mean, it was the pooled readout, the word readout is kept for Gilmer's sense above
+\begin{equation}
+  \bar h_i(t) = \frac{1}{|V_i^{\mathrm{pool}}|}
+    \sum_{v \in V_i^{\mathrm{pool}}} h_v^{(L)} .
+  \label{eq:pooledreadout}
+\end{equation}
+
+\mywrapfig[r]{network_pooled.pdf}{The pooled mean. Every vertex of the window, or of the zone, adds its embedding to one mean, the summary.}{pooledmean}[0.55] % [A258] new, a small wrapped figure
+
+The pooled mean says that a part of the warehouse is busy, and not where. In a large warehouse one earlier choice changes it very little. So a centralised
+agent sees the agents near it in detail and the rest of the warehouse only as an average. What
+sets it apart from a decentralised agent is mainly that it knows the earlier choices near it,
+that the claim mask keeps it clear of them, and that it shares the credit of the whole fleet
+(Section~\ref{sec:method:training}). Formally, the \emph{centralised policy} is
+\begin{equation}
+  u_t \sim \prod_{i=1}^{m} \pi^{\mathrm{cen}}_\theta\bigl(u_i(t) \mid o_i(t),\, u_{\prec i}(t)\bigr), % [A225]
+  \label{eq:centralisedpolicy}
+\end{equation}
+with the agents taken in priority order.
+
+\subsection{The section-based controller}
+\label{sec:method:sectionbased}
+
+The section-based controller cuts the floor into zones. The window of a centralised controller grows with the warehouse, and so does the cost of every choice. A zone keeps the window to one part of the warehouse, so the cost of a choice stays the same when zones are added to a larger warehouse, while the agents in a zone still choose together. Each zone runs the same policy for its own agents, in turn, and the zones do not see each other's moves (Figure~\ref{fig:controllersec}). % [A222] [A231] 2.1, the reason for zones (author, 2026-12-13), the halo is told once below
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{controller_section.pdf}
+  \caption{The section-based controller. Each zone chooses for its own agents in turn, so moves from two zones can still clash at a border.}
+  \label{fig:controllersec}
+\end{figure}
+
+The floor is cut into $p$ zones $Y_1,\dots,Y_p$. The zones are blocks of
+neighbouring aisles, as equal in size as the aisles allow. Formally, the zone partition is
+\begin{equation}
+  \mathcal{Y} = \{Y_1,\dots,Y_p\}, \qquad
+  \bigcup_{q=1}^{p} Y_q = V, \qquad
+  Y_q \cap Y_{q'} = \emptyset \ \text{ for } q \neq q' .
+  \label{eq:partition}
+\end{equation}
+The agents in a zone choose one at a time in the same priority order, as in the centralised controller (Section~\ref{sec:method:centralised}), each from what the zone
+sees and the moves of the earlier agents in that zone. A zone sees its own part of the warehouse and
+a strip just past its edge, the \emph{halo} (the hatched strip in panel (b) of Figure~\ref{fig:controllers-example}). An agent near the edge can then see an agent just across it, so the edge of a zone is not a blind spot. Formally, the halo $H_q$ of zone $Y_q$ is the strip of vertices outside it within field-of-view range of it, % [A231] 2.3, the halo is told here once with its equation, before the policy uses the window
+\begin{equation}
+  H_q = \{\, v \notin Y_q : d_G(w,v) \le d_{\mathrm{obs}}
+          \text{ for some } w \in Y_q \,\}.
+  \label{eq:halo}
+\end{equation}
+and an agent in zone $Y_q$ has the zone with its halo as its window, $\mathcal{W}_i(t) = G[\,Y_q \cup H_q\,]$. Its field of view is not cut at the edge, so its crowding counts the agents across the edge too. % [A230] the window of each controller as a formula, one line each (author, 2026-12-11). [A221] the sentence on the field of view is what the paragraph "not cut at the edge" said, moved here from Appendix C
+
+% [A233] the three-panel figure claim_mask.png is split. Zones and halo are in the figure of the three controllers of the Problem Formulation, the claim mask cases moved to How agents choose.
+% \myfig[t]{claim_mask.png}{The section-based controller. (a) Zone $Y_2$ and its halo. (b) and (c) The two moves the claim mask switches off for $a_2$.}{claimmask}[0.9\linewidth]
+
+The idea comes from distributed training of graph neural networks, where each part of a split
+graph keeps copies of the neighbouring vertices it needs, its halo vertices
+\citep{zheng2020distdgl}. Here the halo is as wide as the field of view. The network passes
+information over $L$ layers, so a vertex learns only of vertices at most $L$ steps away. The halo is at least that wide, as long as $d_{\mathrm{obs}}$ is at least $L$, so the network of a zone never
+reads past its halo. % [A213] the reason is back in the Method without its value, eq:halo moved here from Appendix C. [A231] 2.5, the condition on d_obs and L is stated (author, 2026-12-13)
+The halo's
+vertices carry the same features as any other vertex. No agent on them chooses in this zone, and
+they are left out of the mean, because they are only context. % [A231] 2.4, the sentence on the features of an agent at the edge and the paragraph "not cut at the edge" are cut, the field of view is said once, in the window sentence above
+
+Every agent standing in zone $Y_q$ chooses with the same policy, from its observation and the moves of the earlier agents in its zone, % [A231] 2.6, the policy equation follows the window
+\begin{equation}
+  u_i(t) \sim \pi^{\mathrm{sec}}_\theta\bigl(\cdot \mid o_i(t),\, u^{(q)}_{\prec i}(t)\bigr),
+  \qquad \ell_i(t) \in Y_q ,
+  \label{eq:sectionpolicy}
+\end{equation}
+where $u^{(q)}_{\prec i}(t)$ are the moves of the earlier agents in the zone. Its summary is the pooled mean of the centralised controller, taken over the vertices of the zone and not over its halo.
+
+A zone does not know the choices made in other zones, so an agent treats every occupied halo
+vertex as holding an agent that has not chosen yet, and does not move onto it. The weights are
+shared, so moving into the next zone changes the agent's context but not its policy. The zones
+run in parallel, and two zones may still send agents onto the same empty vertex at the border.
+Conflict resolution removes these clashes as it does
+everywhere else. So, unlike a centralised agent, a section-based agent can be overridden at a
+zone border. Being overridden at a border is part of what deciding in zones costs, and the experiments keep that cost. % [A231] 2.7
+
+\subsection{The decentralised controller}
+
+Figure~\ref{fig:controllerdec} shows the idea. The reward $R_i$ on the arrows is not an input of the policy. It is what training uses (Section~\ref{sec:method:training}). The dashed line stands for messages between neighbouring agents. An agent hears only the agents in its field of view, so a message can go one way. % [A222]
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{controller_decentral.pdf}
+  \caption{The decentralised controller. Every agent chooses from its own view at the same time, and messages can be switched on.}
+  \label{fig:controllerdec}
+\end{figure}
+
+A decentralised controller decides for one agent, from what that agent sees around it, its
+observation $o_i(t)$. Its window is its field of view, $\mathcal{W}_i(t) = \mathcal{G}^{(d_{\mathrm{obs}})}_i(t)$. Every agent uses the same policy, and all agents choose at the same time.
+When messages are switched on, an agent also gets learned messages from the agents near it, and their mean, the message mean, is its summary in the agent vector. Without messages it has none. The
+shared policy does not make the decisions central, because each agent still acts only on what it
+sees and what nearby agents send it. Formally, the \emph{decentralised policy} is the same for
+every agent $a_i$,
+\begin{equation}
+  u_i(t) \sim \pi^{\mathrm{dec}}_\theta\bigl(\cdot \mid o_i(t)\bigr) .
+  \label{eq:decentralisedpolicy}
+\end{equation}
+Agents that choose at the same time do not know each other's moves, so two of them may choose
+moves that clash. There is no claim mask, and no vertex is ever claimed, so the third vertex feature is always 0. Conflict resolution turns a clashing move into a wait. % [A230] the third feature of 5.3.2 is explained here, not there. [A232] 7.4, 7.5
+
+\subsubsection{Messages between agents} % [A258] moved here from The network, was Messages between agents (optional)
+\label{sec:method:messages}
+
+\mywrapfig[r]{network_messages_v2.pdf}{Messages between agents, from $a_2$ and $a_3$ to $a_1$. A message goes once.}{messages}[0.55] % [A258] a small wrapped figure
+In the decentralised controller agents can pass information to each other. These are messages between agents, apart from the messages between vertices inside the network (Section~\ref{sec:method:model}). The experiments switch them on or off (Section~\ref{sec:exp:setup}). The centralised and section-based controllers need none, because they already see all their agents at once, and messages across a zone edge would let a zone see past its own window.
+
+An agent hears every agent inside its own field of view. There is no separate range for
+talking. Because aisles can be one-way, hearing can be one-sided: $a_i$ can hear $a_j$ without
+$a_j$ hearing $a_i$. These links form the \emph{communication graph}. Its nodes are agents,
+and an edge $(a_i,a_j)$ means ``$a_i$ hears $a_j$''. Formally,
+\begin{equation}
+  G^{\mathcal{A}}_t = (\mathcal{A}, E^{\mathcal{A}}_t), \qquad
+  (a_i, a_j) \in E^{\mathcal{A}}_t \iff
+  i \neq j \text{ and } d_G(\ell_i(t), \ell_j(t)) \le d_{\mathrm{obs}} .
+  \label{eq:commgraph}
+\end{equation}
+In Figure~\ref{fig:observation}, $a_2$ and $a_3$ can message $a_1$, but $a_4$, outside the field
+of view, cannot.
+
+A message needs nothing new. It is the sender's own embedding, the one the network already
+builds for that agent, as in the crowd-aware planner of \citet{pham2024optimizingcrowdawaremultiagentpath}. A hand-picked message, such as the sender's distance to its target,
+cannot say which way the sender is heading. The sender's embedding can, because it was built from
+everything the sender sees. The receiver takes the mean of the embeddings that arrive, the \emph{message mean}. A mean has
+the same size for any number of senders and does not depend on their order. It loses which neighbour sent what. A sum or an attention-weighted mean would keep more, at the price of a size that depends on the number of senders. The crowding partly recovers the number of nearby agents. Formally, the
+message of agent $a_j$ and the message mean of agent $a_i$ are
+\begin{equation}
+  \xi_j(t) = h^{(L)}_{\ell_j(t)}, \qquad
+  \bar h_i(t) = \mathrm{mean}\bigl(\{\xi_j(t) : (a_i,a_j)\in E^{\mathcal{A}}_t\}\bigr) .
+  \label{eq:message}
+\end{equation}
+
+The agent hands the message mean to Agent vector. Figure~\ref{fig:messages} shows the path of a message. % [A233] 1.5 the figure of a message, [A258] drawn small, the box is Agent vector and the arrow is the message mean
+
+
+\mywrapfig[r]{window_receptive.png}{What agent $a_1$ learns about, without and with messages. Purple: field of view. Blue: receptive field of its own embedding. Orange: that of $a_2$, sent as a message.}{windowreach}[0.5] % [A258] a small wrapped figure
+What a message says is learned together with the rest of the network, so it is part of the policy and not
+of the observation $o_i(t)$. % [A246] the sentence on how the error reaches the sender moved to Learning (What is learned and from whose reward)
+
+A message goes once and is not passed on. Passing it on would let information travel further with each hop and remove the limit on what a decentralised agent can know. Even one message carries what the sender sees, so the decentralised agent learns about vertices up to $d_{\mathrm{obs}} + \min(L, d_{\mathrm{obs}})$ away, past its window. The window stays the field of view, because a message is not part of the observation. Figure~\ref{fig:windowreach} shows the case, drawn at $d_{\mathrm{obs}} = 3$ and $L = 1$, with $a_2$ at the edge of the field of view.
+
+The three controllers differ in what they see, when they choose and whose reward they share.
+Table~\ref{tab:controllers} sets them side by side. % [A232] 6.1
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \setlength{\arrayrulewidth}{0.4pt} % [A232] the vertical rule runs unbroken, so the rules are \hline and \Xhline, not booktabs
+  \caption{The three controllers side by side.}
+  \label{tab:controllers}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash\bfseries}p{3.3cm}|>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+    \Xhline{1.2pt}
+     & \textbf{Centralised} & \textbf{Section-based} & \textbf{Decentralised} \\
+    \Xhline{1.2pt}
+    Window of the observation & the whole warehouse & the zone and its halo & the field of view \\
+    \hline
+    Choosing & one at a time, the whole fleet & one at a time in each zone, the zones together & all agents at once \\
+    \hline
+    Earlier moves as input & of every agent before it & of the agents before it in its zone & none \\
+    \hline
+    Summary in the agent vector & mean over all vertices & mean over the zone's vertices & mean of messages, or none \\
+    \hline
+    Messages & none & none & on or off \\
+    \hline
+    Credit group & the whole fleet & the agents in the zone & the agent alone \\
+    \hline
+    Overridden by conflict resolution & never & at a zone border & at any clash \\
+    \Xhline{1.2pt}
+  \end{tabular}
+\end{table}
+
+Once the moves are chosen, the question is what makes a move a good one. % [A210] bridge, 5 to 6
+
+% =================================================================
+% Section 6 of 7, The reward (A211). Old rows L125 to L143. Label sec:method:rl kept. No value in
+% the Method, the weights are symbols. The table of the terms, the one-step values and the 12-step
+% example wait in the TODO block for the Experiments, the limit of the shaping guarantee for the
+% Discussion (author, 2026-12-07).
+\section{The reward}
+\label{sec:method:rl}
+
+The reward is the signal the policy is trained on. It pays an agent for progress through its
+task and charges it for time lost. A step closer to done pays and a step away costs. Finishing a
+task pays a bonus. A move costs a little, and so does standing still with a task. Being
+overridden costs extra, and so does a crowded neighbourhood. The reward is a training signal and
+not the result, so its terms need not add up to the time a customer order takes, from its
+release until it leaves at a dock. What counts in the end is that time, and an agent that
+finishes tasks quickly and without waiting makes it short. % [A213] connects the reward to the measure of the Problem Formulation
+
+\subsection{Progress and finishing}
+
+Progress is counted at every step, because the delivery bonus comes many steps later and the
+target is usually outside the field of view. Paying for progress along the way is reward shaping
+(Section~\ref{sec:bg:marl}). % [A232] 3.1, the sentence on the reward of van Knippenberg is cut, it only said what the other work lacks (author, 2026-12-13)
+
+Progress is measured by the distance left in the whole task. Before pickup that is the distance
+to where the agent picks up, plus the trip on to where it delivers. After pickup it is the
+distance to where it delivers. The two agree at the pickup, so the measure does not jump when
+the target switches. The \emph{pickup time} $t_j^{\mathrm{pickup}}$ is the step the agent first reaches $s_j$. For agent $a_i$ serving task $\tau_j$, the \emph{progress potential} is
+minus this distance,
+\begin{equation}
+  \Phi_i(t) =
+  \begin{cases}
+    -\bigl(d_G(\ell_i(t), s_j) + d_G(s_j, g_j)\bigr), & t < t_j^{\mathrm{pickup}}, \\
+    -d_G(\ell_i(t), g_j), & t \ge t_j^{\mathrm{pickup}}.
+  \end{cases}
+  \label{eq:taskpotential}
+\end{equation}
+The agent is paid the change of this potential from one step to the next,
+$\gamma\Phi_i(t+1) - \Phi_i(t)$, where $\gamma < 1$ is the discount that weighs later rewards
+less. A step that shortens the distance left pays and a step that lengthens it costs. This payment
+is the progress term of the reward. % [A232] 3.2
+
+The progress term must not charge an agent for the distance of a task it has only just been
+given. If it did, an agent could avoid a charge on finishing by never finishing, because
+delivering would cost about the length of the next task at once, which can be more than the
+delivery bonus $n_{\mathrm{deliver}}$. So progress is counted only within the task the agent
+serves at $t$. The step that finishes the task ends at potential $0$. A task handed out on that
+same step starts counting on the next step, from its own start. Formally, $\Phi_i(t+1)$ is taken
+as $0$ when $a_i$ serves no task or another task at $t+1$, and the whole payment is $0$ when
+$a_i$ serves no task at $t$. Over one task an agent therefore earns about the task's length from
+progress, plus the delivery bonus at the end. % [A232] 3.3, the reason comes before the rule, no dead "This" or "first term"
+
+Within a task the progress term is potential-based shaping \citep{ng1999policy}, so there it
+does not change which behaviour is best. The potential depends on time, through the pickup and through the restart at a new task. The same holds for such a potential \citep{devlin2012dynamic}. % [A258]
+
+\subsection{What a step costs}
+
+Four charges apply at a step. A move costs. Standing still with a task costs. A move that conflict resolution refuses costs extra. A crowded field of view costs. Table~\ref{tab:stepcosts} says when each is charged, who can pay it and what it teaches. The paragraphs after it give the reasons that need one. % [A259] the opening no longer retells the table
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \setlength{\arrayrulewidth}{0.4pt}
+  \caption{The four charges of a step.}
+  \label{tab:stepcosts}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash\bfseries}p{1.9cm}|>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.1cm}@{}}
+    \Xhline{1.2pt}
+    Charge & \textbf{Weight} & \textbf{Charged when} & \textbf{Who can pay it} & \textbf{What it teaches} \\
+    \Xhline{1.2pt}
+    Move & $c_{\mathrm{move}}$ & the agent moves, with or without a task & every agent & an agent with no reason to move stays put \\
+    \hline
+    Wait & $c_{\mathrm{wait}}$ & the agent serves a task and stands still, whether it chose to wait or was overridden & every agent with a task & standing still costs time \\
+    \hline
+    Override & $n_{\mathrm{override}}$ & the move of the agent is refused, on top of the wait charge & a section-based agent at a zone border, a decentralised agent at any clash, never a centralised agent & a refused move is dearer than a chosen wait \\
+    \hline
+    Crowding & $n_{\mathrm{crowd}}$ & every step, times the crowding of the field of view before the move & every agent & to avoid a crowd before it is stuck in one \\
+    \Xhline{1.2pt}
+  \end{tabular}
+\end{table}
+
+The move and wait costs are those of \citet{vanKnippenberg2021}, which they set from common practice and which are taken as they are. The wait charge is for the same standing still that the standing-still indicator of the Problem Formulation counts for the task, and a free agent pays nothing. % [A234] the definitions of the move cost and the wait cost are in Table~\ref{tab:stepcosts}, the sentence on van Knippenberg and the standing-still count stay
+
+An agent is overridden at step $t$ when conflict resolution replaces its chosen move with a wait, and the override flag it sets gives the override term of the reward. Being overridden costs more than a chosen wait, because it adds the override cost $n_{\mathrm{override}}$ to the wait cost. There is no collision penalty, unlike \citet{vanKnippenberg2021}, where a collision ends the episode and the penalty keeps agents apart. Here conflict resolution turns every clashing move into a wait, so no collision ever happens. Without the override term a refused move would cost exactly what a chosen wait costs, and the reward would never show the agent that it asked for a vertex that was taken. A centralised agent never pays it, because the claim mask keeps its moves apart. % [A234] who pays is in the table, the reason for the centralised agent stays
+
+Conflict resolution is a fixed rule of the environment. Two other ways of keeping agents apart were considered and are told in Section~\ref{sec:disc:design}. % [A259] the paragraph moved to the Discussion, wording kept
+
+With a discount close to one, the progress payments along a route add up to about the potential at the end minus the one at the start, the same for every route. So what decides between routes are the step costs. Take a delay of $k$ steps. Going round costs about $k\,c_{\mathrm{move}}$, and waiting for the same delay costs $k\,c_{\mathrm{wait}}$. The wait cost is set above the move cost, so going round is the cheaper of the two. The wait cost makes standing still dearer than moving. It does not tell an agent to give way. % [A232] 3.5
+
+The crowding term charges an agent the weight $n_{\mathrm{crowd}}$ times how full its field of
+view is, the crowding $\delta_i(t)$~\eqref{eq:congestion}. The network already sees $\delta_i(t)$,
+but seeing a crowd does not make it costly, and the term does. Even within a task it can change which behaviour is
+best, and that is accepted because it gives the policy a direct signal to avoid crowds. % [A232] 3.6, [A234] the comment had swallowed the first half of the last sentence
+
+Four things that can happen at a step are counted as 1 when they happen and 0 otherwise. The indicator $\mathrm{done}_i(t)$ is 1 when $a_i$ completes a task at $t$, $\mathrm{move}_i(t)$ when it moves, and $\mathrm{over}_i(t)$ when it is overridden. The standing-still indicator $\omega_i(t)$ is 1 when it serves a task and stands still, whether it chose to wait or was overridden. % [A258] the indicators are named on their own, so the equation holds only weights and names
+Formally, the reward of agent $a_i$ at timestep $t$ is
+\begin{equation}
+  \begin{aligned}
+  R_i(t) = {}&\gamma\Phi_i(t+1) - \Phi_i(t)
+           \;+\; n_{\mathrm{deliver}}\,\mathrm{done}_i(t)
+           \;-\; c_{\mathrm{move}}\,\mathrm{move}_i(t)
+           \\
+         &\;-\; c_{\mathrm{wait}}\,\omega_i(t)
+           \;-\; n_{\mathrm{override}}\,\mathrm{over}_i(t)
+           \;-\; n_{\mathrm{crowd}}\,\delta_i(t) .
+  \end{aligned}
+  \label{eq:reward}
+\end{equation}
+
+A reward judges one step. The policy has to learn from a whole run. % [A211] bridge, 6 to 7
+
+% =================================================================
+% Section 7 of 7, Learning (A212). Old rows L113 to L158. The formal game opens the section (A205,
+% it holds the reward). Labels: sec:method:learning on the section, sec:method:game on the game,
+% sec:method:training on what is learned and from whose reward (five other places point to it),
+% sec:reward on backing out. The truncation paragraph moved to the Implementation (Training).
+\section{Learning}
+\label{sec:method:learning}
+
+Each learned controller trains one policy, shared by all the agents it decides for.
+Each storage rule gets its own policy, trained under the same rule it is tested with, because a
+warehouse would train its fleet under the rule it runs. So each pair of controller and storage
+rule has a policy of its own. The gain % [A232] 4.4
+ of one storage rule over another
+then compares two whole systems, storage rule and policy together, and part of it can come from
+training.
+
+\subsection{The game}
+\label{sec:method:game}
+
+Except under the centralised controller, an agent neither sees the whole warehouse nor knows
+what every other agent will do. A partially observable stochastic game is the standard model of
+this situation (Section~\ref{sec:bg:marl}), so the learning problem is written as one. It has eight parts, and the equation at the end of this subsection lists them. The agents, the
+states and the actions are the ones of the Problem Formulation, and the discount $\gamma$ is the
+one of the reward. The action space $\mathcal{U}_i$ of an agent is every action it can take at some vertex, waiting or a move to a neighbour, of which only $\mathcal{U}(v)$ are legal at the vertex $v$ it stands on. % [A232] 4.1, the parts are told first and the tuple comes last
+
+The reward of agent $a_i$,
+$R_i : \mathcal{S} \times \mathcal{U}_1 \times \dots \times \mathcal{U}_m \times \mathcal{S} \to \mathbb{R}$,
+takes the state before the step, the joint action and the state after it.
+
+The policy says what each agent tries to do (Section~\ref{sec:method:policy}).
+
+The transition rule $P$ says what then happens to the warehouse. It applies everything that is
+not an agent's choice. These are all the stages of one step except the choice of moves, that
+is, orders to tasks, task assignment, resolving clashes, the environment step and placing arriving
+stock (Figure~\ref{fig:methodloop}). % [A232] 4.2
+The result is the next state $s_{t+1}$. Its randomness is the arrival of orders and the
+dock drawn for each shipment and put-away. Moves have no randomness, so the same state and joint
+action always move the agents in the same way. Formally, $P(s' \mid s_t, u_t)$ is the probability
+that the next state is $s'$.
+
+What an agent sees is its observation $o_i(t)$ (Section~\ref{sec:method:reads}). The \emph{observation space} $\Omega_i$ is every observation agent $a_i$ can receive, and the \emph{observation function} gives the one it receives. Formally, the observation function is % [A232] 4.3, the repeat of "only the window changes" is cut, the observation space is explained
+\begin{equation}
+  O_i(s_t) = o_i(t), \quad \text{with } o_i(t) \text{ as in \eqref{eq:observation}}.
+  \label{eq:obsfunction}
+\end{equation}
+It is deterministic, so the same state always gives the same observation. % [A225]
+Figure~\ref{fig:controllers-example} shows what each controller sees on the same small graph.
+Messages and the moves of earlier agents are inputs of the policy and not part of the observation
+function.
+
+Put together, the learning problem is
+\begin{equation}
+  \mathcal{M} = \bigl( \mathcal{A},\, \mathcal{S},\, \{\mathcal{U}_i\}_{i=1}^{m},\,
+                       P,\, \{\Omega_i\}_{i=1}^{m},\, \{O_i\}_{i=1}^{m},\,
+                       \{R_i\}_{i=1}^{m},\, \gamma \bigr).
+  \label{eq:posg}
+\end{equation}
+
+\subsection{What is learned and from whose reward}
+\label{sec:method:training}
+
+Every learned controller is trained with PPO \citep{schulman2017ppo}. All agents of a controller
+share one policy, the common recipe of Section~\ref{sec:bg:marl}. Its weights $\theta$ are the
+network run by every agent of the decentralised controller, or the network over the whole graph
+or a zone for the other two. What training aims for is the same for every controller. It is the
+average reward the fleet earns per timestep, added up over the horizon, with rewards further in
+the future counting less. The discount factor $\gamma \in [0,1)$ sets how much less. Formally,
+the objective is % [A231] 1.1, the objective is the aim, the credit below is what an agent trains on (author, 2026-12-13)
+\begin{equation}
+  \max_{\theta} J(\theta)
+    = \max_{\theta} \mathbb{E}_{\pi_\theta}
+      \Bigl[ \sum_{t=0}^{T-1} \gamma^{t}\, \frac{1}{m} \sum_{i=1}^{m} R_i(t) \Bigr].
+  \label{eq:objective}
+\end{equation}
+Here $\pi_\theta$ stands for the policy being trained, $\pi^{\mathrm{cen}}_\theta$,
+$\pi^{\mathrm{sec}}_\theta$ or $\pi^{\mathrm{dec}}_\theta$, by the controller. $R_i(t)$ is the
+reward of one step, short for $R_i(s_t, u_t, s_{t+1})$, what agent $a_i$ earns on the step from
+$s_t$ to $s_{t+1}$.
+
+An agent does not learn from this team average directly. Each agent's choice is one training
+sample, and the sample is credited with the mean reward of a group of agents. % [A231] 1.2
+This is the joint reward of PRIMAL, which lets an agent gain from
+helping the others (Section~\ref{sec:bg:marl}). % [A247] what PRIMAL tried is told in Related Work
+
+Which agents form the group depends on the controller. For the centralised controller it is the
+whole fleet. For the section-based controller it is the agents in the same zone. For the
+decentralised controller it is the agent alone. % [A231] 1.3, checked against training/env.py (team_mean, _groups)
+The zone is taken from where the agents stand at the start of the step, before anyone moves,
+because agents cross a border during a step. % [A231] 1.4
+The credit is a mean rather than a sum, so
+it stays on the scale of one agent's reward whatever the size of the group, and all three
+controllers can train with the same PPO values. Formally, write $\mathcal{A}_i(t)$ for the
+\emph{group} of agent $a_i$ at timestep $t$. The \emph{credit} of $a_i$ is
+\begin{equation}
+  \bar R_i(t) = \frac{1}{|\mathcal{A}_i(t)|} \sum_{a_j \in \mathcal{A}_i(t)} R_j(t) .
+  \label{eq:credit}
+\end{equation}
+Only for the centralised controller is the credit the team average of the objective. A zone's
+agents share the reward of their zone, and a decentralised agent learns from its own reward
+alone. So the three controllers do not learn the same thing. A decentralised agent is not
+charged for the delay it causes others, but a centralised agent is. This is part of what deciding
+locally costs, and the comparison keeps it. % [A231] 1.5
+
+The critic of PPO (Section~\ref{sec:bg:marl}) is the value head $V_\theta$ of the network. It estimates the discounted credit the agent can still collect, the credit defined above. It is a small feed-forward network over the same agent vector
+$z_i$ as the policy, so it sees only what the policy sees. What a controller may see is set by
+the agents it decides for, and that limit should hold when it learns as well as when it acts. A
+critic that sees the whole warehouse during training, as in centralised training with
+decentralised execution \citep{lowe2017maddpg}, is therefore not used. This gives up the better
+estimate such a critic would give.
+
+Messages are learned together with the rest of the network. Sender and receiver use the same weights, so the error at the receiver's move score reaches the sender's embedding, as in \citet{pham2024optimizingcrowdawaremultiagentpath} and \citet{li2022pico}. No separate training signal is needed. % [A246] moved here from Messages between agents, the wording kept % [A231] 1.6
+
+\subsection{What each controller gains from backing out}
+\label{sec:reward}
+
+A lock can form at a workstation (Section~\ref{sec:pf:scope}). The agent at the
+workstation can leave only onto the vertex in front of it, where the agent that wants the
+workstation stands. Nobody moves, and the lock ends only when one of them chooses to back out. % [A232] 5.1
+No rule is added to break the lock, neither in conflict resolution, such as making the agent at the
+workstation back out, nor in the assignment rule. So whether a controller learns to back out depends on
+what it gains from it, and that is part of what is measured. % [A252] moved from the Problem Formulation (Conflict resolution)
+
+The override flag that conflict resolution sets enters the reward as the override term, so an
+agent pays for a move that was refused. Whether a learned controller learns to back out depends
+on its credit. A decentralised agent's credit is its own reward only, so it gains nothing when
+it backs out for another agent. The section-based and centralised controllers share the credit
+of their group, so they have a reason to learn it. A message can tell a decentralised agent that
+another agent is stuck, but it does not change the agent's reward, so backing out still gains it
+nothing. Whether messages make the lock rarer is part of the research question on messages between
+agents. % [A232] 5.2
+
+This completes the design of the three controllers and of how they learn. The Implementation
+chapter says how it is built, and the Experiments chapter how it is tested. % [A232] 5.3, the chapter gets a closing line
+
+% =================================================================
+% Moved items waiting for a place (layout of 2026-12-07, A205, restructured 2026-12-08, A218). All sections are drafted (A212).
+% Order of the chapter now: 1 storage rules, 2 task assignment, 3 the controllers, which holds the policy, what
+% an agent sees, the network (how information passes, how agents pass information, how a move gets a score), how
+% agents choose and the three controllers, then 4 the reward and 5 learning. The comments "Section N of 7"
+% above are the old order and stay as history. TODO[4 the network] below means the network subsection.
+% The window is defined in the Problem Formulation (A192), so the Method has no section on windows.
+% The bridges between the sections are written (A203, A205, A208, A210, A211).
+% TODO[4 the network] Written (A207, A208): how information passes, the messages with the communication
+%   graph, how a move gets a score. The old plain-words figure fig:architecture is replaced by fig:network.
+%   The Implementation network section is cut to sizes (A209). Parked,
+%   LATER_method.md: the Pham et al. reason for the crowding feature and "added once for the agent" (L066).
+% TODO[Experiments] from L075, the value of the divisor of the scaled distance label and its
+%   history, cut from the Method. Old text, kept word for word: "The 50 is a
+%   round number, the same in every warehouse. In the 16-agent warehouse the longest trip through
+%   a shelf, from a dock to a workstation, is about 48 steps (Appendix~\ref{app:instances:results}).
+%   The label counts only the way to the current target, one leg of that trip, so it stays below 1
+%   there. A larger warehouse can push it past 1, a range the learned controllers never met in
+%   training (Appendix~\ref{app:repro:large:cap})." Where it lands in the Experiments is not decided.
+% TODO[Experiments] from L111, cut from the Method (no value there). Old text, kept word for word:
+%   "The trained runs use three zones, and that number was not tuned (Appendix~\ref{app:params})."
+%   Where it lands in the Experiments is not decided.
+% (L111, the sentence "A zone is not a category of SKUs, and the two are set separately", is cut.)
+% TODO[Experiments] from L128, L140 to L142, cut from the Method (values), they go with the table of values.
+%   Add the one-line pointer to the table at the equation of the reward in section 6 when the table lands.
+%   The table, word for word: tab:rewardterms, columns term, weight, value, source.
+%     progress (shaping) | 1 | 0.99 (discount gamma) | Ng et al. 1999, gamma in Appendix~\ref{app:cal:discount}
+%     finishing a task | n_deliver | 10 | van Knippenberg 2021, paid per task, not per episode
+%     being overridden | n_override | 0.5 | this thesis, Appendix~\ref{app:cal:reward}
+%     a move | c_move | 0.1 | van Knippenberg 2021, Table 1
+%     standing still with a task | c_wait | 0.2 | van Knippenberg 2021, Table 1
+%     crowding | n_crowd | 0.1 | this thesis, Appendix~\ref{app:cal:reward}
+%   The values and the 12-step example, word for word (L140 to L142): "With the discount $\gamma = 0.99$,
+%   the shaping term pays about one for a step that shortens the distance left in the task and charges
+%   about one for a step that lengthens it. When little of the task is left, a step closer is then worth
+%   about $+0.9$, a wait $-0.2$ and a step away $-1.1$. With more of the task left, every action gets the
+%   same small extra amount, $1-\gamma$ times the distance left. So the order of the three stays the
+%   same. Take a task of 12 steps done without a stop. The shaping pays about 12, the delivery bonus 10,
+%   and the twelve moves cost 1.2, so the task is worth about 20.8. Every step the agent stands still on
+%   the way costs 0.2 more, and 0.7 if it was overridden. With these values the detour is the cheaper of
+%   the two." Also the sentence "its size is set in Appendix~\ref{app:cal:reward}" (override), cut.
+% TODO[Discussion] from L136, the limit of the shaping guarantee, cut from the Method, word for word:
+%   "Across tasks this guarantee no longer holds exactly, because the count starts again with every
+%   task. An agent does not choose its tasks, so the restart favours no move over another inside a
+%   task. It does add about a task's length for every task finished, so it rewards finishing more
+%   tasks, as the delivery bonus already does." Where it lands in the Discussion is not decided.
+
+
+\end{document}

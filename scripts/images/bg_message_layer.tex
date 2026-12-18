@@ -1,0 +1,58 @@
+% One layer of message passing, for the middle vertex only (fig:messagelayer, Background, Graph neural networks). [A251]
+% Build:  latexmk -pdf bg_message_layer.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{edgegrey}{HTML}{9AA5B1}
+\definecolor{nodegrey}{HTML}{5A6673}
+\definecolor{textgrey}{HTML}{43505C}
+\definecolor{agentred}{HTML}{C0392B}
+\definecolor{agentblue}{HTML}{2E6FAE}
+\definecolor{pickorange}{HTML}{E08A1E}
+\definecolor{workfill}{HTML}{FFD9B3}
+\definecolor{workedge}{HTML}{C9761A}
+\tikzset{
+  vtx/.style  = {circle, draw=nodegrey, thick, fill=white, minimum size=6mm, inner sep=0pt},
+  edg/.style  = {draw=edgegrey, line width=1.4pt},
+  ag/.style   = {circle, minimum size=3.6mm, inner sep=0pt},
+  lab/.style  = {font=\small, text=textgrey, inner sep=1.5pt},
+  arr/.style  = {-{Stealth[length=2.6mm]}, line width=1.3pt},
+}
+\definecolor{fa}{HTML}{2E6FAE}
+\definecolor{fb}{HTML}{E08A1E}
+\definecolor{fc}{HTML}{3F8F45}
+\definecolor{fv}{HTML}{C8CED4}
+\begin{document}
+\begin{tikzpicture}
+  % before
+  \node[lab] at (0,2.35) {\normalsize before the layer};
+  \foreach \ang/\col in {90/fa, 210/fb, 330/fc} {
+    \draw[edg] (0,0) -- (\ang:1.5);
+    \node[vtx, minimum size=7mm, fill=\col!55] at (\ang:1.5) {};
+    \draw[arr, \col!80!black, shorten >=7mm, shorten <=4.5mm] (\ang:1.5) -- (0,0);
+  }
+  \node[vtx, minimum size=8mm, fill=fv] at (0,0) {};
+  \node[lab] at (0,-0.75) {$v$};
+  \node[lab, align=left, anchor=west] at (-1.1,-2.25) {each neighbour sends\\its embedding to $v$};
+  % after
+  \begin{scope}[xshift=5.6cm]
+    \node[lab] at (0,2.35) {\normalsize after one layer};
+    \foreach \ang in {90,210,330} {\draw[edg] (0,0) -- (\ang:1.5);}
+    \node[vtx, minimum size=7mm, fill=fa!55] at (90:1.5) {};
+    \node[vtx, minimum size=7mm, fill=fb!55] at (210:1.5) {};
+    \node[vtx, minimum size=7mm, fill=fc!55] at (330:1.5) {};
+    \def\r{0.5}
+    \fill[fv]    (0,0) -- (0:\r)   arc (0:90:\r)    -- cycle;
+    \fill[fa!55] (0,0) -- (90:\r)  arc (90:180:\r)  -- cycle;
+    \fill[fb!55] (0,0) -- (180:\r) arc (180:270:\r) -- cycle;
+    \fill[fc!55] (0,0) -- (270:\r) arc (270:360:\r) -- cycle;
+    \draw[nodegrey, thick] (0,0) circle (\r);
+    \node[lab] at (0,-0.85) {$v$};
+    \node[lab, align=left, anchor=west] at (-1.5,-2.25) {$v$ now holds something\\about its neighbours};
+  \end{scope}
+  \draw[arr, nodegrey, line width=1.6pt] (2.4,0) -- (3.3,0);
+\end{tikzpicture}
+\end{document}

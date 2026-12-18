@@ -1,0 +1,163 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{F}
+
+\begin{document}
+\appendixpaper{Evaluation horizon and stall length}
+
+% -----------------------------------------------------------------
+\chapter{Evaluation horizon and stall length}
+\label{app:horizon}
+
+% -----------------------------------------------------------------
+\section{Summary}
+\label{app:horizon:summary}
+
+% [A61]
+A run is scored over a finite horizon $T$, and a jam of the fleet is counted % [A109]
+as a stall. The question is how long a run must be for its measures to % [A109]
+settle, and how long the fleet may go without finishing a task before the % [A109]
+run counts as stalled. The stall length is the time in which 36 % [A118] [A109] [A179]
+order lines arrive at the load, 400, 200, 120 and 60 steps at 8, 16, 32 % [A118]
+and 64 agents. It sits above the longest such stretch of every healthy Token % [A118]
+Passing run. % [A118]
+The values this sets in
+the thesis are $T$ and the stall length of Table~\ref{tab:evalparams}.
+% [A61] also names enough choices for a learned storage rule. That rule is
+% not part of the thesis model, so the reason is left out here.
+Over a short run the gain is not yet settled. At 16 agents it ranges from a % [A142]
+loss of 0.2 to a gain of 0.3 within 20 drift periods, so a run must hold % [A142]
+many shifts of demand. With 25 drift periods after a warm-up of 5000 steps % [A142]
+every reported run is past that point. % [A142]
+
+% -----------------------------------------------------------------
+\section{Setting}
+\label{app:horizon:setting}
+
+A run lasts $T$ timesteps. % [A108]
+A run starts with no tasks and with every SKU on a shelf drawn at random, so % [A69]
+its first steps are not typical. The backlog grows from zero, and the storage
+rules have not yet seen any orders. This first stretch is the warm-up, and it
+lasts until the pallets the storage rule placed have replaced the random
+start. The measures of Section~\ref{sec:pf:measures} leave the warm-up out. % [A108]
+Demand
+drifts every 200 steps (Appendix~\ref{app:demand}), and stock arrives every
+$\Delta$ steps, 100 in the configs (Appendix~\ref{app:storagecal}).
+
+The keep-up check and the stall are defined in Section~\ref{sec:exp:setup}. % [A109] [A179]
+
+Both values change what a run reports. A horizon that is too short measures % [A109]
+only a few steps and a few drifts, so the gain would depend on where in % [A109]
+the drift a run happens to end. A stall length that is too short counts
+ordinary waiting as a jam, and one that is too long misses the jams.
+
+% -----------------------------------------------------------------
+\section{Method}
+\label{app:horizon:method}
+
+Both values are read from Token Passing at each fleet's load
+(Appendix~\ref{app:load}). It needs no training, so the values do not move
+while the learned controllers improve.
+
+The warm-up is read from the backlog over time under fixed storage, averaged
+over seeds. It ends where the backlog stops rising. The horizon is then the
+warm-up plus $k$ drift periods. To find $k$, Token Passing runs under fixed
+and demand storage at horizons one drift period apart, and the gain is
+computed at each, paired by seed. The smallest $k$ after which the gain stops
+moving gives the horizon. This calibration was run on the earlier % [A109]
+warehouse graph, on 24 October. The reported runs use one value at every % [A109]
+fleet, a warm-up of 5000 steps and $T = 10000$, so 5000 steps or 25 drift % [A109]
+periods are measured. The warm-up is long enough for the stock the storage % [A109]
+rule placed to replace the random start. % [A109]
+% [A109] Source of 5000: model revision D22 (warm-up "about 5000 steps").
+% Every E_load row has horizon 10000 and warmup 5000, as do the L test rows.
+
+The stall length is read from the longest stretch after the warm-up in % [A109]
+which no agent finished a task, over the seeds of the load sweep at the % [A109]
+load. Token % [A109]
+Passing does not deadlock on these warehouses (Appendix~\ref{app:wellformed}),
+so its longest stretch shows how long the fleet goes without a finished % [A109]
+task in ordinary traffic. % [A109]
+The stall length is set above it. A light load leaves longer quiet % [A118]
+stretches, because fewer tasks arrive, so the length is counted in arriving % [A118]
+work and not in steps. It is the time in which 36 order lines arrive at the % [A118]
+load, $36/\lambda_{\mathrm{task}}$ steps. % [A118]
+% [A118] configs/fleet_<m>/*.yaml set stall_length (branch fix/stall-length).
+% [A109] The code's stall flag (RunMetrics.stalled, evaluator.py) compares
+% longest_completion_gap, the longest stretch in [warmup, T] with no task
+% finished by anyone (model revision D18), with the stall length.
+% longest_stand_still is kept only as a diagnostic.
+
+% -----------------------------------------------------------------
+\section{Results}
+\label{app:horizon:results}
+
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the evaluation horizon}
+\label{app:cal:horizon}
+
+% [A61] The author set the floor on 2026-10-23: T is 2000 or more. [A109] The
+% reported runs use T = 10000 with a warm-up of 5000 (D22). The two figures
+% below are from the H runs of 2026-10-24 on the earlier graph.
+% Where each value comes from is in
+% thesis-progress/decisions/active/appendix_values_overview.md, section H.
+% Figures: thesis-progress/scripts/images/appendix_measures.py,
+% horizon_trace() and horizon_gain().
+The backlog jumps at each shift of demand and falls again before the next % [A142]
+(Figure~\ref{fig:app:horizontrace}). At 8 and 16 agents it stays level, and % [A142]
+at 32 and 64 agents it still creeps up over the first 4000 steps, which is % [A142]
+why the warm-up is long. The gain moves most at short horizons and steadies % [A142]
+from about 15 drift periods (Figure~\ref{fig:app:horizongain}). % [A142]
+
+\myfig[t]{app_horizon_trace.png}{Backlog and throughput over time for Token Passing under fixed storage at the load, from the earlier graph runs of 24 October. Dotted lines are the demand drifts.}{app:horizontrace} % [A109]
+
+\myfig[t]{app_horizon_gain.png}{The gain of demand over fixed storage under Token Passing against the number of drift periods after the warm-up, from the earlier graph runs of 24 October.}{app:horizongain} % [A109]
+
+\begin{table}[H]
+  \centering
+  \caption{The warm-up, the measured drift periods and the horizon of the reported test runs for each fleet.} % [A109]
+  \label{tab:app:horizon}
+  \begin{tabular}{rrrr}
+    \toprule
+    $m$ & warm-up (steps) & drift periods $k$ & horizon $T$ \\
+    \midrule
+    8  & 5000 & 25 & 10000 \\ % [A109]
+    16 & 5000 & 25 & 10000 \\ % [A109]
+    32 & 5000 & 25 & 10000 \\ % [A109]
+    64 & 5000 & 25 & 10000 \\ % [A109]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the stall length}
+\label{app:cal:stall}
+
+% [A45] [A118] Rows: thesis-progress/results/F_demand/fleet_<m>/demand.skew at skew 1, the
+% Token Passing runs at the load, fixed and demand storage, 20 seeds each. Figure:
+% appendix_measures.py, stand_still().
+Under Token Passing at the load, the longest stretch with no task % [A118]
+finished is at most 316, 114, 53 and 12 steps at 8, 16, 32 and 64 agents, % [A118]
+over 40 runs each (Figure~\ref{fig:app:standstill}). The stall lengths of % [A118]
+400, 200, 120 and 60 steps sit above every one of them, so no healthy run % [A118]
+counts as stalled. 36 order lines gives 200 steps at 16 agents, where the % [A118]
+learned controllers are tested, and clears the longest stretch at every % [A118]
+fleet. At 16 agents 31 of the 240 test runs of the learned controllers % [A118] [A147]
+stall, and none of them keeps up. % [A118] [A147] 12 long runs, with messages under congestion-aware storage at checkpoint_000002 (rq_alignment apply/x1.py)
+
+\myfig[t]{app_stand_still.png}{The longest stretch with no task finished under Token Passing at the load. Dashes mark the stall length of each fleet.}{app:standstill} % [A118]
+% -----------------------------------------------------------------
+\section{Conclusion}
+\label{app:horizon:conclusion}
+
+% [A61]
+The horizon is settled. Every reported test run lasts 10000 steps and leaves % [A109]
+its first 5000 out, at every fleet, and training episodes last 2000 steps. % [A109]
+The stall length is settled too. It is the time in which 36 order lines % [A118]
+arrive at the load, 400, 200, 120 and 60 steps at 8 to 64 agents, and % [A118]
+no healthy Token Passing run reaches it. Every test row logs the longest % [A118]
+stretch with no task finished, so stalls are counted from the rows without % [A118]
+playing a run again. % [A118]
+
+\end{document}

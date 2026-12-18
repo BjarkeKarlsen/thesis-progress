@@ -1,0 +1,272 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,array,graphicx}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f7a3d}
+\definecolor{oldc}{HTML}{a03030}
+\definecolor{samec}{HTML}{808080}
+\newcommand{\old}[1]{\textcolor{oldc}{\sout{#1}}}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\same}[1]{\textcolor{samec}{#1}}
+\newcommand{\om}[1]{\textcolor{oldc}{\ensuremath{#1}}}
+\newcommand{\nm}[1]{\textcolor{newc}{\ensuremath{#1}}}
+\newcommand{\R}[1]{\textcolor{newc}{\textsf{\small[ref: \detokenize{#1}]}}}
+\newcommand{\C}[1]{\textcolor{newc}{\textsf{\small[cite: \detokenize{#1}]}}}
+\newcommand{\citet}[1]{[\detokenize{#1}]}
+\newcommand{\citep}[1]{[\detokenize{#1}]}
+\newcommand{\where}[1]{\par\noindent{\small\textcolor{samec}{\textsf{#1}}}\par}
+\newcommand{\dobs}{d_{\mathrm{obs}}}
+\title{Chapter 4, Method: proposed edits}
+\date{16 December 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+\new{Green} is new text, \old{red and struck out} is old text that goes, \same{grey} stays. Nothing is applied to the thesis. Only the changed places of \texttt{4.Method.tex} are shown. Line numbers are those of 16 December and move after each edit. Tag for the log: A255.
+
+Decided by you: the credit of van Knippenberg et al.\ and PRIMAL goes in the policy subsection (E2). The agent vector stays one equation and the text says where the controllers differ (E7).
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.07\linewidth}p{0.85\linewidth}@{}}
+\toprule
+E1 & Task assignment, one clause cut \\
+E2 & The policy, shorter, with the credit paragraph \\
+E3 & The list at the top, credits cut to a clause \\
+E4 & Memory moves to the Discussion \\
+E5 & Update from neighbours, the receptive field and the window \\
+E6 & Messages move to the decentralised controller, and the corrected reach (new figure) \\
+E7 & The agent vector \\
+E8 & Score the moves \\
+E9 & The heads, the value head moves to Learning \\
+E10 & Softmax and masks \\
+E11 & The bridge sentence is cut \\
+E12 & Choosing in turn moves into the centralised controller \\
+E13 & Progress and finishing, Devlin and Kudenko \\
+E14 & Glosses at first use \\
+E15 & Terminology \\
+E16 & Text for the Implementation, the Discussion and Learning \\
+E17 & Layout \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{E1. Task assignment}
+\where{Line 265.}
+\same{Between two free agents at the same distance, a fixed ranking of the agents decides. It is drawn at random once at the start of each run, so that no agent is always favoured and a run can be repeated exactly. It is the priority order of the Problem Formulation}\old{, which also settles two agents that ask for the same vertex}\same{.}
+
+\where{Reason: the clause belongs to conflict resolution.}
+
+\subsection*{E2. The policy}
+\where{Lines 307 to 312. The two paragraphs after the controller figure are replaced. The figure of the policy stays. The credit paragraph is new and sits after the figure.}
+
+\same{The controller box of Figure \R{fig:controllerloop} holds the policy, the rule that chooses a move for an agent. Figure \R{fig:network} shows one choice.}
+\old{The policy starts from the observation of the agent, which holds the window, the part of the warehouse its controller reads (Figure \R{fig:controllers-example}), the target and the crowding. The window is a graph, so the first learned part of the policy is a graph neural network, a network built to work directly on a graph.}
+
+\old{The policy starts by writing the observation as vertex features, a few numbers on each vertex of the window that say what the vertex is, whether an agent stands on it and where the target lies (Section \R{sec:method:features}). It then has three parts. Update from neighbours turns the features of each vertex into a vertex embedding, a list of numbers inside the policy that summarises the area around it.}
+
+\old{The next two parts pick the move. The box Agent vector takes the embedding of the vertex the agent stands on, which now summarises its surroundings, and joins it with the agent's crowding. The result is the agent vector. Score the moves gives each legal move a score from the agent vector and from the embedding of the vertex the move leads to. The scores become the probability of each move, and one move is drawn. Update from neighbours and Score the moves are learned, as the blue boxes show, and together they make up the network (Section \R{sec:method:model}).}
+
+\new{The policy chooses one agent's move from that agent's observation. The observation holds the window, the target and the crowding. The window is the part of the warehouse the controller lets the agent read: the whole graph, one zone with a strip past its edge, or the field of view around the agent (the three cases of Figure \R{fig:controllers-example}). The policy is memoryless.}
+
+\new{It has three parts. Update from neighbours turns the vertex features (Section \R{sec:method:features}) into vertex embeddings. Agent vector joins the embedding of the agent's own vertex with its crowding. Score the moves gives each legal move a score. The scores become the probability of each move, and one move is drawn. The two learned parts and the fixed one between them form the network (Section \R{sec:method:model}).}
+
+\same{[Figure \R{fig:network}, unchanged.]}
+
+\new{The design follows \citet{vanKnippenberg2021}, who built on PRIMAL \citep{sartoretti2019primal}. From them it takes the distance feature, the local view of the decentralised controller and the rule that an agent may follow another. What changes is that a graph network reads the window, and that three controllers use one form of policy.}
+
+\where{Reasons: the 4.3 opening already says what a controller does, so the first paragraph was a repeat. The terms vertex feature and vertex embedding were explained here and again in the next subsections, so here they are only named. Verify: the sentence ``what changes'' (it is my wording, from the old comment on Kipf's layer in the Method, and I have not read the paper). The old sentence of The network opening, ``It follows the network of van Knippenberg et al., who built on PRIMAL, and keeps their local view...'', is cut in E5 because the paragraph above now says it.}
+
+\subsection*{E3. The list at the top, ``Where the ideas come from''}
+\where{Lines 64 to 90. Token Passing and Krnjaic et al.\ keep their items, they have no other place. The other three shrink to a clause and a pointer.}
+
+\old{\citet{vanKnippenberg2021}. The network of the learned controllers follows theirs, and the decentralised controller keeps their local view, which keeps the input the same size in any warehouse. The distance label on every vertex is their shortest-path distance feature. The move and wait costs of the reward are theirs. The generated warehouses are graphs with unit costs that are not a lattice, an idea from this paper. An agent that wants a vertex another agent leaves is handled after it, so it can follow, as in theirs. The largest warehouse, 64 agents on 1024 vertices, is their setting.}
+\new{\citet{vanKnippenberg2021}. The distance feature, the local view and the follow rule (Section \R{sec:method:policy}), the move and wait costs of the reward, the graph warehouses with unit costs, and the largest warehouse of 64 agents on 1024 vertices.}
+
+\old{PRIMAL. The action mask follows PRIMAL, which samples only valid moves in training because that trained more stably than a penalty. The idea of a joint reward lets an agent gain from helping the others. In the thesis a training sample is credited with the mean reward of a group of agents.}
+\new{PRIMAL \citep{sartoretti2019primal}. The action mask, which samples only valid moves, and the joint reward (Sections \R{sec:method:policy} and \R{sec:method:training}).}
+
+\old{\citet{pham2024optimizingcrowdawaremultiagentpath}. The crowd density is an input of the agent, without their threshold, and the congestion measure of the experiments is after theirs. The messages are theirs in form, without their memory.}
+\new{\citet{pham2024optimizingcrowdawaremultiagentpath}. The crowding input, the congestion measure of the experiments and the messages, without their memory.}
+
+\where{Reason: the Background tells each system (sections on reinforcement learning and graph networks), so the Method keeps only what it takes. The reasons the Method owns stay where the design is told (the mask in E10, no memory in E4, the distance label in the vertex features). Verify: the sentence ``trained more stably than a penalty'' leaves this list. It is in the Background under PRIMAL, I check that it is there before the cut. The Krnjaic item is unchanged and is checked in the Experiments pass.}
+
+\subsection*{E4. Memory}
+\where{Line about 648, end of Score the moves. The sentence ``The policy is memoryless'' is in E2.}
+\old{The network decides from what it sees now and does not remember earlier steps. The thesis takes the messages of \citet{pham2024optimizingcrowdawaremultiagentpath} but not their memory, because memory makes training much heavier and the network is not what the thesis studies.}
+\where{Discussion, ``Controllers and training'', the bullet ``An agent sees little of the past'' (line 313) gets, in the wording kept:}
+\new{The thesis takes the messages of \citet{pham2024optimizingcrowdawaremultiagentpath} but not their memory, because memory makes training much heavier and the network is not what the thesis studies.}
+
+\subsection*{E5. Update from neighbours}
+\where{Lines 443 to 450 and the closing paragraph at 512. The figure of the layers in the Background stays and is pointed to once. A figure of the three controllers (window against receptive field, each as in Figure \R{fig:controllers-example}) is \emph{not} drawn in this round. The figure of E6 shows the case that matters. Open question 3 asks if you want the other two controllers as well.}
+
+\same{Update from neighbours is the graph neural network of the policy (Section \R{sec:bg:gcn}). A vertex starts with only its own row of features, which says nothing about the area around it. So each vertex takes in what its neighbours hold, as in the example of Figure \R{fig:reach}.}
+
+\old{The vertices do this in layers, one after the other. The first layer turns the row of features of a vertex into an embedding, and each later layer updates that embedding. After \om{L} layers a vertex holds something about the vertices up to \om{L} steps away, the receptive field of the network (Section \R{sec:bg:gcn}). In the example of Figure \R{fig:reach}, the vertex of \om{a_1} holds something about \om{a_2} after two layers, so \om{a_1} now knows that an agent stands two steps to its left.}
+
+\new{Each layer lets information travel one edge, so after \nm{L} layers a vertex has heard from vertices up to \nm{L} edges away. This distance is the receptive field of the network. It depends only on \nm{L}. The controller decides something different, the window. For the decentralised controller the window is the field of view of radius \nm{\dobs}. For the centralised controller it is the whole warehouse, which is larger than the receptive field. What lies beyond the receptive field reaches the agent only through the crowding and a mean over all vertices (the pooled mean), or through messages where the controller has them.}
+
+\old{The receptive field is set by \om{L}. The window is set by the controller. A decentralised agent reads every vertex within \om{\dobs} steps of it, and the centralised controller reads the whole warehouse. So a window can be larger than the receptive field. A vertex then holds nothing about the part of the window beyond the receptive field. That part reaches the agent only through the crowding, and through a mean over the vertices, the \emph{pooled mean}, or through the messages, where the controller has them.}
+
+\same{Formally, write} \om{h_v^{(r)}} \same{for the embedding of vertex} \om{v} \same{after layer} \om{r}\same{, so that} \om{h_v^{(0)} = f(v,t)}\same{.}
+\old{A small network \om{\mathrm{NBR}_r} reads the embedding of a vertex together with the embedding of one neighbour. The vertex takes the mean of its results, the \emph{neighbour mean}, so that it has the same size whatever the number of neighbours. A second small network \om{\mathrm{UPD}_r} turns the vertex's own embedding and that mean into its new embedding. The subscript \om{r} says that each layer has its own weights.}
+\new{In layer \nm{r} each vertex runs a small network on itself and each neighbour, the message function \nm{M_r}, and takes the mean of the results, the \emph{neighbour mean}, which has the same size whatever the number of neighbours. It passes its own embedding and that mean through a second small network, the update function \nm{U_r}. Each layer has its own weights (layer sizes in Section \R{sec:impl:network}).}
+
+\same{With} \om{\mathcal{N}_i(v)} \same{the neighbours of} \om{v}\same{ in the window of agent} \om{a_i}\same{, along an edge in either direction,}
+\[ h_v^{(r)} = \old{\mathrm{UPD}_r}\new{U_r}\Bigl(h_v^{(r-1)},\; \operatorname*{mean}_{w \in \mathcal{N}_i(v)} \old{\mathrm{NBR}_r}\new{M_r}\bigl(h_v^{(r-1)},\, h_w^{(r-1)}\bigr)\Bigr), \qquad r = 1,\dots,L. \]
+
+\same{[Figure \R{fig:networkstack}, unchanged.]}
+
+\old{The update is one message passing layer in the sense of \citet{gilmer2017mpnn}, with \om{\mathrm{NBR}_r} as the message function and \om{\mathrm{UPD}_r} as the update function.} \new{The update is one layer of \citet{gilmer2017mpnn}, and \nm{M_r} and \nm{U_r} are their message and update functions.} \same{It takes the mean over the neighbours where they take the sum. It has no edge features, which loses nothing here, because every edge of the generated warehouses costs 1 (Section \R{sec:impl:instances}). A vertex hears its neighbours along edges in both directions, so information also flows against one-way edges.}
+
+\old{It follows the network of \citet{vanKnippenberg2021}, who built on PRIMAL \citep{sartoretti2019primal}, and keeps their local view for the decentralised controller, which keeps the input the same size in any warehouse.}
+\where{This last sentence is the opening of The network (line 422). It goes because the credit is in E2.}
+
+\where{Reasons: the sentence that explained the symbols NBR and UPD by Gilmer's names is now the name itself. The window paragraph is the one you wrote, and the old window paragraph repeated it. Verify: that the Notation table (A.Notation) has the letters \nm{M_r}, \nm{U_r} free, because \nm{U} is used for the exits \nm{\mathcal{U}(v)} (see E10) and \nm{M} for the mask \nm{M(v,\cdot)}. If they clash I keep NBR and UPD and cut only the translation sentence.}
+
+\subsection*{E6. Messages, moved to the decentralised controller}
+\where{Lines 514 to 577 move after Eq.\ decentralisedpolicy in The decentralised controller, under the heading Messages. Wording kept except for the changes below. The sentence ``The agent hands the message mean to the box Agent vector'' stays.}
+
+\old{Messages between agents (optional)} \new{Messages}
+
+\old{Agents can also pass information to each other. Only the decentralised controller uses these messages, and they are optional. Whether they help is research question RQ4 (Section \R{sec:pd-rq}).}
+\new{Only the decentralised controller uses messages, and the experiments switch them on or off (Section \R{sec:exp:setup}).}
+
+\same{An agent hears every agent inside its own field of view. There is no separate range for talking.} \old{Because \om{G} is directed, hearing goes one way. Agent \om{a_i} can hear \om{a_j} without \om{a_j} hearing \om{a_i}.} \new{Because aisles can be one-way, hearing can be one-sided: \nm{a_i} can hear \nm{a_j} without \nm{a_j} hearing \nm{a_i}.} \same{These links form the \emph{communication graph}. [Equation commgraph, unchanged.]}
+
+\same{A message needs nothing new. It is the sender's own embedding, [...] The receiver takes the mean of the embeddings that arrive, the \emph{message mean}. A mean has the same size for any number of senders and does not depend on their order. [Equation message, unchanged.]}
+\new{A mean loses which neighbour sent what. A sum or an attention-weighted mean would keep more, at the price of a size that depends on the number of senders. The crowding partly recovers the number of nearby agents.}
+
+\where{Figure \R{fig:messages} (network\_messages) changes in two places. A one-way lane is added to the example, so that the one-sided hearing is seen, and the label ``message summary'' becomes ``message mean'', with the second use of ``Readout'' removed. These two changes are not drawn yet, I draw them once the text is approved. Source: scripts/images/network\_messages.tex.}
+
+\same{What a message says is learned together with the rest of the network, so it is part of the policy and not of the observation} \om{o_i(t)}\same{.}
+
+\old{A message goes once and is not passed on. Passing it on would carry what agents beyond the field of view send, and so widen the decentralised window past \om{\dobs}.}
+\new{A message goes once and is not passed on. Passing it on would let information travel further with each hop and remove the limit on what a decentralised agent can know. Even one message carries what the sender sees, so the decentralised agent learns about vertices up to \nm{\dobs + \min(L,\dobs)} away.}
+\same{The centralised and section-based controllers need none, because they already see all their agents at once, and messages across a zone edge would let a zone see past its own window.}
+
+\where{Reason: the old sentence was wrong. A message is the sender's embedding, built from the sender's own field of view, so one message already reaches past the receiver's field of view. Checked against \texttt{gnn\_encoder.py} (the message is the final-layer embedding at the sender's own vertex, computed from the sender's own field of view). The sender's embedding holds something about vertices up to \nm{L} edges from the sender, and the sender is at most \nm{\dobs} from the receiver, so the bound is \nm{\dobs+L}. Where \nm{L>\dobs} the sender's own window stops it at \nm{\dobs}, so \nm{\min(L,\dobs)}. The figure below shows the case on the graph of the controllers figure, at \nm{\dobs=3} and \nm{L=1} so that it stays readable. Verify: the bound is an upper limit on where the information can come from, not what the network learns from there. The Problem Formulation says the three windows fit inside each other. That holds for the windows and does not change. I do not edit the Problem Formulation here, see open question 2.}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.78\linewidth]{../../../scripts/Images/window_receptive.png}
+  \caption{\new{New figure, caption proposed.} How far agent $a_1$ can know, without and with messages. Purple is its field of view, blue what its own embedding holds, orange what the message of $a_2$ adds. Rings mark vertices beyond the field of view.}
+\end{figure}
+\where{The caption names the reason for each shading, as you asked for earlier. Scale in the figure: \nm{\dobs=3}, \nm{L=1}, so the reach is 4. The trained runs have 5 and 2, so the reach is 7. Source: scripts/images/window\_receptive.py, output scripts/Images/window\_receptive.png, copied to thesis/Images when applied. It uses the mini graph, the colours and the agent marks of the controllers figure. Placement: in Messages, after the paragraph above.}
+
+\subsection*{E7. The agent vector}
+\where{Lines 582 to 597. One equation. The summary is the pooled mean under the centralised and section-based controllers and the message mean under the decentralised controller. The text says where they differ and no second equation is written.}
+
+\old{The box Agent vector, between the two learned parts, forms the agent vector \om{z_i}. It joins three things. They are the embedding of the vertex the agent stands on, a summary of what lies beyond that vertex, and the crowding. Nothing in this part is learned.}
+\new{The agent vector \nm{z_i} is built from the vertex embeddings and is the input to the move scores. It joins three things: the embedding of the vertex the agent stands on, a summary of the rest of the window, and the crowding. Nothing in this step is learned.}
+
+\old{The agent vector starts from the vertex the agent stands on for two reasons. Every move leaves from that vertex, and the score of a move compares it with the vertex the move leads to. And the features do not mark which vertex is the agent's own, because a vertex counts as occupied only by another agent. Reading that vertex is how the network knows where the agent is.}
+\new{The first part is the embedding of the agent's own vertex. Every move starts at that vertex, so a move can be scored by comparing the vertex it leaves with the vertex it enters. No feature marks the agent's own vertex, because occupied counts other agents only, so taking that embedding is what tells the network where the agent is.}
+
+\same{The summary is the pooled mean under the centralised and section-based controllers, which is defined with those controllers. Under the decentralised controller it is the message mean, and it is empty without messages. The crowding is one number for the agent and belongs to no vertex, so it joins here and is not a vertex feature. With it the network can route around a crowd before an agent gets stuck in it, the argument \citet{pham2024optimizingcrowdawaremultiagentpath} make for their crowd-density feature.}
+
+\same{Formally, with} \om{\bar h_i(t)} \same{the summary and} \om{\Vert} \same{joining vectors end to end} \new{(the sign is used only in formulas)}\same{,}
+\[ z_i = h^{(L)}_{\ell_i(t)} \;\Vert\; \bar h_i(t) \;\Vert\; \delta_i(t). \]
+
+\where{Reason: the same facts in the order you asked for. The word ``box'' goes. The equation label \texttt{eq:readout} stays, since the label is only a name, and I rename it to \texttt{eq:agentvector} with the \texttt{sync\_xrefs} run when applied, because the word readout is gone from the text (Open question 4).}
+
+\subsection*{E8. Score the moves}
+\where{Lines 598 to 612. The equation of the move score stays.}
+
+\old{On a grid, ``north'' means the same everywhere, which is what lets \citet{pham2024optimizingcrowdawaremultiagentpath} use a fixed set of four directions. On a graph a move has no name of its own. The only thing that says what a move does is the vertex it leads to. A single vector for the whole window is the same whatever order the exits are listed in, so it could not give two exits different scores.}
+\old{So each move is scored from its own vertex. One network, the move head, does this for every move.}
+\new{Score the moves gives each legal move one score. On a graph a move has no name such as north, and the only thing that identifies a move is the vertex it leads to. So each move is scored from its own vertex, with one network shared by all moves. A single output vector with one slot per direction, as \citet{pham2024optimizingcrowdawaremultiagentpath} use on a grid, would need slot 3 to mean the same move everywhere, which it cannot on a graph.}
+
+\same{[Equation edgescore, unchanged.]} \same{One score for each candidate, followed by a softmax, is the pointer mechanism of \citet{vinyals2015pointer}. It works for any number of exits. Without messages the move score has no message term.}
+\new{The agent vector tells the head where the agent is, the embedding of the destination vertex says where the move leads, and (with messages) the message says what an agent on that vertex sees.}
+
+\where{Reason: starts with what the step does, as you asked. Decision for you (question 3): your text says the message says ``what an agent on that vertex may do next''. The message is the sender's embedding, which holds what the sender sees and its distance to its target, not what it will do. I wrote ``sees''. If you want ``may do next'' say so.}
+
+\subsection*{E9. The heads}
+\where{Lines 619 to 626. The figure of the heads comes first.}
+
+\same{[Figure \R{fig:heads}, moved before the paragraph.]}
+
+\old{The network ends in three heads. A head is a small feed-forward network, a few fully connected layers in a row, that turns vectors into one kind of output. The move head and the wait head give the scores above. They are the actor of PPO. The value head is the critic. It estimates how much reward the agent can still collect and is used only in training. It reads the same agent vector as the move head, so the critic sees only what the policy sees (Section \R{sec:method:training}). Figure \R{fig:heads} shows the three heads.}
+\new{The network ends in heads. A head is a small feed-forward network, a few fully connected layers in a row, that turns vectors into one kind of output. The move head and the wait head give the scores above. They are the actor of PPO. Waiting has no destination vertex, so it has a head of its own and is scored from the agent vector alone. A third head, used only in training, is described in Section \R{sec:method:training}.}
+
+\where{In Learning (What is learned and from whose reward), the critic paragraph (line 1099) gets one sentence at its start:}
+\new{The critic is the value head, and it estimates the discounted reward the agent can still collect, as the credit above defines it.}
+\where{Reason: the value head is a training object, so it belongs to Learning. The alternative to the wait head, waiting as an edge from a vertex to itself, goes in the Discussion (E16). Verify: ``the credit above'' follows the order of the section.}
+
+\subsection*{E10. Softmax and masks}
+\where{Lines 628 to 640. Equation mask is rewritten without the set $\mathcal{U}_i$. The numbers of the Notation table for $\mathcal{U}_i$ and $d_{\max}$ are checked when applied.}
+
+\old{The softmax turns the scores into the probability of each move, and one move is drawn. An agent chooses between waiting and the exits of its vertex, and vertices have different numbers of exits. So the choices are numbered, and the list has room for the busiest vertex. It holds waiting and \om{d_{\max}} numbered moves, where \om{d_{\max}} is the largest number of exits of any vertex. Call this list \om{\mathcal{U}_i}. At a vertex with fewer exits, the numbers with no exit behind them are not moves. The \emph{action mask} \R{eq:mask} switches them off, so an agent can never choose a move that does not exist. The mask follows PRIMAL \citep{sartoretti2019primal}.}
+\new{The scores of the legal choices go through a softmax, which gives the probability of each move, and one move is drawn. Two masks decide which choices are legal. The \emph{action mask} switches off the scores of moves that do not exist at this vertex. It follows PRIMAL \citep{sartoretti2019primal}. The \emph{claim mask} switches off the vertices that agents earlier in the order have claimed. It is used by the centralised and section-based controllers only (Section \R{sec:method:centralised}). The scores pass through the masks in this order, and then through the softmax. The decentralised agents use only the action mask.}
+
+\old{Formally, with \om{v = \ell_i(t)} the vertex the agent stands on, the mask is added to the scores before the softmax. The controllers that choose in turn add a second mask in the same way, the claim mask (Section \R{sec:method:choosing}). Then the probability of each choice is}
+\new{Formally, with \nm{v = \ell_i(t)} the vertex the agent stands on, both masks are added to the scores before the softmax, and the probability of each choice is}
+\[ \Pr[u_i(t) = \cdot] = \mathrm{softmax}\bigl(\mathrm{logit}(\cdot) + M(v,\cdot) \new{{}+ M^{\prec}_i(t,\cdot)}\bigr), \qquad M(v,\cdot) = \begin{cases} 0 & \cdot \text{ a move that exists at } v \text{ or waiting},\\ -\infty & \text{otherwise}.\end{cases}\]
+\where{The old second line of the equation used $\mathcal{U}(v)$ and $\mathcal{U}_i\setminus\mathcal{U}(v)$. The probability is stated once, after the claim mask. The padding and the number of slots $d_{\max}$ stay in the Implementation (E16). Reason: the pointer-style score gives one score per candidate, so the Method needs no numbered list. The equation is changed, so the label stays and the text in the Implementation (The outputs) that refers to it is read again.}
+
+\subsection*{E11. The bridge sentence}
+\where{Line about 654.}
+\old{The network scores the moves of one agent, but agents share the floor, and two of them may score the same vertex highest.}
+\where{Reason: repeats the opening of The controllers and the start of the next subsection.}
+
+\subsection*{E12. Choosing in turn}
+\where{Lines 655 to 702 and 703 to 712. The subsection How agents choose is dissolved. Its text becomes the start of The centralised controller. The section-based controller says ``as in the centralised controller'' and the decentralised controller says in one sentence that its agents choose at the same time. The label \texttt{sec:method:choosing} is used by Eq.\ mask and by two other places, which I update.}
+
+\old{How agents choose}
+\same{The centralised and section-based controllers do not pick the joint action in one go. The number of joint actions grows exponentially with the number of agents, so scoring every joint action at once is out of reach for a fleet of any real size. Instead the agents choose one at a time, in their priority order. [The three-agent example, the order of the priority, the claim mask, and Figure \R{fig:claimmask}, with their words unchanged.]}
+
+\old{Each agent runs the network on every vertex of its window \citep{wen2022mat,fu2022revisiting}, with its own distance label and the vertices the earlier agents have chosen. One pass shared by all agents, as in the single-agent setup of \citet{vanKnippenberg2021}, would be cheaper, but then no agent would see another's choice.}
+\new{Each agent runs the network on every vertex of its window \citep{wen2022mat,fu2022revisiting}, with its own distance label and the vertices the earlier agents have chosen.}
+
+\old{Figure \R{fig:controllercen} shows the order of the choices.} \new{Figure \R{fig:controllercen} shows the order of the choices. One policy chooses every move, and its window is the whole warehouse, \nm{\mathcal{W}_i(t) = G}.}
+\where{This merges the one-line stub under The centralised controller into the first paragraph that explains the figure.}
+
+\where{The broken sentence of your brief (``...do not pick the joint action in one go. exponentially with...'') is not in the file. The two sentences read correctly in the source, so I check the compiled PDF page when the text is moved, before touching it. The comparison with the single shared pass is cut because it describes the decentralised network of van Knippenberg et al.\ and E2 now credits them. The section-based controller, line 747, gets ``Each zone chooses in turn as in the centralised controller (Section \R{sec:method:centralised}).'' and the decentralised controller keeps its sentence ``Agents that choose at the same time do not know each other's moves'' with ``Conflict resolution of the Problem Formulation handles the clashes''.}
+
+\subsection*{E13. Progress and finishing, Devlin and Kudenko}
+\where{Line 912. Checked against \texttt{reward\_function.py}. The potential is continuous at the pickup (the two cases of Eq.\ taskpotential agree there, and the code says it ``does not jump''). It restarts at 0 for a new task. The potential depends on time through the switch at the pickup time and through the restart. Your brief said ``reset when the target switches from pickup to delivery''. That is not what the code does, so the sentence below does not say it. The key devlin2012dynamic is in references.bib and is used in the Background.}
+
+\same{Within a task the progress term is potential-based shaping \citep{ng1999policy}, so there it does not change which behaviour is best.} \new{The potential depends on time, through the pickup and through the restart at a new task. The same holds for such a potential \citep{devlin2012dynamic}.}
+
+\where{Verify: whether the guarantee of Devlin and Kudenko covers the restart at a new task. I do not read the paper (you named it). The sentence says ``for such a potential'' as the Background does. The note at the end of the file on the limit across tasks stays.}
+
+\subsection*{E14. Glosses at first use}
+\where{The Method already glosses discount (line 903, ``the discount that weighs later rewards less'') and feed-forward (in the heads paragraph, which now comes after the first use). The additions:}
+\begin{itemize}[leftmargin=1.2em,itemsep=0.2em]
+\item \new{feed-forward network, at the first use (The network, the opening): ``a few fully connected layers in a row''. The clause leaves the heads paragraph.} \same{(The heads paragraph of E9 keeps it in one clause, since the reader may jump there.)}
+\item \new{softmax, in E10 (``which gives the probability of each move'').}
+\item \new{value head, in Learning, in E9.}
+\item \new{pooled mean, at the first use (Update from neighbours, E5): ``a mean over all vertices (the pooled mean)''. It is defined with the centralised controller.}
+\item Verify: whether ReLU is used in the Method. It is Implementation only, so the gloss belongs to the Implementation pass.
+\end{itemize}
+
+\subsection*{E15. Terminology (Frontmatter/03terms.tex)}
+\same{Window, Field of view and Observation rows stay.}
+\old{Pooled readout: The mean of the vertex embeddings over the vertices the controller owns.} \new{Pooled mean: The mean of the vertex embeddings over the vertices the controller owns.}
+\old{Readout: Joins the embedding of an agent's own vertex, a mean term and its crowding into the agent vector.} \new{Agent vector: Joins the embedding of an agent's own vertex, a summary of the rest of the window and its crowding.}
+\new{Summary: The second part of the agent vector. The pooled mean under the centralised and section-based controllers, the message mean under the decentralised controller.}
+\new{Receptive field: How far information travels in the network, $L$ edges, set by the number of layers.}
+\where{Added by brief 1, not here: placement, pick frequency, travel distance, capacity, well-formed, endpoint, parking vertex, standing still, embedding.}
+
+\subsection*{E16. Texts for the Implementation, the Discussion and Learning}
+\where{Implementation, The outputs (line 254 to 262). The slots stay, they move there from E10, in their old wording. One sentence is added on the padding:}
+\new{The scores fill a fixed set of slots, so the network is the same at every vertex. The slots with no exit behind them are padding, and the action mask switches them off.}
+\where{Discussion, ``Controllers and training'', after the bullet of memory (E4):}
+\new{Waiting has no destination vertex, so the network scores it with a head of its own. Waiting could instead be an edge from a vertex to itself, scored like a move. That would let one head score every choice, at the price of a vertex that is its own neighbour in the messages and the masks. The separate head is simpler.}
+\where{This is my draft. It is not from a source. Question 5 asks if you want it.}
+\where{Learning: see E9.}
+
+\subsection*{E17. Layout}
+\where{The blank lines after display equations and figures that make a new paragraph with an indent, and the tiny paragraphs. I take them from the compiled PDF when the text is moved, since the pages move (printed pages 23, 26, 31, 33, 34, 35 and 39 are the starting points). \texttt{\textbackslash noindent} only for a true new paragraph. Nothing to show here.}
+
+\section*{Questions for you}
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.3em]
+\item E3: the list at the top of the chapter keeps the Token Passing and Krnjaic items. Do you want the whole list cut and the credit only where each idea is used?
+\item E6: should the Problem Formulation say that messages carry more than the field of view (one clause in the decentralised item), and Appendix H say that with messages the reach is $5+2=7$? Reasons and the alternatives are in my answer in the chat. I do not put them in this PDF as edits.
+\item E5: do you also want the figure with all three controllers (window against receptive field)? The new figure shows only the decentralised case, where the difference arises. The centralised and section-based controllers have no messages.
+\item E7: rename the equation label \texttt{eq:readout} to \texttt{eq:agentvector}? It touches the Implementation and the appendices.
+\item E16: do you want the Discussion paragraph on waiting as a self-edge? It is my draft with no source.
+\item E8: ``may do next'' or ``sees''.
+\end{enumerate}
+\end{document}

@@ -1,0 +1,370 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{E}
+
+\begin{document}
+\appendixpaper{Storage rule values}
+
+% -----------------------------------------------------------------
+\chapter{Storage rule values}
+\label{app:storagecal}
+
+% -----------------------------------------------------------------
+\section{Summary}
+\label{app:storagecal:summary}
+
+Three storage rules decide where arriving stock goes, and they need values
+that no source gives (Section~\ref{sec:method:storage}). The question is which
+storage period, congestion weight, pallet size, safety stock and shelf
+capacity they use. The storage period and the pallet size are each checked % [A93]
+by a sweep of Token Passing, the congestion weight by a comparison with
+demand storage, the safety stock by a check
+of the orders that wait for stock, and the shelf capacity is derived from the
+starting stock. A pilot also showed that deciding where arriving stock goes is
+a larger lever than moving stock already on the shelves. The values are
+$\Delta = 100$, $\beta = 1$, $Q = 10$, the safety stock of the most ordered
+rank and a shelf capacity of 52 to 56 units. The updated Token Passing
+run keeps every one of them.
+
+% -----------------------------------------------------------------
+\section{Setting}
+\label{app:storagecal:setting}
+
+The setting is that of Section~\ref{sec:pf:replenish} and Section~\ref{sec:method:storage}. The three rules differ only in the order of the SKUs and of the shelves, and congestion-aware storage adds $\beta\,\hat\omega_t(v_{\mathrm{str}})$ to each shelf's cost \eqref{eq:storagegreedy}. % [A93] [A179]
+
+These values set how much demand and congestion-aware storage can gain. A short period lets the
+rules follow the drift of demand closely, but from fewer orders each time. A
+small pallet gives the rules more decisions but makes more put-aways. A large
+safety stock keeps orders from waiting but fills the shelves. A small shelf
+limits how much of the most ordered stock fits near the workstations.
+
+% -----------------------------------------------------------------
+\section{The shelf cost}
+\label{app:shelfscore}
+
+% [A185] the cost, its example and the congestion-aware cost are back in the Method (Storage rules, placing and picking), this section keeps what is left
+The shelf cost \eqref{eq:shelfscore}
+and the congestion-aware shelf cost \eqref{eq:storagegreedy} are defined in
+Section~\ref{sec:method:storage}. The values they use are set in the sections
+below.
+
+The demand rules read the category of a SKU from its first order line, which
+always goes to a workstation of that category. A SKU gets its first pallet only
+after $Q$ of its units are ordered, so its category is known by then. % [A115] [A123] code: refill_amounts
+
+% -----------------------------------------------------------------
+\section{Method}
+\label{app:storagecal:method}
+
+The storage period and the pallet size are swept with Token Passing, one % [A93] the weight is no longer swept
+value at a time, with the others held at $\Delta = 100$, $\beta = 1$ and
+$Q = 10$. The period takes 50, 100, 200 and 400 steps and the pallet size
+15, 30 and 60 units. The congestion weight is checked at $\beta = 1$ alone. Each
+fleet runs at its load (Appendix~\ref{app:load}), with 20 seeds per % [A108] code: warehouse_per_seed, configs/step12
+value. Each seed generates its own warehouse and orders, and every rule
+compared at a point sees the same warehouse and orders under a seed, so the
+gain is paired by seed.
+% Script: slap-mapd-coupling/scripts/sweep/parameter_sweep.bash.
+
+The period and the pallet size are swept under fixed and demand storage. % [A85]
+Both change fixed storage too, because the
+period is also when stock arrives and the pallet size sets how much arrives,
+so the gain at each value is taken against fixed storage at the same value. The period % [A93]
+also runs under congestion-aware storage. The congestion weight acts only in
+congestion-aware storage, so that rule is compared with demand storage on the
+same seeds, at the period of the configs.
+
+Each sweep reads the gain, the put-away service time over that of fixed
+storage as its cost, and the keep-up check of picks and put-aways. The % [A93]
+comparison for the congestion weight also reads the time picks stand still,
+which it is meant to lower. The values are checked with Token Passing, because it needs no
+training, so every controller later runs with the same storage values. The
+sweeps do not choose the values. A value chosen for the largest gain would
+favour the rule it was chosen for, so each sweep shows how much the gain depends on its
+value.
+
+
+% -----------------------------------------------------------------
+\subsection{Shelf capacity}
+\label{app:storage:shelfcap}
+
+Fixed storage sends every pallet of a SKU to its home shelf, and only a % [A93] refills go whole
+pallet that does not fit there goes to another shelf, counted as overflow. The
+capacity must therefore hold what fixed storage puts on its fullest home
+shelf, or fixed storage would not be fixed. Demand and congestion-aware
+storage put each pallet on the first shelf in their own order with capacity for it, so the same capacity also limits how
+much of the most ordered stock they can pack near the workstations.
+
+% [A75] [A77], derived from training/spec.py (refill_starting_stock)
+The capacity follows from the starting stock. The starting stock is that of Section~\ref{sec:exp:setup}, with the safety stock of Appendix~\ref{app:cal:safety}. The largest SKUs have size 2, % [A179]
+so the fullest starting shelf holds twice the starting stock.
+That amount is the capacity of every shelf. Under the pallet rule a SKU never
+holds more than its starting stock, counting the units on their way, so a
+home shelf with no other SKU on it always has capacity for its pallets.
+Table~\ref{tab:app:shelfcap} gives the values.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{The shelf capacity of each fleet, twice the starting stock of one SKU, and the mean shelf fill in the updated Token Passing run.}
+  \label{tab:app:shelfcap}
+  \begin{tabular}{rrrrr}
+    \toprule
+    $m$ & safety stock & \shortstack{starting stock\\per SKU} & capacity & \shortstack{mean fill,\\updated run} \\
+    \midrule
+    8  & 16 & 26 & 52 & 25\,\% \\
+    16 & 18 & 28 & 56 & 26\,\% \\
+    32 & 17 & 27 & 54 & 26\,\% \\
+    64 & 16 & 26 & 52 & 27\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The shelves stay about a quarter full, so the capacity leaves room. Fixed
+storage still sends some pallets to another shelf, because at the start a
+home shelf can hold another SKU's stock (Appendix~\ref{app:load:validity}).
+
+% -----------------------------------------------------------------
+\section{Results}
+\label{app:storagecal:results}
+
+The sweeps below come from two runs of Token Passing, an initial validation
+run and an updated run after the model changes it led to. What changed
+between them is in Appendix~\ref{app:load:runs}.
+
+
+% -----------------------------------------------------------------
+\subsection{Calibration: placing arriving stock against relocating stored stock}
+\label{app:cal:arrival}
+
+Deciding where arriving stock goes was chosen over moving stock already on
+the shelves, because it is the larger lever and moves nothing for free. In a
+pilot with Token Passing, the demand rule cut mean service time at load $0.3$
+by about $43\%$ against fixed storage when it placed arriving stock, against
+$25\%$ when it relocated up to a fixed number of stored units per period. The
+relocation version also left SKUs split, with a few units behind on the old
+shelf, and moved its stock at no cost.
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the storage period}
+\label{app:cal:period}
+
+The storage period is $\Delta = 100$ steps, half the drift period of % model revision 07, D12 [A108] name of Appendix F
+the demand ranking. The storage rule then sees every change in the ranking
+within one period. The first sweep, on the first version of the warehouse
+graph, agrees. The gain held up to a period of 200 steps and fell at 400,
+where every other change in the ranking comes and goes between two updates.
+
+% model revision 12, sweep of 2026-10-27 (thesis-progress results/G_storage/README.md)
+The initial Token Passing run, with periods of 50, 100, 200 and 400
+steps, shows that the period does a second job. Stock arrives only at a
+storage update, so a long period also makes a pallet arrive late. The wait
+for stock grows from 0.6 to 5.3 steps at 8 agents and from 3.6 to 15.8 at 64,
+and every rule gets slower. The gain of demand over fixed storage holds at
+every period, between 4 and 15 percent. So $\Delta = 100$ is kept.
+
+% step 12 second sweep, 2026-10-31 (thesis-progress results/G_storage/README.md)
+In the updated Token Passing run, with the categories of Appendix~\ref{app:load:next}, stock % [A115]
+no longer runs out at any period. At most 0.9 percent of the lines wait for
+stock. The gain grows with the period at 8 and 16 agents, from 7 percent at
+50 steps to 18 percent at 400. It is flat at 32 agents, 12 to 16 percent. At
+64 agents it holds up to 200 steps, 8 to 10 percent, and falls to 3 percent
+at 400. The period stays at 100 steps, the value that keeps a clear gain at
+every fleet size.
+
+Congestion-aware storage, rerun with the new congestion signal, keeps up at % [A93] main d204dbd, results/G_storage/fleet_<m>/storage_rule.epoch_length/
+every period and is no faster than demand storage. From 16 agents on it cuts % [A117]
+the time a pick stands still by 3 to 6 percent up to 200 steps, and by only 1 % [A117]
+to 3 percent at 400, where its readings are out of date. At 8 agents the % [A117]
+change moves between a 5 percent cut and a 2 percent rise, with no pattern. % [A117] fleets 32 and 64 merged 2026-11-23 (merge_a93_period_rows.py)
+% Figure: thesis-progress/scripts/images/appendix_storage.py, storage_period(), from
+% thesis-progress/results/G_storage/fleet_<m>/storage_rule.epoch_length.
+
+\myfig[t]{app_storage_period.png}{The storage period under demand storage with Token Passing. The dotted line is the value in the configs.}{app:storageperiod}
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the congestion weight}
+\label{app:cal:beta}
+
+The congestion weight is $\beta = 1$. Both terms of % model revision 07, D12, [A93] [A108] doubled name
+\nref{eq:storagegreedy} count steps, travel and standing still, so a step
+standing still counts the same as a step of travel.
+
+The first version of the rule read, for each edge, how often agents passed it times how % [A93] the old edge rule
+often they waited to get onto it. With Token Passing a weight from 0 to 4
+changed the pick service time by at most 2 percent at every fleet size. That
+number was only about $10^{-4}$ per edge, and a pick stood still only 1 to 2.5
+steps. Other edge readings, waits per pass, passes alone and the waiting at % [A108] GAPS [A93]: fleet 8, 10 seeds
+the workstations, did no better at 8 agents on 10 seeds. So the time picks stand still at
+each shelf took its place.
+
+With Token Passing the new rule is no faster than demand storage either % [A93] main d204dbd, results/G_storage/fleet_<m>/storage_rule.congestion_weight/
+(Table~\ref{tab:app:beta}). Both rules ran on the same 20 seeds at the
+load, 10000 steps with the first 5000 left out. A pick stands still about % [A117]
+1 to 2.5 steps under both rules. The new rule cuts that a little, by about 5 % [A117]
+percent from 16 agents on. But it sends picks a little farther, so the pick % [A117]
+service time does not get shorter at any fleet, and at 8 agents the order
+service time is 2 percent longer.
+Token Passing makes a pick wait for an agent before it starts, not in the
+aisles, so the rule has little to work on.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Congestion-aware against demand storage with Token Passing. Change in percent, with its 95\% interval over 20 paired seeds.}
+  \label{tab:app:beta}
+  \begin{tabular}{lccccc}
+    \toprule
+    agents & standing still & standing still & pick travel & pick service & order service \\
+     & per pick, demand & change & change & change & change \\
+    \midrule
+    8  & 1.3 & $-2.0 \pm 3.2$ & $+1.1 \pm 1.0$ & $+1.2 \pm 2.0$ & $+2.3 \pm 2.0$ \\
+    16 & 1.7 & $-4.9 \pm 3.2$ & $+1.1 \pm 1.2$ & $+1.2 \pm 2.2$ & $+0.9 \pm 3.0$ \\
+    32 & 2.1 & $-5.1 \pm 2.8$ & $+1.3 \pm 0.9$ & $+0.2 \pm 2.4$ & $+0.5 \pm 2.3$ \\ % [A117]
+    64 & 2.4 & $-5.3 \pm 2.6$ & $+1.0 \pm 0.6$ & $+0.1 \pm 1.6$ & $+1.5 \pm 1.7$ \\ % [A117]
+    \bottomrule
+  \end{tabular}
+\end{table}
+% [A117] fleets 32 and 64 from tp-a93, merged 2026-11-23. Demand rows match the period-100
+% demand rows of storage_rule.epoch_length on all 20 seeds at every fleet.
+
+The learned controllers stand still much longer, about 21 steps per pick at % [A93] [A108] GAPS [A93]: fleet 8 decentralised, fleet 16 section-based
+8 agents with the decentralised controller and 32 at 16 agents with the
+section-based controller. In a first test
+with policies trained under demand storage, the new rule cut the time
+standing still on every seed, by 18 percent at 8 agents and 10 percent at 16.
+% [A142] the first test stands, the full test was not run (author 2026-11-25).
+% The old figure app_storage_beta.png showed the edge rule and is dropped.
+% -----------------------------------------------------------------
+\subsection{Calibration: the pallet size and the number of SKUs}
+\label{app:cal:refill}
+
+% model revision 12, D25 sized (thesis-progress results/G_storage/README.md)
+The pallet size and the number of SKUs set how often each SKU is refilled.
+A pallet is a storage decision, so a SKU that is rarely refilled gives the
+rules few chances to follow the drift. The ranking turns once every 4000 steps
+and takes every SKU through every rank, so the count that matters is the mean
+number of pallets per SKU in one turn.
+
+The pallets follow from the orders alone. Each pallet replaces units already
+ordered, so a SKU gets its share of the ordered units divided by the pallet
+size. A line asks for 3 units on average, so the fleet orders three times
+$\lambda_{\mathrm{task}}$ units per step. Formally, a SKU is refilled
+\[
+  R = \frac{3\,\lambda_{\mathrm{task}} \cdot 4000}{|\mathcal{K}|\,Q}
+\]
+times per turn, where $Q$ is the pallet size in units. The initial run, with
+$Q$ = 15, 30 and 60, agreed with this count to within 0.2 at every fleet size.
+
+The pallet size also sets how much agent work the stock makes. A line makes
+one pick and $3/Q$ put-aways, and an order of 5 lines makes one shipment. So
+the share of put-aways among all trips depends on $Q$ alone, not on the fleet
+or the number of SKUs. With $Q = 10$ put-aways are a fifth of the trips, and
+the updated run measures 20 percent at every fleet size.
+
+After the initial run the SKU count was first tied to the load, % [A77]
+$250\,\lambda_{\mathrm{task}}$ SKUs with $Q = 12$. The model now sizes the
+warehouse by the fleet instead, with 2.5 SKUs per agent, so 20, 40, 80 and
+160 SKUs, and $Q = 10$ units at every fleet size
+(Section~\ref{sec:impl:instances}). The number of SKUs then no longer depends
+on a load that is only known after the sweep, and fleets of different size
+carry the same kind of work. Table~\ref{tab:app:skus} gives the pallets this
+makes at the loads, between 4 and 6 per SKU per turn.
+
+% step 12 second sweep, 2026-10-31
+The updated run swept $Q$ = 15, 30 and 60 at the new loads. Every seed
+kept up at every value. A larger pallet gives a larger gain, 18 to 28
+percent at 15 and 30 against 10 to 14 percent at 10. At 60 the gain falls
+again at 32 and 64 agents, to 18 and 8.5 percent, because fixed storage
+itself slows down there. The value 10 is kept. The sweep shows how much the
+gain depends on it, and a value chosen for the largest gain would favour
+demand storage.
+Figure~\ref{fig:app:storagerefill} shows the sweep. A larger pallet also makes
+the put-aways of demand storage cheaper against fixed storage, because there
+are fewer of them.
+% Figure: appendix_storage.py, storage_refill(), from results/G_storage/fleet_<m>/
+% arrival.refill_units, with the point at Q = 10 from storage_rule.epoch_length at 100.
+
+\myfig[t]{app_storage_refill.png}{The pallet size under demand storage with Token Passing. The point at $Q = 10$ is the thesis value, taken from the storage period sweep.}{app:storagerefill}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{The SKUs, shelves and pallets per SKU in one turn of the ranking at the loads, with $Q = 10$.}
+  \label{tab:app:skus}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $m$ & load & SKUs & shelves & \shortstack{pallets per SKU\\per turn, $R$} & \shortstack{measured,\\updated run} \\
+    \midrule
+    8  & 0.09 & 20  & 40  & 5.4 & 5.0 \\
+    16 & 0.18 & 40  & 80  & 5.4 & 5.2 \\
+    32 & 0.3  & 80  & 160 & 4.5 & 4.3 \\
+    64 & 0.6  & 160 & 320 & 4.5 & 4.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The measured count is a little lower, because the starting stock covers the
+first orders before any pallet.
+
+% -----------------------------------------------------------------
+\subsection{Calibration: the safety stock}
+\label{app:cal:safety}
+
+% model revision 12, D25 safety stock
+Every SKU keeps a safety stock, so an order rarely waits for stock. In the
+sweep it did not work. At $Q = 15$ between 6 and 14 percent of the orders
+waited for stock, against an aim of about 1 percent. Only $Q = 60$ came close.
+
+The cause was where the safety stock was sized. Each SKU kept enough for one
+storage period at the order rate it had at the start. The ranking then
+drifts, so every SKU becomes the most ordered for a while. The most ordered
+SKU needs 25 to 33 units to cover one period, and a SKU of middle rank
+only 5 to 7. A SKU that started in the middle therefore ran out once it
+reached the top. A large pallet hid this, because it leaves more stock on
+the shelf.
+
+A check confirmed it. At 8 agents and $Q = 15$, on the same 20 seeds, every
+SKU was given the safety stock of the most ordered rank. The orders that
+waited for stock fell from 5.7 to 0.0 percent, and a pick got 14 percent
+faster. The cost is more stock on the shelves, a mean fill of 24 percent
+against 17.
+
+Every SKU now keeps the safety stock of the most ordered rank. The drift
+takes every SKU to the top once per turn, so this is the only size that
+keeps the service level over the whole turn.
+
+% step 12 second sweep, 2026-10-31
+With categories the safety stock is that of the most ordered SKU of a % [A115]
+category, 16 to 18 units at the loads (Table~\ref{tab:app:shelfcap}). % [A115]
+In the updated run, with this safety stock, between 0.1 and 0.3 percent of
+the lines wait for stock at the thesis values. That is below the aim of
+about 1 percent, so the safety stock does a little more than it needs to.
+The shelves are 25 to 27 percent full on average, which leaves room for the
+pallets.
+
+% -----------------------------------------------------------------
+\section{Conclusion}
+\label{app:storagecal:conclusion}
+
+Placing arriving stock rather than moving stored stock is settled by the
+pilot. The storage period is $\Delta = 100$, half the drift period, and % model revision 07, D12 [A108] name of Appendix F
+the congestion weight is $\beta = 1$, a step standing still for a step of % [A93]
+travel.
+
+% model revision 12, [A75] [A77]
+The initial Token Passing run kept $\Delta = 100$ and $\beta = 1$ and led % [A85]
+to the sizing of the model. The pallet size is 10 units at every fleet, so put-aways
+are a fifth of the work everywhere. The number of SKUs is 2.5 per agent. Every
+SKU keeps the safety stock of the most ordered rank, because the drift takes
+every SKU to the top and the old size left up to 14 percent of the orders
+waiting for stock. The shelf capacity is the space of the fullest starting
+shelf, 52 to 56.
+
+The updated run, with the categories, 5 lines per order, $Q = 10$ and the % step 12 updated run [A115]
+new safety stock, keeps every value. Fewer than 0.3 percent of the lines wait
+for stock, and the shelves are about a quarter full. Congestion-aware % [A93]
+storage is no faster than demand storage under Token Passing, so it is
+tested with the learned controllers.
+
+\end{document}

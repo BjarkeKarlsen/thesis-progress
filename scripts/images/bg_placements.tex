@@ -1,0 +1,54 @@
+% The same stock in two placements (fig:placements, Background, Storage assignment). [A254]
+% Build:  latexmk -pdf bg_placements.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
+\definecolor{edgegrey}{HTML}{9AA5B1}
+\definecolor{nodegrey}{HTML}{5A6673}
+\definecolor{textgrey}{HTML}{43505C}
+\definecolor{agentred}{HTML}{C0392B}
+\definecolor{agentblue}{HTML}{2E6FAE}
+\definecolor{pickorange}{HTML}{E08A1E}
+\definecolor{workfill}{HTML}{FFD9B3}
+\definecolor{workedge}{HTML}{C9761A}
+\definecolor{popular}{HTML}{B2182B}
+\definecolor{rare}{HTML}{92C5DE}
+\definecolor{parkgreen}{HTML}{3F8F45}
+\definecolor{parkfill}{HTML}{D7F0D8}
+\tikzset{
+  vtx/.style  = {circle, draw=nodegrey, thick, fill=white, minimum size=6mm, inner sep=0pt},
+  edg/.style  = {draw=edgegrey, line width=1.4pt},
+  ag/.style   = {circle, minimum size=3.6mm, inner sep=0pt},
+  lab/.style  = {font=\small, text=textgrey, inner sep=1.5pt},
+  arr/.style  = {-{Stealth[length=2.6mm]}, line width=1.3pt},
+}
+\begin{document}
+\begin{tikzpicture}
+  \tikzset{shelf/.style={draw=agentblue, thick, minimum size=7mm, inner sep=0pt}}
+  % one panel: #1 = colour of the shelf at distance 1 and 4 (the popular SKU goes to the first)
+  \newcommand{\panel}[3]{% #1 title, #2 colour at distance 1, #3 colour at distance 4
+    \node[lab] at (2.4,2.15) {\normalsize #1};
+    \fill[edgegrey!25] (-0.2,-0.28) rectangle (5.0,0.28);
+    \node[draw=workedge, thick, fill=workfill, minimum size=7mm, inner sep=0pt] at (0,0) {};
+    \foreach \x in {1,2,3,4} {\draw[edg] (\x,0) -- (\x,1.0); \node[vtx, minimum size=3mm] at (\x,0) {};}
+    \node[shelf, fill=#2] at (1,1.0) {};
+    \node[shelf, fill=white] at (2,1.0) {};
+    \node[shelf, fill=white] at (3,1.0) {};
+    \node[shelf, fill=#3] at (4,1.0) {};
+  }
+  \begin{scope}
+    \panel{popular SKU far away}{rare}{popular}
+    % three trips to the popular SKU (distance 4), one trip to the other (distance 1)
+    \foreach \y in {-0.5,-0.75,-1.0} {\draw[arr, popular, line width=1.0pt] (0,\y) -- (3.95,\y) -- (3.95,-0.3);}
+    \draw[arr, rare!70!black, line width=1.0pt] (0,-1.25) -- (0.95,-1.25) -- (0.95,-0.3);
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \panel{popular SKU near}{popular}{rare}
+    \foreach \y in {-0.5,-0.75,-1.0} {\draw[arr, popular, line width=1.0pt] (0,\y) -- (0.95,\y) -- (0.95,-0.3);}
+    \draw[arr, rare!70!black, line width=1.0pt] (0,-1.25) -- (3.95,-1.25) -- (3.95,-0.3);
+  \end{scope}
+\end{tikzpicture}
+\end{document}

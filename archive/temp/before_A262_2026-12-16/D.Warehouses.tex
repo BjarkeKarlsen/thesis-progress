@@ -1,0 +1,1006 @@
+\documentclass[../appendix.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+\appendixletter{D}
+
+\begin{document}
+\setcounter{secnumdepth}{3} % [A184] the merged papers go three levels deep
+\appendixpaper{Warehouse design}
+
+% -----------------------------------------------------------------
+\chapter{Warehouse design}
+\label{app:instances}
+
+% -----------------------------------------------------------------
+\section{Summary}
+\label{app:instances:overall}
+
+% [A184] E and F merged into this paper
+This paper describes the warehouse that the experiments run on. It has three
+parts. The first says how a warehouse is generated and why every one is
+well-formed. The second says how much work the fleet is given, the load, and how
+Token Passing was used to find it. The third says how the orders are drawn, with
+skewed demand that drifts over time. The last section lists every value of the
+warehouse and of the evaluation, with the source of each
+(Section~\ref{app:instances:values}).
+
+% -----------------------------------------------------------------
+\section{Warehouse generation}
+\label{app:instances:generation}
+
+% -----------------------------------------------------------------
+\subsection{Summary}
+\label{app:instances:summary}
+
+% [A57] [A62]
+Every experiment runs on a warehouse generated from a seed, and the warehouse
+grows with the fleet. The warehouse sets two things on which the experiments
+depend. Its size and shape determine how far agents travel and how unevenly the
+storage vertices are placed around the workstations and docks.
+
+The generator hangs every endpoint from an aisle (Section~\ref{sec:impl:generator}), so no endpoint is part of a route between two other endpoints. % [A108] [A179]
+
+The warehouse also has enough parking vertices for the agents, and the aisle
+network connects every endpoint in both directions. This gives Token Passing
+the structural conditions it needs. Each experimental episode releases only a
+finite number of tasks, so the finite-task condition is also met. The same seed
+gives the same warehouse to every controller and storage rule in a paired
+comparison.
+
+% -----------------------------------------------------------------
+\subsection{Setting}
+\label{app:instances:setting}
+
+A warehouse is a directed graph $G = (V,E)$ on which a fleet
+$\mathcal{A} = \{a_1,\dots,a_m\}$ of $m$ agents moves
+(Section~\ref{sec:pf:env}). In each timestep an agent waits or moves along one
+edge, and each edge $e$ has a cost $c(e)$. The distance $d_G(v,w)$ is the
+shortest-path cost from $v$ to $w$. Every generated edge has cost 1, so distance
+and travel time have the same value.
+
+There are four kinds of vertex with a role. Stock is held on the storage
+vertices $V_{\mathrm{str}}$. Order lines are brought to workstations in
+$V_{\mathrm{work}}$. Arriving stock enters through docks in
+$V_{\mathrm{dock}}$, and completed orders leave through the same docks. An
+agent without a task rests on a parking vertex in $V_{\mathrm{ep}}$. All other
+vertices are plain aisle vertices. Two agents may never end a timestep on the
+same vertex or swap places across one edge
+(Section~\ref{sec:pf:agents}). Appendix~\ref{app:notation} lists every symbol.
+
+The goods move in the put-aways, picks and shipments of Section~\ref{sec:pf:tasks}. % [A105] [A179]
+
+Token Passing \citep{ma2017lifelong_mapf} is the reference baseline for the
+learned controllers (Section~\ref{sec:impl:reference}). Its completeness
+guarantee applies only to well-formed MAPD instances and only when its task
+selection and path-planning rules are kept. The generator therefore builds
+warehouses that meet its structural conditions. The same generated warehouses
+are also used by the learned controllers, although those controllers do not
+depend on the Token Passing guarantee.
+
+% -----------------------------------------------------------------
+\subsection{Well-formed instances}
+\label{app:wellformed}
+
+% [A28]
+In the terminology of \citet{ma2017lifelong_mapf}, an endpoint is a vertex at % [A108]
+which an agent may start or finish a planned path. The endpoints in this thesis are the parking, storage, workstation and dock vertices. The four sets keep their separate warehouse roles. 
+They are grouped here only for the well-formedness check.
+
+Storage vertices, workstations and docks are task endpoints because a
+put-away, pick or shipment task can start or finish there. Parking vertices are
+non-task endpoints because no warehouse task picks up or delivers stock there.
+They give idle agents a safe place to wait.
+
+A MAPD instance is well-formed when it has the following three properties:
+\begin{enumerate} % Spacing issues here there is too much space
+  \item it contains finitely many tasks
+  \item it has at least $m=|\mathcal{A}|$ non-task endpoints
+  \item between every pair of endpoints there is a path that passes through no
+        other endpoint.
+\end{enumerate}
+
+The original definition uses an undirected graph. The warehouse graph in this
+thesis is directed, so the generator checks the last property in both
+directions. For every two different endpoints $v$ and $w$, there must be a
+directed path from $v$ to $w$ and a directed path from $w$ to $v$, and neither
+path may pass through a third endpoint.
+
+The generator provides one parking vertex for each agent. Since all parking
+vertices are non-task endpoints, there are at least $m$ non-task endpoints.
+Every endpoint is also a leaf of the aisle network. It has one neighbouring
+aisle vertex, with an edge in each direction. A path can therefore leave its
+first endpoint, travel through aisle vertices and enter its final endpoint
+without passing through any other endpoint.
+
+The map conditions are not the whole definition. An experimental episode has
+a fixed horizon and releases only finitely many orders. Those orders create a
+finite number of put-away, pick and shipment tasks. If the run were continued
+past the measurement horizon, the completeness result concerns the completion
+of that finite task set. Ending the measurement at the horizon does not mean
+that every released task has already been completed.
+
+The guarantee also depends on the Token Passing mechanism. The token stores
+the agents' planned paths. A task is selected only when its endpoints do not
+conflict with the final vertices of paths already in the token, and a new path
+is planned around the paths already stored there. When needed, an idle agent
+moves to an unused endpoint instead of stopping where it can block another
+agent. A controller that uses another task rule or another planner is not
+covered by the guarantee, even when it runs on the same warehouse.
+
+The guarantee means that Token Passing can complete every task in a finite,
+well-formed instance. It does not mean that the system keeps pace with the
+arrival rate, that every task finishes before the experimental horizon, or
+that the backlog stays small. Those properties are measured separately in
+the keep-up check of Section~\ref{sec:exp:setup}. % [A177]
+
+\myfig[H]{wellformed.png}{Well-formed MAPD instances \citep{ma2017lifelong_mapf} with $m=2$ agents. Only (a) is well-formed. (b) has too few non-task endpoints, and in (c) endpoint $e_2$ blocks every path between $e_1$ and $e_3$.}{wellformed}
+
+% -----------------------------------------------------------------
+\subsection{How a warehouse is generated}
+\label{app:instances:method}
+
+A warehouse is built as Section~\ref{sec:impl:generator} describes. % [A157] [A179]
+
+% [A47] [A70]
+How well a storage vertex is placed is described by its trip distance. A unit
+first travels from a dock to the storage vertex. Later, an agent picks it up
+and carries it to the workstation. The put-away dock is drawn from the docks,
+so the first part is the mean distance from all docks. The second part is the
+distance to the nearest workstation.
+
+The shipment from the workstation to a dock is not included. The workstation
+and dock do not depend on where the unit is stored, so this distance is the
+same for every storage vertex. The trip distance \eqref{eq:shelftrip} of a
+storage vertex $v_{\mathrm{str}}$ is
+\begin{equation}
+  d^{\mathrm{trip}}(v_{\mathrm{str}})
+  = \frac{1}{|V_{\mathrm{dock}}|}
+    \sum_{v_{\mathrm{dock}} \in V_{\mathrm{dock}}} d_G(v_{\mathrm{dock}},v_{\mathrm{str}})
+    + \min_{v_{\mathrm{work}} \in V_{\mathrm{work}}} d_G(v_{\mathrm{str}},v_{\mathrm{work}}).
+  \label{eq:shelftrip}
+\end{equation}
+Both parts are counted in timesteps, so they add without a weight. It is a % [A76]
+property of the shelf alone, so it describes the warehouse. The storage rules
+use the trip to the workstations of the SKU's category instead % [A108] [A115]
+(Section~\ref{sec:method:storage}), since every line of the SKU goes to one of % [A108]
+them. It is not the service time of a complete order. % [A108]
+
+
+% [A73]
+Every episode uses the warehouse generated from its own seed. During training,
+a new episode seed gives a new warehouse. Validation and test seeds generate
+warehouses that were not used for training. Within a paired comparison, every
+controller and storage rule receives the warehouse, orders and random choices
+from the same seed. The comparison therefore changes the method, not the
+warehouse it was given.
+
+% -----------------------------------------------------------------
+\subsection{Results}
+\label{app:instances:results}
+
+% [A62] [A74]
+Every seed gives a well-formed warehouse at every fleet size, each from the
+first layout drawn (Table~\ref{tab:instances}). Generating one warehouse takes
+about 0.1 seconds at 8 agents and about 7 seconds at 64 agents, most of it the % [A108]
+distances between every pair of vertices. The leaves add 7 vertices per agent % [A108]
+to the 16 walkable ones, so a warehouse has 23 vertices per agent at every % [A108]
+fleet size. % [A108]
+% Command: python scripts/instance/instance_report.py \
+%  --configs configs/step12/fleet_{8,16,32,64}.yaml --seeds 50 \
+%  --out thesis-progress/results/D_warehouses/instance_report_step12
+
+% [A62] [A74]
+The shelves differ in trip distance by a factor of about 3. At 8 agents the
+shortest trip through a shelf, from a dock to a workstation, is about 17 % [A108]
+steps and the longest about 38, and at 16 agents about 18 and 48. The % [A108] [A124] instance_report_2026-11-20
+ratio grows only slowly with the
+warehouse, to about 4 at 64 agents, because a larger warehouse gets more
+blocks of the same depth and its workstations are spread through it.
+% CUT: This is the third statement of the adaptive-storage motivation. The
+% measured spread already makes the point.
+% This spread is what adaptive storage can gain
+% from.
+
+% [A142] the size test was not run (author 2026-11-25); the ratio is argued in app:cal:roles.
+\begin{table}[H]
+  \centering
+  \caption{The generated warehouses over 50 seeds per fleet size, as means over the seeds.}
+  \label{tab:instances}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rrrrrrrrr}
+    \toprule
+    $m$ & walkable & $|V|$ & aisles & shelves & \shortstack{mean\\degree} & \shortstack{well-\\formed} & \shortstack{$d^{\mathrm{trip}}$\\min to max} & \shortstack{mean\\$d^{\mathrm{trip}}$} \\
+    \midrule
+    8  & 128  & 184  & 6  & 40   & 2.23 & 50 of 50 & 17 to 38 & 26.3 \\ % [A108]
+    16 & 256  & 368  & 7  & 80   & 2.22 & 50 of 50 & 18 to 48 & 32.1 \\ % [A108]
+    32 & 512  & 736  & 10 & 160  & 2.22 & 50 of 50 & 20 to 65 & 41.5 \\ % [A108]
+    64 & 1024 & 1472 & 15 & 320  & 2.22 & 50 of 50 & 22 to 86 & 52.8 \\ % [A108]
+    128 & 2048 &  &  &  &  &   &  & \\
+    1024 &  &  &  &  &  &   &  & \\ % We have to see if we can handle a test of the system where we increase the size with a lot.
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% [A73] [A74]
+Figure~\ref{fig:warehouses} shows how the warehouse grows with the fleet, with
+seed 42 at every fleet size. A larger fleet gets more blocks and aisles, and
+no block gets deeper.
+
+\myfig[H]{warehouses.png}{The warehouses of the four fleet sizes, seed 42. Rings group the workstations by category, and (b) adds the three zones of the section-based controller.}{warehouses}
+
+Every episode plays the warehouse of its own seed, so the experiments meet
+many warehouses of each size. Figure~\ref{fig:warehouseseeds} shows four
+seeds of the 8-agent warehouse. The outer frame and the central loop stay the
+same, while the inner aisle lengths and the places of the workstations,
+docks and parking change from seed to seed.
+
+\myfig[H]{warehouses_seeds.png}{Four seeds of the 8-agent warehouse. The vertex count is the same, the aisle lengths and role places are not.}{warehouseseeds}
+
+% -----------------------------------------------------------------
+\subsection{Conclusion}
+\label{app:instances:conclusion}
+
+% [A57] [A62]
+Every warehouse the experiments use is well-formed, so Token Passing runs with
+its guarantee that agents never deadlock, and every controller and storage rule
+meets the same kind of graph. The size and the parking count have a
+source, the size in \citet{vanKnippenberg2021} and the parking count in the
+condition of \citet{ma2017lifelong_mapf}.
+
+\label{app:cal:roles}
+% [A62]
+Two choices are tested for feasibility only. The shape, about square with one
+link per pair of aisles in each block, gives a well-formed warehouse on every
+seed, but it is not shown to be the best shape. The ratio of two agents per
+dock has a reason but no source and no test. Whether the main result depends
+on that ratio is open.
+Neither ratio was varied. The size of 16 walkable vertices per agent follows % [A142]
+\citet{vanKnippenberg2021} and keeps the space per agent the same at every % [A142]
+fleet. Two agents per dock spread the arrivals, and Token Passing finishes % [A142]
+its put-aways on every seed at every fleet, so the docks do not limit it at % [A142]
+the load. % [A142]
+
+
+% -----------------------------------------------------------------
+\section{Load and capacity}
+\label{app:load}
+% [A184] was Appendix E, text kept, headings one level lower
+
+% -----------------------------------------------------------------
+\subsection{Summary}
+\label{app:load:summary}
+
+The main comparison uses one arrival rate for each fleet size. The question is
+how that rate is chosen. It must be high enough to keep the agents working,
+but low enough that the reference baseline can keep up. The rate is chosen
+from a load sweep of Token Passing under fixed storage. For each fleet size,
+the capacity is the highest tested rate at which every seed keeps up and every
+lower tested rate also keeps up. The load used is 0.6 of that capacity. RQ3 % [A153]
+plays each fleet at its own load as well.
+
+The values set here are the capacity and load of each fleet, the keep-up
+threshold $f_{\mathrm{up}}$, and the procedure used to find them.
+
+% -----------------------------------------------------------------
+\subsection{Setting}
+\label{app:load:setting}
+
+Orders arrive at random. The parameter $\lambda_{\mathrm{task}}$ is the mean
+number of order lines released per timestep
+(Section~\ref{sec:impl:instances}). It is not the final number of transport
+tasks. One line may create several picks when its units come from several
+shelves. Once every line of an order has reached its workstation, one shipment
+carries the order from that workstation to a dock. New stock also creates
+put-away tasks from docks to storage vertices
+(Section~\ref{sec:pf:tasks}).
+
+This is % [A96] [A179]
+the keep-up check in \eqref{eq:throughput}. The check uses the tasks actually
+released, not only the value of $\lambda_{\mathrm{task}}$.
+
+The backlog $N_t$ contains released work that has not finished and orders % [A115]
+that are still waiting for stock. A run that fails the keep-up check is
+reported by its served share and backlog, but it is not compared on order
+service time. Passing the check over one finite run does not prove that the
+backlog would stay bounded forever. The growth of the backlog is therefore
+reported next to the check (Table~\ref{tab:app:capacity}).
+
+Token Passing \citep{ma2017lifelong_mapf} is used for the load sweep because
+it needs no training (Section~\ref{sec:impl:reference}). Each seed gives a
+generated warehouse and an order stream. The sweep therefore sets one load
+for each fleet size over the family of warehouses from
+Appendix~\ref{app:instances}.
+
+The load matters because a fleet close to capacity can turn a small saving in
+travel into a large saving in the wait for an agent. The gain could then show
+how close a system runs to its limit instead of what the storage rule adds.
+The load is kept below capacity for this reason.
+
+% -----------------------------------------------------------------
+\subsection{Method}
+\label{app:load:method}
+
+For each fleet size, Token Passing is run under fixed storage over a range of
+arrival rates. Fixed storage is used because it is the baseline against which
+demand and congestion-aware storage are compared. Token Passing is used because it needs no training, so the load does not
+depend on the training of a learned controller.
+
+Every tested rate runs for 10000 timesteps and uses 20 seeds. The first 5000
+steps are a warm-up and are left out of every measure, so the measures start
+once the stock placed by the storage rule has replaced the random start. Each
+seed sets both the generated warehouse and the order stream. The seeds show how the
+result changes across layouts and arrivals. The sweep gives a practical
+setting for the experiments. It does not claim to find the exact capacity of
+every warehouse the generator can draw.
+
+A tested rate passes only when all 20 seeds pass the keep-up check for both
+order work and put-aways. The capacity is the highest tested passing rate for
+which every lower tested rate also passes. Requiring the lower rates to pass
+prevents one unusual result at a higher rate from being read as the capacity.
+Throughput alone is not used to choose the capacity because the number and mix
+of released tasks change as the order rate rises.
+
+The first grid runs from $0.0125\,m$ to $0.1\,m$ in eight even steps. If the
+lowest rate fails, lower rates are added. If the change from passing to
+failing lies between two rates, rates between them are added until the
+capacity is precise enough to set the experiment.
+
+The load is
+\[
+  \lambda_{\mathrm{main}} = 0.6\,\lambda_{\mathrm{capacity}}.
+\]
+Every storage rule and controller of the same fleet uses this rate in the
+main comparison. Fixed, demand and congestion-aware storage also use the same seeded warehouse
+and order stream, so their comparison remains paired. A controller that does
+not keep up at this rate is reported as failing the check. The rate is not
+lowered for that controller alone. % [A153] RQ3 sentence on additional rates removed
+
+The value 0.6 leaves room below capacity while still giving the agents regular
+work. The share comes from an early Token Passing run on a small warehouse % [A130]
+with three agents, made to find where the fleet falls behind. At about 0.6
+of that point it still kept up with room to spare, and its agents seldom
+waited for a task. The share was kept when the warehouses grew, and the
+capacity of each fleet was measured again. The load-sweep results show
+whether this setting lies below the sharp rise in backlog for each fleet.
+The same share is used for every fleet.
+
+The loop test of RQ2 runs at the same load. Token Passing is the % [A148]
+reference the load is built from, and there it keeps up on every seed, so % [A148]
+its service time can be compared under both rules. A second, higher load % [A148]
+was dropped. The learned controllers already fall behind at the load % [A148]
+and would only serve less at a higher one, and the time left did not allow % [A148]
+the runs. % [A148]
+
+% -----------------------------------------------------------------
+\subsection{Results}
+\label{app:load:results}
+
+\subsubsection{Two Token Passing runs}
+\label{app:load:runs}
+
+% step 12, initial run 2026-10-27, updated run 2026-10-31 (thesis-progress results/README.md)
+The values of this appendix and of Appendices~\ref{app:demand}
+and~\ref{app:storagecal} come from two runs of Token Passing. Token Passing
+is used here only to check the values, because it needs no training. The
+initial validation run, from 27 to 29 October 2026, swept the load and then
+the demand and storage settings at each fleet's load. Reading it showed
+five problems, and the model was changed before the updated run, from 31
+October to 1 November 2026, repeated every sweep.
+
+The initial run found these problems, and each led to a change.
+\begin{itemize}
+  \item Each order went to a workstation drawn at random anywhere in the
+  warehouse, so storage had no place to aim for
+  (Appendix~\ref{app:demand:workstation}). Now each SKU belongs to a category % [A115]
+  of 20 SKUs, served by four neighbouring workstations, and an order takes all
+  its lines from the category of its workstation. % [A115]
+  \item Stock ran out. At a pallet size of 15 units up to 14 percent of the
+  orders waited for stock, because each SKU's safety stock was sized at its
+  starting order rate (Appendix~\ref{app:cal:safety}). Now every SKU keeps
+  the safety stock of the most ordered rank.
+  \item The ranking did not go round in 4000 steps at 16 and 32 agents,
+  because 5 percent of 30 or 50 SKUs rounds to 2. Now there are 2.5 SKUs per
+  agent, always a multiple of 20.
+  \item Every order had a single line, because the settings left the number
+  of lines unset. Now an order has 5 lines on average.
+  \item Two counting errors in the measures (Appendix~\ref{app:load:first}).
+  Both are fixed.
+\end{itemize}
+Two settings changed as well. The pallet size went from 30 to 10 units, and
+the warehouse now grows by the same amount for every agent
+(Appendix~\ref{app:cal:refill}).
+
+The updated run confirms the values, and demand storage beats fixed storage
+at every fleet size. It also showed a new issue. Agents stand idle while
+picks wait for their workstation (Appendix~\ref{app:load:next}). This
+follows from the rule of Token Passing and is kept as a limitation.
+
+\subsubsection{The load sweep}
+\label{app:sweep}
+
+Figure~\ref{fig:app:loadsweep} shows the share of seeds that keep up at each
+rate. The capacity is the last rate at which all seeds keep up and every lower
+rate also passes. The load is marked at 0.6 of that value.
+
+\myfig[t]{app_load_sweep.png}{The Token Passing load sweep under fixed storage for each fleet. Hollow markers are the capacities and filled markers are the loads.}{app:loadsweep}
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \caption{The capacity and load of each fleet, and how fixed storage performs at the load over 20 seeds.}
+  \label{tab:app:capacity}
+  \begin{tabular}{rrrrrrrr}
+    \toprule
+    $m$ & capacity & \shortstack{first\\failing rate} & load & \shortstack{load\\per agent} & \shortstack{order work\\keeps up} & \shortstack{put-aways\\keep up} & \shortstack{backlog\\trend} \\
+    \midrule
+    8  & 0.15 & 0.175 & 0.09 & 0.011 & 20 of 20 & 20 of 20 & $-0.03$ \\ % step 12 second sweep, 2026-10-31
+    16 & 0.3  & 0.35  & 0.18 & 0.011 & 20 of 20 & 20 of 20 & $-0.05$ \\
+    32 & 0.5  & 0.6   & 0.3  & 0.009 & 20 of 20 & 20 of 20 & $-0.25$ \\
+    64 & 1.0  & 1.2   & 0.6  & 0.009 & 20 of 20 & 20 of 20 & $-1.0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The order-work column includes both picks and shipments. The put-away column is
+kept separate. The backlog trend is the growth of unfinished work per 100
+steps. It shows whether unfinished work stays around
+the same level or grows over the run. It is shown as supporting information
+and is not a second pass or fail threshold.
+
+\subsubsection{Stock that does not fit}
+\label{app:load:validity}
+
+Fixed storage first sends arriving stock to its home shelf. If that shelf is
+full, the stock may be sent to another shelf with capacity. This is not an error,
+but frequent use of another shelf means that lack of space is changing the
+fixed-storage baseline. Stock that fits on no shelf is not placed, and that is
+a failed placement. Both quantities are therefore reported over the load
+sweep.
+
+At the load, failed placements are required to be zero and the use of % [A123]
+other shelves is required to be small, under Token Passing. A setting with
+frequent failed placements is not used for the main comparison. The check
+sets the load, so it uses Token Passing only. A learned controller that
+falls behind can still lose stock at the load. Its losses are reported
+in Appendix~\ref{app:results:lost} as a result, and they do not remove the
+setting.
+
+% step 12 updated run, 2026-10-31 (thesis-progress results/E_load/README.md)
+In the updated run no unit fails to find a shelf at any load. Fixed
+storage sends 146, 338, 705 and 1740 units per run to another shelf at 8, 16,
+32 and 64 agents, counted over the whole run, about 6 to 10 percent of the
+units it refills. At the start each SKU stands on a random shelf, not on its
+home shelf (Section~\ref{sec:impl:instances}). A home shelf can therefore
+still hold another SKU's starting stock, and pallets go elsewhere until that
+stock is picked.
+
+\myfig[t]{app_load_validity.png}{Stock sent away from its home shelf (a) and stock that fits on no shelf (b) under fixed storage. Dotted lines are the loads.}{app:loadvalidity}
+
+\subsubsection{The keep-up threshold}
+\label{app:cal:load}
+
+The keep-up threshold is $f_{\mathrm{up}} = 0.9$. A fleet that keeps up % [A111]
+finishes about as much work as arrives, so its served share sits near 1.
+Under Token Passing at the load it is 1.00 on average at both 8 and 16
+agents, and no seed falls below 0.94. The threshold sits below that, so a
+fleet that keeps up does not fail by chance. It sits high enough that a
+passing run lets at most one task in ten pile up. A lower value such as 0.8
+lets runs pass whose queue grows through the whole run. A run passes only when
+it finishes at least this share of both the order work and the put-aways % [A108]
+released in the measured steps, counting work released earlier too. % [A108]
+
+The threshold is not varied. The backlog growth is reported next to the check, % [A108]
+because it shows whether unfinished work keeps growing at a rate that passes. At every % [A108]
+load of the updated run the backlog shrinks slightly. With 0.9 and % [A111]
+the served counts, the load sweep gives the capacities of
+Table~\ref{tab:app:capacity}. Every rate below a fleet's capacity was played % [A142]
+again with the served counts and keeps up on all 20 seeds at % [A142]
+$f_{\mathrm{up}} = 0.9$. % [A142] results/E_load/fleet_<m>/served_check_low
+
+\subsubsection{The initial Token Passing validation run}
+\label{app:load:first}
+
+% model revision 12, sweep of 2026-10-27 (thesis-progress results/G_storage/README.md)
+The initial run swept the load on the warehouses of Appendix~\ref{app:instances}, with
+shipping, workstations on random rack faces and a new warehouse for every
+seed. Each run lasted 10000 steps, and the first 5000 were left out, so the
+measures start once the random start has been replaced by the rules' own
+pallets. Every rate used 20 seeds. Table~\ref{tab:app:firstsweep} gives the
+result.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{The initial run under fixed storage. Both kinds of work keep up on all 20 seeds at every load.}
+  \label{tab:app:firstsweep}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $m$ & capacity & \shortstack{first\\failing rate} & load & \shortstack{load\\per agent} & \shortstack{backlog growth\\per 100 steps} \\
+    \midrule
+    8  & 0.175 & 0.2 & 0.105 & 0.013 & $-0.03$ \\
+    16 & 0.25  & 0.3 & 0.15  & 0.009 & 0.03 \\
+    32 & 0.3   & 0.4 & 0.18  & 0.006 & 0.06 \\
+    64 & 0.4   & 0.6 & 0.24  & 0.004 & $-0.07$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The loads are safe. At every load the backlog stays flat, and every
+seed keeps up with both order work and put-aways.
+
+The capacity per agent falls as the fleet grows. The warehouse grows with the
+fleet, so the trips get longer, from at most 36 steps at 8 agents to 82 at 64.
+
+The keep-up check passes some rates where the fleet is already overloaded. At
+each capacity the backlog still grows by 1 to 2 tasks per 100 steps, and a
+pick takes 2 to 5 times as long as at the lowest rate tested. This is why the
+load sits well below the capacity, and why the backlog is shown next to
+the check.
+
+At 32 and 64 agents the capacity is only known to within 0.1 and 0.2, because
+the finer rates stop at a quarter of a grid step. The capacity is the last
+rate that passed, so the error can only make the load lower than it could
+be.
+
+Reading the runs found two counting errors in the code. Neither changes the
+capacities or the gains above. % model revision 12, fixed after the sweep
+\begin{itemize}
+  \item The keep-up flag stored with each run left finished shipments out of
+  the finished order work, but kept waiting shipments in the unfinished
+  work. The flag was therefore too strict. At 8 agents and a rate of 0.175 it
+  said 7 of 20 seeds kept up, where the correct count is 20. The sweep read
+  the capacity from its own count, which includes the shipments, so the
+  capacities stand.
+  \item Some measures counted the whole run, the 5000 warm-up steps
+  included. These were the order completion time, the orders that waited for
+  stock, the total service time and the share of time the agents were busy.
+  Every other measure counts only the steps after the warm-up. The pick
+  service time and the gain do not use these four.
+\end{itemize}
+Both are fixed in the code, so the updated run counts finished shipments as % slap-mapd-coupling PR #199
+order work and starts every measure after the warm-up. The initial run's
+capacities and gains stay as they are, because they did not depend on
+either error.
+
+\subsubsection{The updated Token Passing run}
+\label{app:load:next}
+
+% step 12 second sweep, 2026-10-31 (thesis-progress results/E_load/README.md)
+The load sweep was run again on the settings of
+Section~\ref{sec:impl:instances}. The warehouse grows
+by the same amount for every agent, with 2.5 SKUs and 5 shelves per agent.
+Each SKU belongs to a category of 20 SKUs, and each category is served by four % [A115]
+workstations on neighbouring rack faces. An order goes to one workstation
+and takes all its lines from that category. In the initial run an order went % [A115]
+to any workstation and had a single line. The pallet size is 10 units, an
+order has 5 lines on average, every SKU keeps the safety stock of the most
+ordered rank, and the two counting errors are fixed. The run is otherwise
+the same as the first. Table~\ref{tab:app:capacity} gives the result.
+
+The capacity now grows with the fleet, from 0.15 lines per step at 8 agents
+to 1.0 at 64. Each agent adds the same amount of warehouse, so the capacity
+per agent stays nearly the same, 0.019 at 8 and 16 agents and 0.016 at 32 and
+64. In the initial run it
+fell from 0.022 to 0.006, because the trips grew longer with the fleet. At
+every load all 20 seeds keep up, and the backlog shrinks slightly. At 32
+and 64 agents the capacity is known to within 0.1 and 0.2, the step between
+the last passing and the first failing rate.
+
+The run also found that a pick spends most of its time waiting for its
+workstation, not driving. At the loads under fixed storage a pick drives
+17 to 25 steps but waits 74 to 158 steps before an agent takes it. For 68 to
+157 of those steps another agent's path already ends at the pick's
+workstation, 74 to 84 percent of the pick service time. In the initial run it
+was 36 to 45 percent. Meanwhile the agents hold a task only 32 to 56 percent
+of the time.
+
+The cause is the rule of Token Passing (Section~\ref{sec:impl:reference}).
+An agent only takes a task whose shelf and workstation are not where another % [A108]
+agent's path ends, so only one agent heads for a workstation at a time. An order
+sends all its lines to one workstation, so they are brought one after
+another while other agents stand idle. The categories make this stronger than % [A115]
+in the initial run, because an order's 5 lines now share one workstation.
+
+So the loads are low, and the pick service time under Token Passing
+is mostly this wait. The gain of demand storage is read with that in mind
+(Appendix~\ref{app:demand:sweep}).
+
+The idle agents follow from the rule as published, which keeps two agents % step 4, author 2026-11-02
+from heading for the same vertex, and Token Passing is kept as it is. More
+entry points per workstation would change the warehouse to suit the
+reference, not the question the thesis tests. The learned controllers take
+their tasks by the assignment rule and do not have this wait.
+
+% -----------------------------------------------------------------
+\subsection{Conclusion}
+\label{app:load:conclusion}
+
+For each fleet size, Token Passing under fixed storage is swept over 20 seeded
+warehouses and order streams. The capacity is the highest tested rate at which
+every seed and every lower tested rate keeps up with both order work and
+put-aways. The main comparison and RQ3 both use 0.6 of that capacity. % [A153]
+
+Table~\ref{tab:app:capacity} reports the capacity and load of each
+fleet. Figure~\ref{fig:app:loadsweep} shows the change from passing to failing
+and the backlog left at the end of each run, and
+Figure~\ref{fig:app:loadvalidity} shows whether stock fits at the loads.
+
+The updated run (Table~\ref{tab:app:capacity}) gives loads of 0.09, % step 12 second sweep
+0.18, 0.3 and 0.6 lines per step for 8, 16, 32 and 64 agents. The initial run
+(Table~\ref{tab:app:firstsweep}) gave 0.105, 0.15, 0.18 and 0.24 before the
+categories, the multi-line orders and the new stock settings. Under Token % [A115]
+Passing a pick at these loads waits mostly for its workstation, so the
+loads are set by that wait as much as by travel.
+
+The share 0.6 and the threshold $f_{\mathrm{up}}=0.9$ are settings of this % [A111]
+study, not general warehouse constants. They are reported with the results so
+the experiments can be repeated with the same definition of load and
+capacity.
+
+% -----------------------------------------------------------------
+\section{Demand drift}
+\label{app:demand}
+% [A184] was Appendix F, text kept, headings one level lower
+
+% -----------------------------------------------------------------
+\subsection{Summary}
+\label{app:demand:summary}
+
+% [A34] [A116]
+Demand storage can only gain if demand gives it something to adapt to. So
+the orders in the experiments follow demand that is skewed and drifts. A few
+SKUs are ordered far more often than the rest, and which SKUs these are
+changes over time. Two questions follow. Is the drift needed? And how much
+does the gain of demand storage over fixed storage depend on the values that
+set the demand?
+
+A pilot with Token Passing answers the first. A layout built once from
+demand was hard to beat while demand held still. Once the ranking drifted,
+that layout lost up to 15 percent of its throughput, and demand storage won
+much of it back.
+
+Two sweeps under Token Passing answer the second. Each varies the skew, the
+drift period and the drift step one at a time. In the updated sweep demand
+storage shortens an order by 14 to 18 percent against fixed storage at the
+thesis values, and a pick by 10 to 14 percent. The gain holds at every swept
+value and every fleet size.
+
+The thesis uses a Zipf exponent of 1, a drift every 200 steps and a drift
+step of 5 percent of the SKUs. These values are set here and taken from
+the pilot. The sweeps test them and do not choose them.
+
+% -----------------------------------------------------------------
+\subsection{Setting}
+\label{app:demand:setting}
+
+% [A105] [A109] [A116]
+An order asks for several SKUs, each on its own order line, and every line
+becomes one pick or more (Section~\ref{sec:pf:tasks}, Tasks). An
+order has 5 lines on average. Once all its lines have reached the
+workstation, a shipment carries the order to a dock.
+
+The categories and the Zipf weight are those of Section~\ref{sec:exp:setup}. A % [A77] [A115] [A179]
+larger exponent, the skew, lets the most ordered SKUs take a larger share of the
+orders. With another skew the weight is $1/(r+1)$ raised to the power of the
+skew.
+
+Storage studies often skew demand by classes. \citet{silva2020integrating_slap_opp}, % [A116]
+for example, let a small group of the SKUs take 80 percent of the orders, a
+middle group 15 percent and the rest 5 percent. The Zipf law instead gives
+every rank a weight of its own, so a single value, the skew, sets how uneven
+demand is. The Zipf law is the choice made here, and so is its exponent of
+1, taken from the pilot.
+
+An order first picks a workstation at random. It then draws its lines from % [A109] [A115]
+that workstation's category, each line a different SKU, by the weights of the
+category's SKUs scaled to sum to one. So every category gets the same share
+of orders, and a SKU's share of all lines is only roughly in proportion to
+$1/(r+1)$.
+
+At 8 agents all 20 SKUs sit in one category, and all four workstations serve
+it. An order then goes to any of the four, whatever SKUs it asks for. So
+demand storage has no single place to aim a SKU at, and the best it can do is
+a shelf close to all four on average. From 16 agents on, the lines of a SKU
+only go to the four workstations of its category.
+
+Every 200 steps the ranking moves by 5 percent of the SKUs. Every SKU climbs % [A108]
+that many places, and the most ordered ones drop to the bottom. With 20 SKUs
+that is one place, and with 160 SKUs eight. This is the drift, with a period
+of 200 steps and a step of 5 percent. The ranking then goes round once every
+4000 steps at every fleet size.
+
+No storage rule knows the demand law. A rule only sees the orders that have
+already come in. Demand storage places arriving stock by the order rate it
+estimates over the last storage period, and fixed storage sends each SKU back
+to its home shelf (Section~\ref{sec:method:storage}). Demand storage aims a
+SKU at the four workstations of its category, which it learns from the SKU's
+first order line.
+
+Under one seed both rules receive the same orders, because the orders do not
+depend on where the stock is. So the two rules are compared seed by seed. The
+gain under a seed is how much demand storage shortens the mean service time
+against fixed storage, as a share of fixed storage's time. The gain reported
+is its mean over the seeds \eqref{eq:relgain}.
+
+The gain is read for two times. The order time runs from an order's release
+until its shipment reaches the dock. It is the result of the thesis
+\eqref{eq:meanservice}. The pick time runs from a pick's release until its
+units reach the workstation. Storage acts on it directly, because a pick
+starts at a shelf.
+
+The demand model decides whether the main result can say anything about
+storage. Under uniform demand every SKU is ordered equally often, so demand
+storage has no SKU to put ahead of another, and it is expected to gain little.
+A result would then mostly show that the demand model gave storage little to
+do. Uniform demand was not run.
+
+% -----------------------------------------------------------------
+\subsection{Method}
+\label{app:demand:method}
+
+Three runs test the demand model, all with Token Passing. A pilot asks
+whether the drift is needed. Two sweeps, an initial run and an updated run,
+ask how much the gain depends on the three values. Token Passing is used
+because it needs no training, so the demand model is judged before any
+controller learns on it.
+
+The pilot ran Token Passing on an earlier 8-agent warehouse of 94 vertices,
+before the warehouses of Appendix~\ref{app:instances}, with a horizon of 2000
+steps and 4 to 6 seeds, at 0.6 tasks per step and with 20 and with 100 SKUs.
+It compared fixed and demand storage with the ranking held fixed and with the
+ranking moving by 5 places every 200 steps, and read the throughput. Five
+places is 25 percent of 20 SKUs and 5 percent of 100, and the drift step of 5
+percent comes from the 100 SKUs. It ran under an earlier storage model, in
+which the demand rule moved stock already on the shelves, up to a cap per
+period. Each SKU count started from two layouts. The grouped layout put the
+most ordered SKUs together on the shelves nearest the workstations, which is what
+classic slotting builds once from demand \citep{heskett1963coi}. The spread
+layout spread them over all the shelves.
+% Source: thesis-progress/decisions/done/demand_probe_2026-10-17.md, rows in
+% thesis-progress/results/F_demand/pilot_2026-10-17/ (quick/).
+
+The sweeps vary one value at a time and hold the other two at the values of
+the thesis. The skew takes 0.5, 1 and 1.5, the drift period 100, 200 and 400
+steps, and the drift step 2.5, 5 and 10 percent of the SKUs. Each point runs % [A108]
+Token Passing under fixed and demand storage on the same seeds, each seed on
+its own warehouse of the fleet's size, at the fleet's load
+(Appendix~\ref{app:load}). The put-away service time of demand storage over
+that of fixed storage is read as the cost, paired by seed in the same way,
+and the keep-up check of picks and put-aways as the check. Both Token Passing
+runs used 20 seeds per value.
+% Script: slap-mapd-coupling/scripts/sweep/parameter_sweep.bash.
+
+Each run lasts 10000 steps, and the first 5000 are not read. The measures
+then start once the random starting stock has been replaced by the rules' own
+pallets (Appendix~\ref{app:load:first}). At the thesis values the 5000 steps
+that are read hold one and a quarter turns of the ranking. A drift period of
+400 steps makes one turn 8000 steps, and so does a drift step of 2.5 percent
+from 16 agents on. Those points see five eighths of a turn. The ranking still
+moves every period, so demand storage still has to follow it, but not every
+SKU reaches the top while the run is read.
+
+The sweep does not choose the values. A demand model tuned for the largest
+gain would favour demand storage. The sweep shows instead how much the result
+depends on the values.
+
+% -----------------------------------------------------------------
+\subsection{Results}
+\label{app:demand:results}
+
+\subsubsection{Pilot: demand drift}
+\label{app:cal:drift}
+
+A layout built once from demand is hard to beat while demand holds still.
+From the grouped layout, demand storage gained 0.002 to 0.022 tasks per step
+over fixed storage without the drift, 0 to 5 percent of a throughput near
+0.43. From the spread layout it gained 0.040 to 0.045, about 10 percent,
+because fixed storage kept that poorer layout and demand storage rearranged
+it.
+
+The drift puts the grouped layout out of date. With the drift, fixed storage
+lost 15 percent of its throughput from the grouped layout and 8 to 10 percent
+from the spread one. With 20 SKUs demand storage kept its throughput and
+gained 0.078 over fixed storage from either layout, more than the whole loss.
+With 100 SKUs it gained back 0.034 of the 0.069 lost from the grouped layout,
+and 0.029 of the 0.033 lost from the spread one.
+
+\subsubsection{The initial run}
+\label{app:demand:first}
+
+% model revision 12, sweep of 2026-10-27 (rows in git history of thesis-progress, 524ef5a)
+The initial Token Passing run swept the demand settings at its own loads
+(Appendix~\ref{app:load:first}). At the thesis values, demand storage shortens
+a pick by 9, 9, 6 and 10 percent against fixed storage at 8, 16, 32 and 64
+agents, and 16 to 19 of the 20 seeds agree. An order gains less, 7, 6, 2 and
+4 percent. Every order then had a single line, so its time was one pick and a
+shipment, and the shipment starts at the workstation, not at a shelf.
+
+The gain holds at every value of every setting. It stays between 4 and 12
+percent at every fleet, and every seed keeps up. The skew matters most. At a
+skew of 1.5 the few most ordered SKUs run out of stock. At 64 agents 28 percent of
+the orders then wait for stock, against 7 percent at a skew of 1. The drift
+period and the drift step change the gain by a few percent, with no pattern
+shared by the fleets.
+
+Two settings did not do what the thesis says. With 30 and 50 SKUs, 5 percent
+of the SKUs rounds to 2, so the ranking went round in 3000 and 5000 steps
+instead of 4000. At 8 agents, with 20 SKUs, a step of 2.5 and of 5 percent
+both rounded to one SKU and gave the same run. Every order had a single
+line, because the runs left the number of lines per order unset.
+
+\subsubsection{Where an order went}
+\label{app:demand:workstation}
+
+% model revision 12, D29
+The initial run showed that demand storage had no clear place to aim for.
+Each order went to a workstation drawn at random, and the workstations stand
+on rack faces all over the warehouse. Demand storage still put the most ordered SKU
+next to the nearest workstation, but the order then went to any of them. Over
+five warehouses per fleet, the shelves the rule ranked best were about 3
+steps from their nearest workstation. From the workstation an order actually
+used they were 11, 16, 24 and 34 steps away, at 8, 16, 32 and 64 agents. An
+average shelf was 12.5, 17, 25 and 35 steps away. So the best shelves were
+only 3 to 10 percent closer in practice.
+
+\subsubsection{What changed before the updated run}
+\label{app:demand:changes}
+
+% model revision 12, D25, D29
+The initial run showed two faults in the demand and one setting that was
+missing. Each led to a change. The full list of changes between the runs is
+in Appendix~\ref{app:load:runs}.
+\begin{itemize}
+  \item The number of SKUs is a multiple of 20. Then 5 percent of the SKUs is
+  a whole number, and the ranking goes round in exactly 4000 steps at every
+  fleet size, as the thesis says.
+  \item Each SKU belongs to a category of 20 SKUs, served by four % [A77] [A115]
+  workstations on neighbouring rack faces, and an order takes all its lines
+  from the category of its workstation. From 16 agents on, a SKU's lines then
+  go to one group of four workstations, so storing it close to them means
+  something. Demand storage now scores a shelf by its mean distance to the
+  four workstations of the SKU's category, not by the nearest workstation.
+  \item The missing setting. Orders have 5 lines on average, as the thesis
+  says, instead of the single line of the initial run.
+\end{itemize}
+The stock that ran out at a skew of 1.5 led to a larger safety stock, the one
+of the most ordered rank for every SKU (Appendix~\ref{app:cal:safety}).
+
+\subsubsection{The updated run}
+\label{app:demand:sweep}
+
+% step 12 second sweep, 2026-10-31 (thesis-progress results/F_demand/README.md)
+The updated Token Passing run repeated the sweep with the categories of % [A115]
+Appendix~\ref{app:load:next}, at the new loads. At the thesis values
+demand storage now shortens an order by 14, 18, 18 and 15 percent and a pick
+by 11, 14, 13 and 10 percent at 8, 16, 32 and 64 agents, as
+Table~\ref{tab:app:demandgain} shows. Over the whole range the order gain
+stays between 12 and 22 percent and the pick gain between 9 and 15. Every
+seed keeps up. These rows were counted before the served share of
+Appendix~\ref{app:load}. The earlier count took only the work released in the
+measured steps, so it is never above the served share, apart from the few
+lines that wait for stock (at most 0.35 percent). The lowest share of any seed
+is 0.92, so every seed also keeps up at the threshold of 0.9.
+
+% Rows: thesis-progress/results/F_demand/fleet_<m>/demand.*/load_sweep.jsonl, paired per seed
+% (eq:relgain), mean and standard error over 20 seeds.
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \caption{Demand against fixed storage at the thesis values in the updated run, mean over 20 paired seeds with its standard error.}
+  \label{tab:app:demandgain}
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    $m$ & SKUs & categories & order gain (\%) & pick gain (\%) & put-away cost (\%) & travel per pick \\
+    \midrule
+    8  & 20  & 1 & $14.1 \pm 2.8$ & $10.9 \pm 2.7$ & $9.1 \pm 2.6$  & 17.0 to 13.2 \\
+    16 & 40  & 2 & $17.5 \pm 2.9$ & $13.9 \pm 2.6$ & $11.6 \pm 1.7$ & 19.5 to 15.0 \\
+    32 & 80  & 4 & $17.7 \pm 1.4$ & $13.2 \pm 1.5$ & $12.5 \pm 1.5$ & 22.2 to 17.3 \\
+    64 & 160 & 8 & $14.6 \pm 1.3$ & $10.2 \pm 1.3$ & $14.3 \pm 1.0$ & 25.1 to 20.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Demand storage cuts the travel of a pick by 19 to 23 percent at the thesis
+values, for example from 17 to 13 steps at 8 agents. In the initial run it
+cut the travel by 9 to 11 percent. The service time gains less because under
+Token Passing a pick mostly waits for its workstation and travel is a small
+part of its time (Appendix~\ref{app:load:next}).
+
+The categories cannot explain the larger travel cut at 8 agents. There all
+SKUs share one category, and an order may still go to any workstation. Yet
+the travel cut is 22 percent, as large as at 16 and 32 agents. Other things
+changed between the runs at the same time, the score by the mean distance to
+the category's workstations, 5 lines per order and pallets of 10 units. The
+runs do not separate them. So they show that storage gains more after the
+changes, not how much of it the categories give.
+
+At 8 agents the gain is among the smallest, with 64 agents. The travel cut at
+8 agents is as large as at the larger fleets, so the single category does not
+show in the travel, and these runs do not say why the gain there is smaller.
+
+The cost is in the put-aways. Demand storage sends stock to the shelves near
+the workstations, so its put-aways take 9, 12, 13 and 14 percent longer than
+those of fixed storage at the thesis values, and 7 to 16 percent longer over
+the whole range. The cost grows with the fleet.
+
+The skew no longer matters much. It moves the pick gain by at most 3.5 points
+and the order gain by at most 3, because the stock no longer runs out. Fewer
+than 0.4 percent of the lines wait for stock at any value. The drift period
+and the drift step again change the gain by only a few points, at most 3 for
+a pick and 5 for an order, with no pattern shared by the fleets. At 8 agents
+a step of 2.5 and of 5 percent still round to the same single SKU.
+
+% Figure: thesis-progress/scripts/images/appendix_load.py, demand_sweep(), from the rows of
+% the updated run in thesis-progress/results/F_demand/fleet_<m>/demand.*.
+\myfig[t]{app_demand_sweep.png}{The order and pick gain of demand over fixed storage and its put-away cost as the demand model changes, under Token Passing.}{app:demandsweep} % [A115]
+
+% -----------------------------------------------------------------
+\subsection{Conclusion}
+\label{app:demand:conclusion}
+
+% [A34] [A116]
+The drift is needed. A layout built once from demand is hard to beat while
+demand holds still, and the drift puts it out of date. So the experiments use
+demand that is skewed and drifts.
+
+The three values are set here. Skewed demand is usual in storage
+studies \citep{silva2020integrating_slap_opp}, but none of the sources the
+thesis uses gives a Zipf exponent or a drift for this setting. The exponent of
+1 and the drift every 200 steps are the values of the pilot. The drift step of
+5 percent is the pilot's step of 5 places with 100 SKUs. The drift period is
+tied to the storage period of 100 steps, which is half of it, so demand
+storage sees every move of the ranking within one period
+(Appendix~\ref{app:cal:period}).
+% TODO: Whether B.Parameters lists the three values as tested (now open) is
+% the author's decision.
+
+The two sweeps keep the values. The gain holds over the whole range at every
+fleet size. In the updated run an order gains 12 to 22 percent and a pick 9
+to 15 percent, and the skew no longer matters much because the stock no
+longer runs out.
+
+At 8 agents all SKUs share one category, so demand storage has no single
+place to aim for. Its travel cut is still as large as at the larger fleets.
+
+% -----------------------------------------------------------------
+\section{Values and where each comes from}
+\label{app:instances:values}
+
+% [A184] moved from the parameter appendix
+Table~\ref{tab:evalparams} gives every value of the warehouse design and of the
+evaluation. A value is \emph{cited} when it is taken from a paper,
+\emph{tested} when it is read off a calibration run, \emph{set} when it is a
+choice of the thesis, and \emph{open} when none of these holds yet. A reference
+after the source points to the paper or section that holds the test.
+
+\begin{table}[H]
+  \centering
+  \caption{Warehouse design and evaluation parameters.} % [A109] [A184] moved from the parameter appendix, was Evaluation parameters
+  \label{tab:evalparams}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.18\linewidth} X >{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.18\linewidth}@{}}
+    \toprule
+    Parameter & Meaning & Value & Source \\
+    \midrule
+    $f_{\mathrm{up}}$ & share of the work released in the measured steps that must be finished, picks and put-aways apart, in \nref{eq:throughput} & 0.9 & tested, \ref{app:cal:load} \\ % [A31] [A49] [A96] [A108] [A111]
+    stall & steps after the warm-up in which no agent finishes a task before the run counts as a stall, the time in which 36 order lines arrive at the load, $36/\lambda_{\mathrm{task}}$ & 400, 200, 120, 60 & set, \ref{app:cal:stall} \\ % [A45] [A109] [A118]
+    $T$ & evaluation horizon, the first 5000 steps left out as warm-up. Training episodes last 2000 steps & 10000 & set, \ref{app:cal:horizon} \\ % [A31] [A61] [A109]
+    $\lambda_{\mathrm{task}}$ & load, order lines per step, 0.6 of the capacity, at 8, 16, 32 and 64 agents & 0.09, 0.18, 0.3, 0.6 & tested, \ref{app:sweep} \\ % [A31] [A58] [A108] was the 3-agent pilot of [A31]
+    seeds & evaluation seeds per condition & 20 & set \\ % [A91] [A108]
+    demand skew & Zipf exponent of how often SKUs are ordered & 1 & open \\ % [A34]
+    demand drift & steps between moves of the ranking, share of SKUs moved & 200, 5\% & tested, \ref{app:demand:sweep} \\ % [A34] [A75]
+    SKUs per category & SKUs each category holds & 20 & set, \ref{app:demand:conclusion} \\ % [A76] [A77] [A115]
+    workstations per category & neighbouring workstations serving one category & 4 & set \\ % [A77] [A115]
+    $|\mathcal{K}|$ & number of SKUs, 2.5 per agent & 20, 40, 80, 160 & set, \ref{app:cal:refill} \\ % [A75] [A77]
+    $|V_{\mathrm{str}}|$ & number of shelves, 5 per agent & 40, 80, 160, 320 & set \\ % [A77]
+    $Q$ & pallet size in units & 10 & set, \ref{app:cal:refill} \\ % [A75] [A77]
+    safety stock & units of one storage period at the service level, at the most ordered rank, at 8, 16, 32 and 64 agents & 16, 18, 17, 16 & tested, \ref{app:cal:safety} \\ % [A75] [A109] tab:app:shelfcap
+    lines per order & one plus a Poisson count of mean 4, mean after \citet{krnjaic2022warehouse_marl} & 5 & cited, the distribution set \\ % [A46] [A109] shifted_poisson, the only choice in the code
+    units per line & quantity $q$ of an order line & uniform on $1, \dots, 5$ & open \\ % [A46]
+    confidence level & interval in \nref{eq:rqformal} & 95\% & open \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}

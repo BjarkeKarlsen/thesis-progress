@@ -1,0 +1,562 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+\chapter{Experimental Setup}
+\label{sec:exp:setup}
+\label{sec:impl:instances} % [A109] moved from the paragraph on the warehouses, which printed VIII-A0c
+% [A263] the Experiments chapter is split in two. This chapter was the section Motivation and Setup, its subsections are sections now. The results are in Chapter Results
+% [A269] pass 1 of the rewrite of the setup, only reordering, splitting long paragraphs and cutting one repeat. The wording is unchanged except where a comment says so. The old MOCK-UP comment and the unused \mockup are gone
+
+Section~\ref{sec:objective} defines what is measured. This chapter says how it is measured. Chapter~\ref{sec:exp:results} gives what was found. % [A184] [A245] [A263]
+
+The experiments measure how much moving stock in response to traffic shortens
+service time, how that differs between the controllers, and what closing the loop adds. Each research question becomes % [A245]
+one comparison between runs that face the same order stream and differ in
+one factor only. This chapter also states the factors, the warehouses and the orders, the load, how
+the three learned controllers are trained, the measures and how a condition is judged.
+% [A269] the list follows the new order of the sections
+
+Appendix~\ref{app:params} lists the values of
+the storage rules, the reward, the network and the training, and
+Appendix~\ref{app:instances} those of the warehouse and the evaluation. % [A191] moved from the Method opening, where it was the last paragraph [A245]
+\section{Factors and design} % [A187] new subsection, the paragraphs keep their text
+\paragraph{Factors.} A condition fixes one value of each factor in
+Table~\ref{tab:expfactors}. The main design crosses storage rule % [A42]
+and controller at 16 agents. At the other fleet sizes Token Passing plays % [A142]
+every rule, and the learned controllers play their policies trained under % [A142]
+congestion-aware storage at 16 agents. Communication % [A142]
+is varied only for the decentralised controller. % [A102]
+All three controllers route with a learned policy, built from the same kind of % [A176]
+network and given the same training budget. A result compares the controllers as
+a whole, so it cannot say which of their three differences caused it, the window, the
+order of choosing or the credit (Table~\ref{tab:controllers}). % [A245]
+
+Token Passing (Section~\ref{sec:impl:reference}) is the classic planner % [A137] A4
+the learned controllers are measured against, not a fourth controller. It is
+not the best a classic planner can do. It runs under every storage rule at the
+load, so its gain can be set next to theirs. Its gain from demand storage is
+read with its workstation wait in mind (Section~\ref{sec:impl:reference}).
+
+Because it needs no training, Token Passing also sets values the design needs.
+A load sweep of Token Passing under fixed storage sets the load
+of each fleet (Appendix~\ref{app:load}), and sweeps of it set the storage
+period and the pallet size (Appendix~\ref{app:storagecal}). The weight $\beta$ in
+the shelf score of congestion-aware storage is 1 (Section~\ref{sec:method:storage}) and is not tuned. % [A197] from the Method, a value is the Experiments' (author, D3) [A245] [A273] F48
+
+% [A269] the column Research question is cut from the table (author), the mapping of the questions is not part of the setup
+
+\begin{table}[htpb]
+  \centering
+  \caption{Experimental factors and the values each takes in the main design.}
+  \label{tab:expfactors}
+  \begin{tabular}{ll}
+    \toprule
+    Factor & Values \\
+    \midrule
+    storage rule & fixed, demand, congestion-aware \\ % [A176]
+    controller & centralised, section-based, decentralised \\ % [A150]
+    scale & $m \in \{8, 16, 32, 64\}$, each at its load (set below), \\ % [A142] [A150] [A245]
+          & learned controllers with their 16-agent \\ % [A150]
+          & congestion-aware policies only \\ % [A150]
+    communication & none, local (decentralised only) \\ % [A102]
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{The warehouses and the orders} % [A187] new subsection, the paragraphs keep their text
+\paragraph{The warehouses.} Every run plays a warehouse generated from a % [A62] [A73]
+seed, not drawn by hand, so a result holds for the family of warehouses the
+generator draws and not for one layout. The same seed always gives the same
+warehouse. Training plays a new warehouse in every episode, and the % [A179]
+validation and test seeds play warehouses no run trained on
+(Section~\ref{sec:method:training}). Appendix~\ref{app:instances} shows the
+four warehouse sizes and how they are built.
+
+The layout is built so that the agents, not the building, decide the
+result. Shelves, workstations, docks and parking spots each hang off an % [A62]
+aisle by a single edge, so an agent standing at one never blocks the aisle
+and no route passes through it. Appendix~\ref{app:instances:method} gives how a % [A57] [A43] [A157] [A179]
+warehouse is built.
+
+The warehouse grows with the fleet, so every fleet has the same floor space per agent % [A57] [A62] [A77]
+and every warehouse is equally full. Deeper aisles around one loop would make part of a difference % [A179]
+between fleets come from the building. Table~\ref{tab:exp:warehouses} gives % [A74]
+the sizes. The largest, 64 agents on 1024 vertices, is the setting of
+\citet{vanKnippenberg2021}, who note that gridlock weighs heavily on the
+results of smaller graphs.
+
+\begin{table}[htpb]
+  \centering
+  \caption{The four warehouse sizes. Every count grows in proportion to the fleet.}
+  \label{tab:exp:warehouses}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    Agents & 8 & 16 & 32 & 64 \\
+    \midrule
+    Vertices an agent can move to (16 per agent) & 128 & 256 & 512 & 1024 \\
+    Aisles $\times$ blocks & $6\times2$ & $7\times4$ & $10\times6$ & $15\times8$ \\
+    Shelves (5 per agent) & 40 & 80 & 160 & 320 \\
+    SKUs (2.5 per agent) & 20 & 40 & 80 & 160 \\
+    Categories of 20 SKUs & 1 & 2 & 4 & 8 \\ % [A115]
+    Workstations (4 per category) & 4 & 8 & 16 & 32 \\ % [A115]
+    Docks (2 agents per dock) & 4 & 8 & 16 & 32 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Storage is kept scarce, with two shelves per SKU. With a shelf on every % [A71]
+rack face, every rule would find a free shelf next to a workstation and the
+rules would hardly differ. % [A71] [A109] [A179]
+
+The workstations are drawn in groups of four on neighbouring rack faces, % [A62] [A70] [A77]
+new for each seed, and each group serves one category of SKUs. Fixed % [A115]
+workstations would send the traffic of every run to the same spots. The
+docks are spread along the left wall, so an agent's work runs from the left % [A76]
+wall to a shelf, on to a workstation, and back. The best shelves for a SKU
+are near its workstations and near that wall. How much trips differ between
+shelves is what demand and congestion-aware storage can gain from. At 8 % [A109]
+agents the trip of a shelf, from the docks and on to its nearest
+workstation~\eqref{eq:shelftrip}, runs from about 17 to 38 steps, averaged
+over 50 seeds.
+
+\paragraph{The orders.} Demand is skewed, and it drifts. Under uniform % [A34]
+demand no placement beats another. % [A179]
+
+Orders arrive at random, on average $\lambda_{\mathrm{task}}$ order lines % [A46]
+per timestep. An order has 5 lines on average, as in
+\citet{krnjaic2022warehouse_marl}, each for a different SKU and for 1 to 5
+units. A line split over two shelves gives two tasks, so slightly more than
+$\lambda_{\mathrm{task}}$ tasks arrive per timestep.
+
+A few SKUs are asked for far more often than the rest. The SKUs are ranked % [A75] [A109]
+by how often they are ordered, and the SKU in rank $r$, counting from $0$, gets the weight % [A109]
+$1/(r+1)$, a Zipf law. Every 200 steps the ranking moves by 5\% of the % [A109]
+SKUs. Every SKU climbs that many places, and the most ordered ones drop to % [A109]
+the bottom in one step. The ranking goes round once in 4000 steps. % [A109]
+A pilot with Token Passing showed that this drift is what % [APP] moved to app:cal:drift
+makes storage matter (Appendix~\ref{app:cal:drift}).
+
+Take the 16-agent warehouse with 40 SKUs. The SKU in rank 0 has the weight 1, the one in rank 1 has the weight $1/2$ and the one in rank 3 has the weight $1/4$. Every 200 steps each SKU climbs 2 places, because 5\,\% of 40 is 2.
+% [A269] worked example, the numbers are those of the 16-agent warehouse in Table~\ref{tab:exp:warehouses} and the rule above
+
+An order picks one workstation at random. It then draws its lines from % [A76] [A77] [A109]
+that workstation's category, each line a different SKU, by the weights of % [A109] [A115]
+the category's SKUs scaled to sum to one. Every category therefore gets the % [A109] [A115]
+same share of orders whatever the ranks of its SKUs, and a SKU's share of % [A109]
+all lines is only roughly in proportion to $1/(r+1)$.
+
+Each seed splits the SKUs at random % [A109]
+over the categories, and the split holds for the whole run. A category of 20 % [A115]
+SKUs holds four times the lines of an order, so an order still chooses by
+how often SKUs are ordered.
+
+Drawing the workstation for each line instead would have spread an order over several categories. % [A39] [A46]
+The shelves that demand storage ranks best would then be hardly closer to a workstation than an average shelf
+(Appendix~\ref{app:demand:workstation}). % [A245]
+
+The orders do not depend on where the stock is. Every timestep draws the
+same random numbers whatever is in stock, so the same orders arrive under
+every controller and storage rule. Two runs on one seed can therefore be compared as a pair. The stock only decides which shelf a line is % [A245]
+picked from \nref{eq:pickuprule}, and whether it waits for stock first.
+
+
+% [A262] moved here unchanged from the Implementation (The storage rules), the reason for the value of the storage period
+\paragraph{The storage period.} The slow clock of storage and the fast clock of the agents' moves make the storage period $\Delta$ (Section~\ref{sec:pf:replenish}) a parameter of the study. % [A161] [A184]
+The storage rule sees only the average traffic of the period just ended. If
+$\Delta$ is too short, the traffic has not settled before the next update,
+so $F$ reacts to noise. If $\Delta$ is too long, $\hat\rho^{\mathrm{pick}}$ and
+$\hat\omega$ are out of date by the time they are used.
+Appendix~\ref{app:cal:period} gives the value.
+
+\section{The load and the starting stock} % [A269] new heading, the load comes first, the starting stock moved here from The warehouses and the orders
+\paragraph{The load.} The load is the rate at which new % [A164]
+order lines arrive, per step. At a low load the fleet is mostly idle, there
+is little crowding, and storage has little to change. Near the highest load a
+fleet can serve, a small saving in travel turns into a large saving in
+waiting, so a gain there would show how close the fleet runs to its limit and
+The experiments therefore use a load in between. The load factor is 0.6 of the highest rate at which Token Passing keeps up under fixed storage. That gives 0.09, 0.18,
+0.3 and 0.6 order lines per step for 8, 16, 32 and 64 agents
+(Appendix~\ref{app:load}). The keep-up check is set out further on. This is the load of each fleet from here on. % [A167] [A245]
+
+\paragraph{How many pallets arrive.} The warehouse reorders what it sells. This keeps the shelves stocked over a
+long run. A SKU that is ordered more gets more pallets. A fixed amount per
+period would not follow the orders. It would overflow the shelves of the SKUs
+that sell less and leave the others short. This keeps the stock of a SKU about level on average. The rule itself is in Section~\ref{sec:pf:replenish}. % [A273] Q3, moved word for word from the Problem Formulation (How many pallets arrive)
+
+\paragraph{The starting stock.} Every run starts with the same stock on the shelves, whatever the storage % [A35] [A38] [A69] [A97] [A103] [APP] moved to app:storage:stock [A273] Q3 moved from the Problem Formulation (How many pallets arrive)
+rule, and that stock fits. So when two rules give different results, the
+difference comes from where they put new stock and not from where they
+started. Each SKU starts alone on a shelf drawn at random for the seed. A start
+that follows demand would hand every rule the same good layout, and early
+in a run that layout would decide most of where the stock is. Each SKU % [A75] [A77]
+starts with one pallet of $Q = 10$ units plus a safety stock, enough for the
+most ordered SKU to last one storage period. Every SKU gets that much,
+because the drift takes every SKU to the top once per cycle
+(Appendix~\ref{app:cal:safety}). Half the shelves start empty, so every
+rule has capacity for its first pallets.
+
+The home shelves of fixed storage are not the shelves of the random start. % [A76] [A77]
+Homes that followed the random start would make fixed storage a weak
+baseline. They are chosen from how often each SKU is ordered at $t = 0$
+(Section~\ref{sec:method:storage}) and never move, so fixed storage does not
+follow the drift, and the gain measures what following it is worth.
+
+Training and evaluation start the same way, so the controller learns on the
+kind of warehouse it is judged on. % [A109] [A179] [A245]
+
+\section{How the controllers are trained} % [A187] new subsection, the paragraphs keep their text
+\paragraph{Training.} Each learned controller is trained with PPO, using the values in % [A179]
+Table~\ref{tab:trainparams}. % [A114] [A179]
+Each seed is its own warehouse. Before any run starts the seeds are split % [A128] [A138] moved from sec:method:training
+three ways. Training seeds are played in training, validation seeds choose % [A128]
+the checkpoint and test seeds give the results. % [A128]
+% [A157] [A179]
+
+\paragraph{No stop on jams.} No run is stopped when agents jam. A stop would make a jam cheaper, because the penalty for a refused move % [A136]
+ends with the run. A jam is therefore seen in full, in training and in the % [A136]
+test. % [A136] [A245]
+
+\paragraph{Two stages.} At 16 agents, the fleet of the main results, training has two stages, the % [A128] [A245]
+same for every controller and storage rule. % [A128]
+A first run plays 500\,000 steps on episodes of 2000. A second run starts % [A128]
+from the weights of the first and plays 2\,000\,000 steps on episodes of % [A128]
+16\,000. Starting from the weights of the first run saves training time. The episodes of the second % [A128]
+run are longer than an evaluation run, 10\,000 steps, so a fleet that falls % [A128]
+behind over an evaluation run also falls behind in training and in the % [A128]
+validation that chooses the checkpoint. How the two stages were chosen is % [A128]
+in Appendix~\ref{app:training}. % [A128]
+
+\paragraph{Twelve policies and the test of scale.} Each controller and storage rule has one training run, and the decentralised % [A142]
+controller is trained with and without messages, so twelve policies are trained, all at 16 agents and at the load of that fleet. Training a set of % [A142] [A245]
+policies for every fleet size did not fit the time and compute available. % [A142]
+
+The policies trained at 16 agents therefore also play the 8, 32 and % [A142]
+64-agent warehouses, on their own test seeds and loads, under % [A142] [A150]
+congestion-aware storage. That rule is the one that closes the loop % [A150]
+between storage and the agents, which is what the thesis studies, so its % [A150]
+policies are the ones carried to the other sizes. This is the % [A142] [A150]
+test of scale. A graph network reads a warehouse of any size, so one % [A142]
+policy can play every fleet. A policy that learned how to move a fleet, % [A142]
+and not just one warehouse size, should then serve about as much in the % [A142] [A150]
+other warehouses as at 16 agents. The spread over test seeds shows how much the result % [A142]
+depends on the warehouse and the order stream. % [A142]
+
+\paragraph{The checkpoint.} Every saved checkpoint, one every third iteration, plays 5 validation % [A121] [A157] [A179] [A245]
+seeds, warehouses no run trains or is tested on. Of the checkpoints that % [A121]
+keep up on every validation seed, the one with the shortest mean pick % [A121]
+service time is tested. If none keeps up, the one with the highest % [A121]
+throughput is tested. Only that checkpoint plays the test seeds, so the % [A121]
+reported numbers choose nothing (Appendix~\ref{app:cal:checkpoint}). The % [A121]
+training return is not used, because the shaping term of the reward % [A121]
+dominates it. % [A121]
+
+\paragraph{Values.} No value is tuned for one controller. Every value in % [A142] [A245]
+Tables~\ref{tab:storageparams}, \ref{tab:rlparams} and~\ref{tab:trainparams} % [A142]
+was set once, before any learned controller was trained, and every % [A142]
+controller trains with the same values. These values decide how well each controller learns within the budget. A
+controller that has not finished learning makes its way of deciding look
+worse than it is. Holding every value the same for every controller keeps a
+difference between them from being a difference in training. The storage values come from sweeps % [A142] [A273] F41 Q1
+of Token Passing, the learning values from cited sources, and the reward % [A142]
+weights are set without a test (Appendix~\ref{app:params}). % [A142]
+
+\section{What is measured} % [A187]
+\paragraph{The result.} The measure follows lifelong MAPD, where % [A179] moved from sec:pf:measures
+\citet{ma2017lifelong_mapf} judge an algorithm by its service time. The order
+is used rather than a single task, because the order is what the customer
+waits for and because the shipment ends at the docks, so crowding there counts
+in the result. The service time of one task~\eqref{eq:servicetime} is the
+measure of \citet{ma2017lifelong_mapf}. Its mean still explains the order result, and the results of that paper are
+reproduced on it (Appendix~\ref{app:repro:ma}). % [A245]
+
+\paragraph{What else is measured.} Next to the order service time, a run reports the measures % [A176]
+below. They explain the result and show what it costs.
+
+
+% [A269] the table of the measures moved up from the end of the section, so that the reader meets the list first
+Table~\ref{tab:measures} lists the measures. Makespan and success rate,
+common in MAPF \citep{sartoretti2019primal,li2022pico}, are not used,
+because a lifelong run has no moment at which every task is done. Collision
+counts are not used either, since conflict resolution prevents every
+collision by construction. % [A133] reporting line moved to 5.Experiments
+
+\begin{table}[htpb]
+  \centering
+  \caption{The measures of a run, with the role each plays and
+  where it comes from.}
+  \label{tab:measures}
+  \small
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X}
+    \toprule
+    Quantity & Role & Source \\
+    \midrule
+    served share \eqref{eq:throughput} & check & \citet{ma2017lifelong_mapf}, \citet{li2021lifelong} \\ % [A49] [A96]
+    served share & result when a run does not keep up &  \citet{krnjaic2022warehouse_marl} \\
+    $\bar\zeta_T$ \eqref{eq:meanservice} & result & order form of the service time of \citet{ma2017lifelong_mapf}, orders as in \citet{krnjaic2022warehouse_marl} \\ % [A68] [A245]
+    mean service time of picks, $\zeta_j$ \eqref{eq:servicetime} & explains the result & \citet{ma2017lifelong_mapf} \\
+    three parts of $\zeta_j$, $W_T$ \eqref{eq:split}, \eqref{eq:waiting} & explains the result & own split of the service time \\ % [A133] [A179] [A245]
+    $\bar\delta_T$ \eqref{eq:crowding} & congestion & after \citet{pham2024optimizingcrowdawaremultiagentpath} \\
+    mean service time of put-aways & reported cost & \citet{ma2017lifelong_mapf} \\ % [A50]
+    $\kappa_T$ \eqref{eq:runtime} & reported cost & \citet{ma2017lifelong_mapf} \\
+    orders and tasks finished per step, $\Lambda_T$ & reported next to the result & \citet{li2021lifelong}, \citet{krnjaic2022warehouse_marl} \\
+    backlog $N_t$ & shows whether the queue grows & \citet{ma2017lifelong_mapf} \\
+    lost units, stalls, locks & show a jam or lost stock & own measures \\ % [A245]
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Where the time goes.} Every timestep of a task's life belongs to
+exactly one of three parts. Before assignment the task waits for an agent.
+After assignment its agent either moves, which is travel, or stands still,
+which is standing-still time. Travel and standing-still time both cost the agent time. A % [A169] [A179]
+planner that waits on purpose, such as Token Passing, shows where agents queue as standing-still time, so that time counts too.
+So the three parts add up to the service time. This % [A245]
+\emph{service-time split} traces a change in the result to the part that
+moved.
+
+Formally, let $\omega_j(t)$ be the standing-still indicator of~\eqref{eq:blocked}, % [A177]
+and let $\zeta_j^{\mathrm{travel}}$ be the
+number of timesteps in which it moves. Then
+\begin{equation}
+  \zeta_j = \bigl(t_j^{\mathrm{assigned}} - t_j^{\mathrm{released}}\bigr)
+          + \zeta_j^{\mathrm{travel}}
+          + \sum_{t=t_j^{\mathrm{assigned}}}^{t_j^{\mathrm{finish}} - 1} \omega_j(t) .
+  \label{eq:split}
+\end{equation}
+The split is taken over the picks, the trips that fetch the order lines of an order, % [A50] [A68]
+because that is where storage acts. Averaging each part over the completed
+picks gives three means that add up to the mean service time of picks.
+The standing-still part averaged in this way is the \emph{mean standing-still time}
+$W_T$. Formally, the mean standing-still time is
+\begin{equation}
+  W_T = \frac{1}{|\mathcal{C}^{\mathrm{pick}}_T|} \sum_{\tau_j \in \mathcal{C}^{\mathrm{pick}}_T}
+        \sum_{t=t_j^{\mathrm{assigned}}}^{t_j^{\mathrm{finish}} - 1} \omega_j(t) .
+  \label{eq:waiting}
+\end{equation}
+% [A221] the equation is back from Appendix C
+
+The mean standing-still time is also reported split into overridden waits, where conflict resolution replaced the move, and chosen waits, where the controller chose to wait. Conflict resolution sets an override flag on every move it replaces with a wait (Section~\ref{sec:impl:steps}), and the flag tells an overridden wait from a chosen one. % [A245] [A252]
+
+% [APP] example moved to app:measures
+
+Each part points to one cause. The wait before assignment grows when the % [A55]
+fleet is too small for the load. It also grows while an order waits for % [A39]
+stock, and that wait is reported on its own when it is not small. Travel shrinks when the storage rule puts the most ordered % [A245]
+stock close to where it is needed, and grows when it puts it far from % [A47]
+the docks, so this is where demand and congestion-aware storage
+should show. Standing-still time grows with congestion. % [A179]
+
+% [APP] W_T against the edge estimate moved to app:measures
+
+\paragraph{Orders finished.} The number of orders finished per timestep is % [A56]
+reported next to the number of tasks finished per timestep, the throughput $\Lambda_T$ of the keep-up check. Tasks are not orders, % [A169]
+and a storage rule that splits more order lines over several shelves
+finishes more tasks without serving more customers.
+
+\paragraph{Lost units.} A fleet that falls behind can lose stock. Stock keeps arriving for the orders, but it is picked late, so the shelves fill up and some pallets fit on no shelf. Such a pallet is lost (Section~\ref{sec:pf:storagerule}), and a line that waited for it waits for a later one. The share of the arriving units that is lost is reported next to the served share. % [A245]
+
+\paragraph{Crowding.} Congestion is measured by how crowded the space
+around the agents was. Averaging the crowding~\nref{eq:congestion} over every agent and % [A179]
+every timestep gives one number for the run, the \emph{mean crowding}
+\begin{equation}
+  \bar\delta_T = \frac{1}{mT} \sum_{t=0}^{T-1} \sum_{i=1}^{m} \delta_i(t) .
+  \label{eq:crowding}
+\end{equation}
+
+% [A179]
+
+Crowding and standing-still time are read together. Crowding without standing still
+costs nothing, as with a line of agents that keeps moving. Crowding with
+standing still is congestion that costs time. % [A93] [A106] [A179]
+
+% [A269] Stalls and Locks moved here from How a condition is judged, they are measures of a jam. They point to the keep-up check, which comes after
+\paragraph{Stalls.} A fleet can also jam, so that for a stretch no agent % [A134] moved from sec:pf:measures [A147]
+finishes a task. The keep-up check looks only at the whole measured % [A147]
+window, so the jam is counted on its own as a stall. A stall is a % [A109] [A147]
+stretch after the warm-up in which no agent finishes a task for longer than
+a set length (Appendix~\ref{app:cal:stall}). It looks % [A147] [A118] [A179]
+at the whole fleet and not at one agent, because one agent often waits by
+plan, as under Token Passing, while a healthy fleet finishes tasks all the
+time. It is counted because it says something about the controller rather
+than about the load. The numbers of stalled runs are in Appendix~\ref{app:results:tests}. % [A147] [A118] [A179]
+
+\paragraph{Locks.} A seed locks when two agents on neighbouring vertices both stand still, % [A136]
+each holding its task, for 200 steps in a row. The threshold is set high on % [A136]
+purpose. The measure only watches and never stops a run, so two agents that % [A136]
+wait and then clear the way themselves do not count as a lock. It is set % [A136]
+from Token Passing, which never deadlocks in these warehouses. Its agents % [A136]
+wait at most 74 steps, at any fleet size, so that is how long normal waiting % [A136]
+lasts. The threshold is almost three times as long and was fixed before the % [A136]
+learned runs were counted. % [A136]
+A lock is not a stall. A stall needs the whole fleet to stop finishing % [A147]
+tasks, while a lock needs only two agents side by side, and the rest of the % [A147]
+fleet may keep working. The lock threshold is 200 steps at every fleet % [A147]
+size, while the stall length follows the load. % [A147]
+
+A lock is a symptom with several causes. The layout, a controller's choice % [A136]
+to wait and the queue behind the two agents all add to it, and the count % [A136]
+cannot tell them apart. Stops shorter than 200 steps are not counted as % [A136]
+locks and show up in the standing-still time instead. % [A136] [A245]
+
+\paragraph{Reported measures.} Two measures are reported next to the % [A50] [APP] moved to app:measures
+result. The mean service time of put-aways shows what demand and
+congestion-aware storage cost in agent time, since a rule that puts stock near the workstations
+can lengthen the put-aways. It is the mean of $\zeta_j$ over the put-aways % [A97]
+finished by $T$. The mean decision time $\kappa_T$ shows how long the controller % [A139] C1
+takes to decide. Write $\kappa(t)$ for the wall-clock time the decision of step $t$
+takes, the pairing of tasks and the choice of moves together.
+The \emph{mean decision time} $\kappa_T$ is the mean of $\kappa(t)$ over the
+steps, in seconds, as \citet{ma2017lifelong_mapf} report it. In the runs that time it, the steps timed are the last 1000 of a run of 3000, once the warehouse has filled, so the mean is over those 1000 steps there. Formally, % [A245]
+\begin{equation}
+  \kappa_T = \frac{1}{T}\sum_{t=0}^{T-1} \kappa(t) .
+  \label{eq:runtime}
+\end{equation}
+% [A221] the equation is back from Appendix C
+
+\section{How a condition is judged} % [A187]
+% [A269] Measuring a condition moved to the start of the section, it sets out the order of the steps that follow
+\paragraph{Measuring a condition.} A condition runs for $T$ timesteps under
+each evaluation seed, with the values in Table~\ref{tab:evalparams}. The
+keep-up check of \nref{eq:throughput} comes first, with the share % [A138]
+$f_{\mathrm{up}}$ set in Appendix~\ref{app:cal:load}. For the pairs in which both runs keep up under every seed, % [A110] [A179]
+the gain test of \nref{eq:rqformal} is applied, and the three parts of \nref{eq:split} with the standing-still part split into % [A169]
+overridden and chosen waits, crowding, the mean service % [A50] [A133]
+time of put-aways and decision time are reported next to it. Decision time % [A138] [A139] C1
+is reported because a learned controller is only of practical use if it
+decides fast enough. For the learned controllers, training time and % [A245]
+decision time are reported apart. Token Passing needs no training, and its
+decision time is what theirs is compared with. The backlog over the run is shown for the conditions in the main result, so a backlog that still grows is visible. % [A134] [A179]
+
+\paragraph{The keep-up check.} A fleet keeps up when it finishes tasks about as % [A49] [A176]
+fast as they are released. If it falls behind, unfinished tasks pile up,
+and an average over the finished ones no longer describes the run. This is
+the bounded service time that \citet{ma2017lifelong_mapf} require of a
+solved instance. The queue is the backlog
+$N_t = |\mathcal{Q}_t| + |\mathcal{B}_t| + |\mathcal{Z}^{\mathrm{wait}}_t|$, % [A39] [A115]
+the tasks released but not yet finished and the order lines still waiting % [A109]
+for stock. % [A109]
+
+Keeping up is a property of a run and not a limit on the choice of rule or
+controller. The check counts it as follows.
+
+Throughput is the number of tasks finished per timestep. It is the measure
+lifelong MAPF uses for warehouses \citep{li2021lifelong} and the pick rate
+that \citet{krnjaic2022warehouse_marl} optimise. The check compares what the fleet finishes with
+what was actually released in the run, not with the expected
+rate, because orders arrive at random and one seed releases more than % [A245]
+another.
+
+Picks and put-aways are checked separately, and a run must pass both. % [A47] [A59]
+Put-aways are work the fleet must keep up with, but there are far fewer
+of them than picks. Counted together, the picks could carry a run past the
+check while its put-aways fall behind. A storage rule that leaves put-aways
+waiting would then shorten the picks and still pass. Shipments count with % [A68]
+the picks, since both serve orders.
+
+Say a fleet has 100 picks released in the measured window and finishes 95 of them. Its served share is 0.95, which is above the threshold of 0.9 used here, so it keeps up on picks. A fleet that finishes 80 has a served share of 0.80 and does not.
+% [A269] worked example before the formula, the threshold 0.9 is set below
+
+Formally, write % [A96]
+$\mathcal{R}^{\mathrm{pick}}_T$ for the picks released in the measured
+window, with one for each order line from the window that still waits for
+stock at the horizon, and $\mathcal{D}^{\mathrm{pick}}_T$ for the picks finished in it,
+whenever they were released, and the same for put-aways. The served share
+of a kind is the number finished over the number released, and the run passes the
+\emph{keep-up check} if
+\begin{equation}
+  \frac{|\mathcal{D}^{\mathrm{pick}}_T|}{|\mathcal{R}^{\mathrm{pick}}_T|} \;\ge\; f_{\mathrm{up}}
+  \quad\text{and}\quad
+  \frac{|\mathcal{D}^{\mathrm{put}}_T|}{|\mathcal{R}^{\mathrm{put}}_T|} \;\ge\; f_{\mathrm{up}} ,
+  \label{eq:throughput}
+\end{equation}
+where the threshold $f_{\mathrm{up}}$ is set below 1, at 0.9 (Appendix~\ref{app:cal:load}). A fleet that keeps % [A111]
+up serves about all of its work, and the room below 1 keeps such a fleet
+from failing on an unlucky seed. The throughput $\Lambda_T$ counts the same % [A96]
+finished tasks, picks and put-aways together, per step after the warm-up.
+% [A221] the three paragraphs below are back from Appendix C (How the keep-up check counts), wording kept. The first repeats the paragraph above.
+The check \eqref{eq:throughput} counts every task the fleet finishes in the % [A96] [A134] moved from sec:pf:measures
+measured steps, also one released before them. A fleet that fell behind
+earlier still works through its older tasks, and that work is what shows
+whether the queue grows or holds. With 900 tasks released in the measured
+steps and 600 tasks finished in them, the share is two thirds and the queue
+grows by 300.
+
+A pick counts as released when its order arrives, also while its stock is
+not yet on a shelf. The order is work the fleet owes, and the backlog
+already counts it. Left out, a fleet whose put-aways fail would release
+almost no picks and seem to keep up. Such a fleet with 800 orders waiting
+for stock and 10 picks finished serves about one pick in eighty.
+
+The backlog at the horizon splits, like the check, into $N^{\mathrm{pick}}_T$ and % [A161] moved unchanged from sec:pf:measures [A245]
+$N^{\mathrm{put}}_T$, with the order lines still waiting for stock in
+$N^{\mathrm{pick}}_T$, and is reported next to the check.
+
+A run that does % [A115]
+not keep up is reported by its served share and is not compared on service
+time. The check looks at one finite horizon, % [A55]
+so passing it does not prove that the backlog stays bounded. % [A134] the backlog shown over the run and stalls moved to 5.Experiments [A179]
+
+% [A179]
+
+\paragraph{The gain test.} The experiments do not rank the nine pairs of a storage rule and a controller. % [A169] moved from sec:pf:measures
+The networks of the learned controllers are simple and were set once, so a ranking would say more about the networks than about storage.
+Each research question is one comparison, a rule against fixed storage under the same controller. The comparison is paired. Under one seed, fixed % [A133] moved from sec:pf:measures [A245]
+storage and the rule $F$ receive the same customer orders. The tasks can % [A55]
+still differ, because where a line is picked and how many tasks it splits
+into depend on where the stock is. That difference is part of what the
+storage rule does, so the gain in service time measures the storage rule
+under that controller. Formally, under seed $n$ let
+\begin{equation}
+  \mathrm{gain}_n = \bar\zeta_T^{(n)}(\mathrm{fixed}, \pi) - \bar\zeta_T^{(n)}(F, \pi) . % [A176]
+\end{equation}
+The rule $F$ shortens service time under $\pi$ if both runs keep up
+under every seed and
+\begin{equation}
+  \text{the 95\% confidence interval of the mean of } \mathrm{gain}_n
+  \text{ over seeds lies above } 0 .
+  \label{eq:rqformal}
+\end{equation}
+This \emph{gain test} is a paired $t$-test over seeds. RQ3, the effect of
+scale, is read on the served share. % [A276] F02
+% [A269] the mapping of the questions to comparisons is cut from the setup (author), this sentence now says the reason itself % [A142] [A245]
+
+Controllers are compared on the gain as a percentage of their mean % [A51]
+service time under fixed storage, the form in which storage studies report
+a gain \citep{WaubertdePuiseau2022DynamicSL}. A controller whose service is
+slow under fixed storage has more to save, so the gain in timesteps alone
+would favour the controller that routes worst. Formally, RQ1 compares
+\begin{equation}
+  100 \cdot \frac{\mathrm{gain}_n}{\bar\zeta^{(n)}_T(\mathrm{fixed}, \pi)} % [A176]
+  \label{eq:relgain}
+\end{equation}
+between controllers, with its 95\% interval over seeds as in
+\nref{eq:rqformal}. Every quantity is reported as a mean over evaluation % [A133]
+seeds with a 95\% confidence interval, as \citet{krnjaic2022warehouse_marl}
+report their pick rates.
+
+% [A262] moved here unchanged from the Implementation (Evaluation)
+\paragraph{Sampled play.} In the test the policy draws each move from its scores, as it did in training,
+because that is the policy PPO trained. Taking the move with the highest score
+would test a different controller.
+
+\paragraph{Warm-up and pairs.} A run starts with no tasks and the storage % [A142]
+rule has no demand to read yet, so its first steps are not typical. The % [A142]
+first $T_{\mathrm{warm}}=5000$ of the $T=10\,000$ steps are therefore left out. The 5000 steps that are measured hold 50 storage updates and 25 shifts of demand % [A142] [A179]
+(Appendix~\ref{app:horizon}). Under each rule the controller plays the % [A142]
+policy trained under that rule. A pair is then the same test seed played % [A142]
+by two policies. There is one training run per policy, so nothing is % [A142]
+averaged over training runs first. % [A142]
+
+% [A269] the sentence on the load sweep of Token Passing is cut, The load and Factors say it
+\paragraph{Run plan.} Token Passing plays the same 20 test seeds under each rule. % [A142] [A179]
+It sets the load at each size and shows that each warehouse can be served, and its gain at the other sizes is reported as that check, not as an answer to RQ3.
+% [A269] moved here from the cut mapping of the questions to comparisons, the first half of the sentence is changed to fit
+Twenty seeds give an interval on Token % [A142]
+Passing's gain of 3 to 6 points either side, far narrower than the gain. % [A142]
+
+% [A269] the section What was expected is cut (author), the hypotheses are not needed. The text is in MOVES_A265.md
+
+\end{document}

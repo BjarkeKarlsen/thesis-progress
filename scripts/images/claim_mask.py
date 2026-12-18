@@ -229,7 +229,7 @@ def main_cases():
     cases). The zones and the halo are in the Problem Formulation figure of the three controllers.
     Output claim_mask_cases.png. Run: python3 claim_mask.py cases"""
     A2, W2, V, W3, E3, U, D = (-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0), (0, -1), (0, 1)
-    fig, ax = plt.subplots(figsize=(8.2, 3.0))
+    fig, ax = plt.subplots(figsize=(4.6, 2.6))  # [A258] small, wrapped beside the text
     for (x0, y0), (x1, y1) in [(A2, W2), (W2, V), (V, W3), (W3, E3), (V, U), (V, D)]:
         ax.plot((x0, x1), (y0, y1), color=PG["edge"], lw=1.2, zorder=1)
     for p in (A2, W2, V, W3, E3, U, D):
@@ -260,8 +260,8 @@ def main_cases():
         Line2D([], [], marker="o", ls="", mfc="white", mec=ORANGE, mew=2.2, ms=9,
                label="has not chosen"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False,
-               fontsize=10.5, bbox_to_anchor=(0.5, 0.0), handletextpad=0.4, columnspacing=1.4)
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False,
+               fontsize=9.5, bbox_to_anchor=(0.5, 0.0), handletextpad=0.4, columnspacing=1.4)  # [A258] two lines
     path = os.path.join(OUT, "claim_mask_cases.png")
     fig.savefig(path, bbox_inches="tight", pad_inches=0.05)
     print("wrote", path)

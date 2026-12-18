@@ -1,0 +1,49 @@
+% One MAPD task (fig:mapdtask, Background). Colours as in the viewer: orange to a pickup, red to a delivery. [A249]
+% Build:  latexmk -pdf bg_mapd.tex, copy the pdf to thesis/Images/.
+\documentclass[border=2pt]{standalone}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{edgegrey}{HTML}{9AA5B1}
+\definecolor{nodegrey}{HTML}{5A6673}
+\definecolor{textgrey}{HTML}{43505C}
+\definecolor{agentred}{HTML}{C0392B}
+\definecolor{agentblue}{HTML}{2E6FAE}
+\definecolor{pickorange}{HTML}{E08A1E}
+\definecolor{workfill}{HTML}{FFD9B3}
+\definecolor{workedge}{HTML}{C9761A}
+\tikzset{
+  vtx/.style  = {circle, draw=nodegrey, thick, fill=white, minimum size=6mm, inner sep=0pt},
+  edg/.style  = {draw=edgegrey, line width=1.4pt},
+  ag/.style   = {circle, minimum size=3.6mm, inner sep=0pt},
+  lab/.style  = {font=\small, text=textgrey, inner sep=1.5pt},
+  arr/.style  = {-{Stealth[length=2.6mm]}, line width=1.3pt},
+}
+\begin{document}
+\begin{tikzpicture}
+  % aisle
+  \draw[edg] (0,0) -- (7,0);
+  \foreach \x in {0,1,...,7} {\node[vtx, minimum size=3.4mm] at (\x,0) {};}
+  % pickup place: a shelf
+  \draw[edg] (2,0) -- (2,1.1);
+  \node[draw=agentblue, thick, fill=white, minimum size=6.5mm, inner sep=0pt] (shelf) at (2,1.1) {};
+  \fill[agentblue!25] (1.855,0.965) rectangle (2.145,1.1);
+  \node[lab] at (2,1.75) {pickup place};
+  % delivery place: a workstation
+  \draw[edg] (6,0) -- (6,1.1);
+  \node[draw=workedge, thick, fill=workfill, minimum size=6.5mm, inner sep=0pt] (ws) at (6,1.1) {};
+  \node[lab] at (6,1.75) {delivery place};
+  % the agent and its two legs
+  \node[ag, fill=pickorange, minimum size=4.4mm] (a) at (0,0) {};
+  \node[lab, text=pickorange!85!black] at (0,-0.6) {$a_1$};
+  \draw[arr, pickorange, densely dashed] (0.25,-0.3) -- (1.75,-0.3);
+  \draw[arr, agentred] (2.25,-0.3) -- (5.75,-0.3);
+  \node[lab, text=pickorange!85!black] at (1,-0.85) {to the pickup};
+  \node[lab, text=agentred] at (4,-0.85) {then to the delivery};
+  % a new task arriving
+  \node[lab, draw=edgegrey, rounded corners=2pt, inner sep=3pt] (new) at (4,2.7) {new tasks keep arriving};
+  \draw[arr, edgegrey, line width=0.9pt] (4,2.35) -- (4,1.1);
+\end{tikzpicture}
+\end{document}

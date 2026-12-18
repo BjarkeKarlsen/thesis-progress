@@ -1,0 +1,34 @@
+# Prompt for the next session: the Implementation chapter
+
+ROLE
+You are editing the Implementation chapter (thesis/Chapters/4.Implementation.tex, Chapter 5 in the printed thesis) of a master's thesis in LaTeX, workspace /home/bjarkek/Documents/thesis. The Method chapter was reworked on 2026-12-16 (GAPS.md entry A258) so that it no longer repeats the Background and reads in a better order. Do the same for the Implementation. Do not apply anything to the real file until the author has read a diff PDF and said so.
+
+FIRST READ
+SESSION_CONTEXT.md, CLAUDE.md and AGENTS.md at the workspace root, thesis-progress/decisions/GAPS.md (entries A246 to A258, newest first), thesis/Chapters/3.Background.tex in full, thesis/Chapters/4.Method.tex in full (it is the merged version), then 4.Implementation.tex. Another session may edit the same files, so re-read a file before every edit and keep the other session's changes. The next free tag is in GAPS.md (A259 when this was written). Tag every edit with % [A<N>].
+
+WHAT THE IMPLEMENTATION SAYS, AND WHAT IT MUST NOT REPEAT
+The Method says HOW the problem is solved, the Implementation says how that is built (sizes, slots, settings, code). The Background already tells: policy, reward, PPO, actor and critic, shaping, MARL, shared policy, PRIMAL, zones, graphs, embeddings, message passing, receptive field, Token Passing and why it is the reference planner (sec:bg:tp). Describe each idea once. Where the Background or the Method tells an idea, the Implementation keeps one clause and a pointer, and a moved paragraph keeps its wording and its reasons.
+
+TASKS (in this order, one section at a time, proposal first)
+1. The Token Passing paragraph (sec:impl:reference): lighten it, its reasons are in the Background. Keep the implementation facts. Check the pointer to sec:bg:tp.
+2. The network section (sec:impl:network, The outputs): the Method now says only that the empty slots are padding which the action mask switches off, and that the move head and the wait head share a list of d_max + 1 slots. Put the explanation of the slots and the padding here, in the existing wording. The Method no longer defines the set U_i (the action space is defined in The game), check that nothing here relies on the old definition. Gloss ReLU and linear layer at first use, in one clause.
+3. Check every pointer into the Method. Labels kept: sec:method:choosing (now a second label on the centralised controller), sec:method:messages (now inside the decentralised controller), eq:mask (rewritten without U_i), eq:readout (the agent vector, no sign for joining vectors), fig:messages, fig:heads. The Method calls the two vertex networks the message function NBR_r and the update function UPD_r, and a message between vertices is not a message between agents. Use the same words.
+4. Check the words: robot or agent, vertex or position, window or field of view (the window is what the controller lets the agent read, the field of view is the decentralised window), embedding, summary (the pooled mean or the message mean, never a readout), receptive field (the old word reach is gone). One term for one idea.
+5. Remove what repeats the Background or the Method and say what is left in a list for the author. Do not move content to another chapter without asking.
+6. Run the checks of the skills auditing-thesis-definitions and reviewing-thesis-style on the chapter, and auditing-thesis-references for the labels.
+
+HOW TO WORK (this is how the Method pass was done)
+- Copy 4.Implementation.tex to thesis/Chapters/4.Implementation_tmp.tex and make every edit there with a small Python script that asserts each old text occurs exactly once. Keep the script in the scratchpad, not in the thesis.
+- Build only when no latexmk runs (pgrep -x pdflatex; pgrep -x latexmk; pgrep -x biber). Build the copy with: bash thesis/build.sh Chapters/4.Implementation_tmp.tex. Undefined references in a standalone chapter are labels of other chapters, ignore them, list the others.
+- Make the diff: latexdiff --math-markup=whole --graphics-markup=none --type=UNDERLINE --exclude-textcmd="section,subsection,subsubsection,label" 4.Implementation.tex 4.Implementation_tmp.tex > 4.Implementation_diff.tex, then in the diff file replace the DIFadd definition by plain green (\color[HTML]{1f7a3d}#1) and DIFdel by red struck (\color[HTML]{a03030}\sout{#1}), and build it. The author reads the diff PDF in thesis/pdf and says what to change.
+- After the author says merge: back up the real files to thesis-progress/archive/temp/before_A<N>_<date>/, copy the tmp file over the real one, delete the tmp and diff .tex files, run python3 thesis/tools/sync_xrefs.py --build if a label changed, build the whole thesis (bash thesis/build.sh), report the page count and undefined references. Log in GAPS.md with the next free tag and add a short NEWEST note to SESSION_CONTEXT.md. Do not commit and do not push, the author does that.
+- Figures: sources are in thesis-progress/scripts/images (matplotlib in the viewer style of base.py, or standalone TikZ), outputs in thesis-progress/scripts/Images, copied to thesis/Images. Use the Python of VS Code, /home/bjarkek/.venvs/rl/bin/python, from the workspace root. No text in a picture beyond short panel titles and the names the text uses. Every highlight gets its reason in the caption, caption 25 words or fewer. A narrow picture with a short caption is wrapped with \mywrapfig (see LATEX.md), drawn at its printed size so the fonts stay readable. Do not wrap next to a table, a heading or a page break. After building look at the pages as thumbnails (pdftoppm, montage) and fix any gap or overlap before you report.
+
+STYLE (CLAUDE.md, the author is strict)
+UK spelling. Short paragraphs, one idea each, the idea first. Words before equations, then "Formally,". No dashes, no colons or semicolons joining clauses, never the sign for joining vectors in text or formulas, no arrows in descriptions, no meta-commentary, never "this thesis". Say why before the symbol. Plain language, no unexplained jargon. Do not invent results, equations, values or citations. Never fetch or read a source the author names, only add it to references.bib and cite it. If a text and the code differ, the code decides (from 2026-11-18), report the difference.
+
+TALKING TO THE AUTHOR
+Short simple sentences. Explain every change in plain words before you make it. A "yes" in the middle of a discussion is not a go-ahead for something else. Ask one clear question when something is the author's to decide. Answer what is asked, give reasons and push back when you disagree. Say what you could not check.
+
+OUTPUT
+A numbered proposal per section (file, line, before, after, reason) or the tmp copy and the diff PDF, the open questions for the author, and nothing applied to the real file.

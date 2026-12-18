@@ -1,0 +1,81 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[normalem]{ulem}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\definecolor{newc}{HTML}{1B7F3B}
+\definecolor{cutc}{HTML}{B3261E}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\cut}[1]{{\color{cutc}\sout{#1}}}
+\newcommand{\where}[1]{\par\smallskip\noindent{\footnotesize\color{gray}#1}\par\nopagebreak\noindent}
+\newcommand{\ellip}{\textcolor{gray}{\dots}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\begin{document}
+
+{\Large\bfseries Five additions from Appendix H, checked for the reader}\\[0.2em]
+Review of 2026-12-16, second version. Nothing in the real chapters is changed. \new{Green is the new text.} \cut{Red struck is the text that goes.} Grey dots mean the paragraph goes on unchanged.
+
+I asked of each addition what the reader would miss without it. Some drafts of the first version were more than the reader needs, so they are cut here. The drafts are in \texttt{Chapters/5.ExperimentalSetup\_tmp.tex}, \texttt{5.Results\_tmp.tex} and \texttt{4.Implementation\_tmp.tex}, built with \texttt{build.sh}. Each place carries the tag \texttt{[A278]} and the item number.
+
+\section*{The verdict in one table}
+\begin{tabular}{@{}p{0.3cm}p{5.2cm}p{2.3cm}p{6.2cm}@{}}
+1 & Why two stages, and that test results prompted it & \textbf{Essential} & Without it the reader cannot judge whether the budget was tuned on the test seeds. Cut by a third from the first version. \\
+2 & What the long stage bought & Useful, small & One sentence. The range of the first-stage shares is cut, it says little across mixed rules. \\
+3 & What was not tuned & \textbf{Useful} & Gives the reader the limit on the comparison with Token Passing. Shortened. \\
+4 & KL penalty and value-loss cap & Weak & Most readers do not need it. One clause is kept because ``PPO'' alone is slightly untrue. \\
+5 & The machine of the decision times & Small & Shortened to one PC and the table. The model names are cut, the table has them. \\
+\end{tabular}
+
+\section*{What I need from you: three questions}
+\textbf{Q1.} Item 1 says plainly that the choice to train longer was made after seeing test results. Is the wording right, and should the Discussion, under ``The checkpoint'', say it too? That is where a reader looks for leakage.
+
+\textbf{Q2.} Item 3 changes the old clause ``the learning values from cited sources'' to name the four that are cited. Is that fine?
+
+\textbf{Q3.} After item 3, the three one-sentence subsections of Appendix H (layers, widths, PPO values) repeat the Setup. Shorten them? Appendix B points to all three labels, so the labels stay.
+
+\section*{1. Why training has two stages. Essential}
+\where{Setup, ``Two stages'', end of the paragraph.}
+\textbf{Reader check.} The reader of the Results sees the 16\,000-step episodes and the 2 million steps and asks why. The Setup gave only a half reason (the episodes are longer than an evaluation run). The reader also needs to know the budget was not picked by looking at the test seeds, and the pilot was. Cut from the first version: ``no policy had a budget of its own'', which the paragraph's first sentence already says (``the same for every controller and storage rule'').
+
+\ellip\ validation that chooses the checkpoint. \cut{How the two stages were chosen is in Appendix~H.}
+
+\new{The second stage was added after the first-stage policies fell behind in the tests at 16 agents. A pilot on one controller, the decentralised controller with messages under fixed storage, found two causes. The training episodes were too short, because the first-stage policy broke down later than an episode of 2000 steps reaches. The budget was also too small, because a second run from its weights kept learning. The pilot changed both at once, so it cannot say which helped more.}
+
+\new{The gain of the pilot was read on the test seeds, so the choice to train longer was made after seeing test results. The numbers are in Appendix~H.}
+
+\section*{2. What the long stage bought. Useful, small}
+\where{Results, paragraph Training, after ``So not every run has settled within the budget.''}
+\textbf{Reader check.} The reader sees the long stage and wonders whether it mattered. One sentence answers. Cut from the first version: ``the twelve policies served 0.12 to 0.69 after the first stage'', which mixes all rules and tells the reader little. The range 0.10 to 0.44 is read from the rounded Table~H.3 and may move by 0.01.
+
+\new{Every policy serves more of the work after the long stage than after the first, by 0.10 to 0.44 on the 20 test seeds (Table~H.3).}
+
+\section*{3. What was not tuned. Useful}
+\where{Setup, paragraph Values, the end.}
+\textbf{Reader check.} A reader who sees the learned arms behind Token Passing asks whether the network or the PPO values are to blame. The Setup said every controller trains with the same values, but not that they were never tuned. This is the limit on the comparison. Cut from the first version: ``and no run was made to say how much'', which ``not tuned'' already says, and the long phrase on the widths.
+
+\ellip\ The storage values come from sweeps of Token Passing, \cut{the learning values from cited sources,}\new{the learning rate, the clipping value, the GAE parameter and the discount from cited sources,} and the reward weights are set without a test (Appendix~B).
+
+\new{The other learning values have no source and were not tuned. They are the number of message passing layers (2), the width of 32, and the epochs per update, the minibatch size and the entropy coefficient of PPO. A controller that falls behind Token Passing may do so in part because of these values.}
+
+\section*{4. The KL penalty and the value-loss cap. Weak}
+\where{Implementation, ``Learning'', first sentence.}
+\textbf{Reader check.} I argued before that the Implementation should say this. Looking again, a reader follows the thesis without it, and Appendix B already lists both values with their source. The first version added four sentences, which was too much. It is cut to one clause. I keep the clause because ``PPO'' with no qualifier is not quite true, and a reader who knows PPO would notice. If you think even that is noise, drop the item, nothing else depends on it.
+
+Training uses PPO from RLlib on its programming interface\new{, with the KL penalty and the cap on the value loss that the library adds by default (Appendix~B)}. The network is registered as an RLlib module.
+
+\section*{5. The machine of the decision times. Small}
+\where{Results, ``What it costs'', second paragraph.}
+\textbf{Reader check.} The reader sees ``a GPU and a CPU'' and cannot tell whether it is one machine. ``One PC'' and the table answers that. The model names are cut, a reader gains little from them and the table has them. The Implementation already says decision time was timed on the PC, but a Results reader does not look there.
+
+\ellip\ in 21~ms against 78~ms. \new{The timing runs were made on one PC (Table~H.1).} The learned controllers run on \cut{a}\new{its} GPU and Token Passing on \cut{a}\new{its} CPU, so this compares two kinds of machine and not only two planners. The gap grows with the fleet.
+
+\section*{What stays in Appendix H, and why}
+The comparison with the PPO paper, the checkpoint spacing, Tables H.1 and H.2, the training curves, PPO health and the training hours. A reader of the main text can follow the argument and trust the numbers without them. The appendix holds them for a reader who checks or reproduces. The Conclusion's GPU and CPU sentence is left alone.
+
+\end{document}

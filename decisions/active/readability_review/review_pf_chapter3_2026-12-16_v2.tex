@@ -1,0 +1,123 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f7a3d}
+\definecolor{oldc}{HTML}{a03030}
+\definecolor{samec}{HTML}{808080}
+\newcommand{\old}[1]{\textcolor{oldc}{\sout{#1}}}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\same}[1]{\textcolor{samec}{#1}}
+\newcommand{\om}[1]{\textcolor{oldc}{\ensuremath{#1}}}
+\newcommand{\R}[1]{\textcolor{newc}{\textsf{\small[ref: \detokenize{#1}]}}}
+\newcommand{\C}[1]{\textcolor{newc}{\textsf{\small[cite: \detokenize{#1}]}}}
+\newcommand{\citet}[1]{[\detokenize{#1}]}
+\newcommand{\citep}[1]{[\detokenize{#1}]}
+\newcommand{\where}[1]{\par\noindent{\small\textcolor{samec}{\textsf{#1}}}\par}
+\title{Chapter 3, Problem Formulation: proposed edits, version 2}
+\date{16 December 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{What changed since version 1}
+\new{Green} is new text, \old{red and struck out} is old text that goes, \same{grey} stays. Nothing is applied to the thesis. Only the parts you commented on are shown again.
+\begin{center}\small
+\begin{tabular}{@{}p{0.22\linewidth}p{0.70\linewidth}@{}}
+\toprule
+Edit & Status \\ \midrule
+E0 chapter opening & \textbf{Rewritten.} The numbered decisions are gone. \\
+E1 3.1 The warehouse & \textbf{Rewritten.} The cut text is placed in the Background, and the reason for each assumption stays in the chapter. \\
+E2 3.2 agent movement & Approved. \\
+E3 3.2.1 Conflict resolution & \textbf{First paragraph rewritten.} The rest is as in version 1. \\
+E4 cycles & Open, see the questions. \\
+E5 3.4 and 3.5 & Kept. A mapping is added at the start of 3.6 (new E5b). \\
+E6 3.6.1 The storage rule & Approved, except the paragraph \emph{Inputs of a storage rule}, which is \textbf{rewritten}. \\
+E7 to E11 & As in version 1. \\
+Part B & As in version 1, except that B1 (Method 4.1) is \textbf{dropped}, see E6. A new B12 is the Background. \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{E0. The chapter opening}
+\where{Lines 9 to 28 of 3.ProblemFormulation.tex. The first paragraph and the first lines of the second stay. The paragraph that named ``decision 1'' in version 1 is gone. The two layers are told in words, and the reader is sent back to the Introduction, where they are defined.}
+
+\same{This chapter states the problem, apart from any way of solving it. It describes the warehouse, the orders and the stock, the tasks, who decides and what each decision may see, and how a run is measured.}
+
+\same{Robots carry goods between shelves and workstations while customer orders keep arriving. Three decisions run the warehouse. Storage assignment chooses the shelf for each incoming unit. Task assignment chooses which robot fetches each ordered unit. Path finding chooses every robot's next move so that no two collide. From here on a robot is called an agent.}
+
+\old{The first is the dynamic storage location assignment problem and the other two together are multi-agent pickup and delivery (see the Background). Here they form one problem.}
+
+\new{Storage assignment is the storage layer of the Introduction. Task assignment and path finding are its transport layer. Studied apart, storage assignment is the Dynamic Storage Location Assignment Problem (DSLAP) and the other two together are Multi-Agent Pickup and Delivery (MAPD). Here they form one problem.}
+
+\same{Storage runs on a much slower clock than the other two. A storage rule updates now and then, and between updates tasks are assigned and a controller moves the agents.} \new{The stock must fit on the shelves, no two agents may collide, and a pick may only take stock that is on its shelf.} \same{The storage rule and the controller are what is decided. What is measured is the time a customer order takes, from its release until it leaves at a dock.} \new{A run is one simulated episode of $T$ steps (Section \R{sec:pf:measures}).}
+
+\where{The repair of the swallowed comment is as in version 1. The acronym list row for DSLAP is capitalised.}
+
+\subsection*{E1. 3.1 The warehouse}
+\where{Two changes. First, the reason for each assumption stays in the chapter, in one clause. Second, the cut text is placed in the Background (B12 below). The Background already says that Token Passing needs a well-formed instance, that well-formed does not imply every place can reach every other, and that van Knippenberg et al.\ assume every vertex can reach every other. What it did not say, and now does, is that their edges carry a cost and that unit cost is the simple case.}
+
+\same{The numbers are only used to break ties, for example between two shelves that are equally near.}
+
+\old{Every move takes one timestep. An edge may carry a cost $c(v,w)$, as in \citet{vanKnippenberg2021}. Every generated warehouse sets it to 1, so a distance counts moves and is also a number of timesteps.}
+
+\old{The travel cost between two positions is the cost of the shortest route between them, following the one-way aisles. It is written $d_G(v,w)$.}
+
+\new{Every move takes one step, because the model has no physical motion (Section \R{sec:pf:scope}). Edges with their own costs, as in the Background, Earlier systems, van Knippenberg et al., are not needed. The \emph{travel cost} between two vertices is the number of moves on the shortest route between them, following the one-way aisles. It is written $d_G(v,w)$.}
+
+\old{Some methods for MAPD can promise to finish every task only if the warehouse is well-formed in the sense of \citet{ma2017lifelong_mapf}. Every generated warehouse is well-formed (Appendix [ref: app:wellformed]). A well-formed warehouse also lets every position reach every other, the condition \citet{vanKnippenberg2021} ask for.}
+
+\new{The model assumes the warehouse is well-formed, the condition under which Token Passing, the reference planner, can promise to finish every task (the Background, Earlier systems, Token Passing). The model also requires that every vertex can reach every other, as in \C{vanKnippenberg2021}, so that every task can be reached from where an agent stands.}
+
+\where{``Appendix D shows complete warehouses'' and ``every generated warehouse is well-formed'' are cut as in version 1, the second one stands in the Implementation. The notation table loses the row for $c(v,w)$.}
+
+\subsection*{E3. 3.2.1 Conflict resolution, first paragraph}
+\where{The old opening used ``chosen'' and ``controller'' before the reader has met a controller (3.6). The new opening says only what the reader already knows from 3.2, that agents choose a move each step, and it says what is checked in plain words. The words ``controller'' and ``how the agents choose'' come back in 3.6.}
+
+\old{Both rules are hard limits. The environment enforces them at every step, after the agents have chosen and in the same way for every controller. When two chosen moves would break a rule, one of the agents waits instead. This mechanism is called conflict resolution. It belongs to the environment, not to a controller.}
+
+\new{Both rules are hard limits. Agents choose their moves, but a chosen move is carried out only if it keeps both rules. At every step the environment checks the chosen moves. When two of them would break a rule, one of the agents waits instead. This check is called \emph{conflict resolution}. It is the same however the agents choose their moves.}
+
+\where{The second paragraph of 3.2.1 (followers, one waits, the priority order, cycles, no collision) is as in version 1.}
+
+\subsection*{E5b. 3.6 Who decides, the opening}
+\where{You asked whether the layers need a mapping where the decisions are listed. 3.4 now says ``the transport layer'', and the opening says what the two layers are. The mapping to the three decisions of 3.6 is one sentence here. Lines 573 to 577.}
+
+\same{Three decisions are made.} \new{They are the three of the chapter opening.} \same{The storage rule decides where new stock goes, once per storage period.} \new{It is the storage layer.} \same{Task assignment gives each waiting task to a free agent, by one fixed rule, the same in every run. It is not compared. The controller decides how the agents move, at every step.} \new{Task assignment and the controller together are the transport layer.} \same{There are three controllers, and they differ in how much each decision covers. Table \R{tab:decisions} sets the three decisions side by side.}
+
+\where{3.4 stays as in version 1 (``Orders and stock create the tasks. The tasks are the input of the transport layer, which decides how agents move''). It reads well, because the opening has already named the two layers.}
+
+\subsection*{E6b. 3.6.1 Inputs of a storage rule}
+\where{Version 1 asked the reader to take two symbols and a forward pointer on trust. The new paragraph goes in the order the reader needs. It says what a rule can see in plain words, then names the two numbers, then says who uses which. The two paragraphs that define the numbers in words stay where they are, with their wording. So the Problem Formulation points back only, and the Method (4.1) is not changed. B1 of version 1 is dropped.}
+
+\old{A storage rule sees only the past. It sees how often each SKU has been ordered, $\hat\rho^{\mathrm{pick}}_t$, and how long picks from each shelf have stood still, $\hat\omega_t$ (both defined in Section [ref: sec:method:storage], and the rules in Table [ref: tab:rulerank]). Fixed storage uses the first only for pallets that do not fit on their home shelf, demand storage uses it for every pallet, and congestion-aware storage uses both.}
+
+\new{A storage rule can only use what has already happened. It sees two things. The first is how often each SKU has been ordered lately, and the second is how long picks from each shelf have lately stood still, for example because other agents were in the way. Both are averages over recent steps. They are written $\hat\rho^{\mathrm{pick}}_t(k)$ for SKU $k$ and $\hat\omega_t(v_{\mathrm{str}})$ for shelf $v_{\mathrm{str}}$, and the next two paragraphs say how each is counted. The three rules use them differently. Fixed storage keeps each SKU on its home shelf and looks at the first number only for a pallet that does not fit there. Demand storage looks at it for every pallet. Congestion-aware storage looks at both.}
+
+\same{The order estimate is the average number of order lines of SKU $k$ per step over the last storage period. Order lines are counted and not units, because an order line is one pick, so the count says how often a shelf is visited.}
+
+\same{The standing-still estimate is the average number of steps that picks from shelf $v_{\mathrm{str}}$ stood still, from their assignment to their delivery, over the picks that finished in the last few storage periods. [\ldots]}
+
+\where{The names ``order estimate'' and ``standing-still estimate'' are the ones in the Terminology table. The Method calls the first one the pick rate, which is a second name for one idea. That is a clash that already exists, so I do not touch it here. Question 2 asks about it.}
+
+\subsection*{B12. The Background, where the cut text goes}
+\where{Two additions, both short, both in the Background's own voice with no sentence about the thesis. The text of the Background around them is not changed.}
+
+\textbf{Multi-Agent Path Finding, first paragraph}, after ``in each step every agent either waits or moves along one edge \citep{stern2019mapf}.''
+
+\new{Edges may carry a cost, and in the simplest case every move takes one step and costs one.}
+
+\textbf{Earlier systems, van Knippenberg et al.}, after ``They solve MAPF on directed graphs, with time windows on when each task may start and end.''
+
+\new{Their edges carry a cost.}
+
+\where{Please check the first against Stern et al.\ before it goes in. I wrote it from the general form of the problem and I have not re-read their text. The second repeats what the thesis text had said, ``an edge may carry a cost $c(v,w)$, as in van Knippenberg et al.'', so it is the author's own earlier reading of that paper.}
+
+\section*{Questions}
+\begin{enumerate}
+  \item The chapter opening of E0 keeps the old two paragraphs and changes only the one that named the problems. Is that smooth enough, or do you want the three decisions told in a different order or in other words?
+  \item In E6b the name clash ``order estimate'' (Problem Formulation, Terminology) against ``pick rate'' (Method 4.1) stays. Rename one of them now, or leave it?
+  \item E7 to E11 and Part B (except B1) are as in version 1. I read ``the rest is approved'' as covering them. Is that right?
+  \item The cycle question (E4) and the Method 4.3.5 repair are still open from version 1.
+\end{enumerate}
+\end{document}

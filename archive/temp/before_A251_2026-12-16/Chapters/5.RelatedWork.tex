@@ -1,0 +1,137 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+% [A249] Related Work is a chapter of its own again, after the Experiments and before the Discussion (author, 2026-12-15),
+% so that the Discussion can look back at it. It was the second section of Background and Related Work [A247].
+% The earlier systems that the later chapters build on (Token Passing, PRIMAL, van Knippenberg et al., Pham et al.,
+% Krnjaic et al.) are told in the Background as they are. What stays here is the rest of the work and every comparison
+% with the thesis, the wording of both kept. The two comparison paragraphs come from the Discussion (Relation to earlier work).
+\chapter{Related Work}
+\label{sec:related}
+This chapter reads the thesis against earlier work. The systems that the thesis builds on are
+told as they are in Chapter~\ref{sec:bgrw}. Here each system is read against the thesis, what it found
+and what it leaves fixed. Together they are the ground for the claim of the Introduction that,
+to our knowledge, no earlier work lets the traffic of robots that react to each other change where
+stock is kept.
+
+\section{Storage and integrated warehouse planning}
+\label{sec:rw:storage}
+Earlier storage papers differ in what they let change and what they keep % [A48]
+fixed. The work falls in three groups. The first solves storage together with the
+route of one picker. The second learns the storage rule from demand. The last studies
+robotic warehouses in which robots carry shelves to pickers.
+
+\citet{silva2020integrating} solve storage locations and picking routes as one
+problem. Even small instances are hard to solve exactly, so they use a
+variable neighbourhood search, which improves on common storage policies.
+Their routes, though, are tours for a single picker, planned once per batch of
+orders. They are not robots that react to each other, and no robot's route
+changes the cost another one faces.
+
+\citet{WaubertdePuiseau2022DynamicSL} learn where arriving goods go with deep
+reinforcement learning, trained on a year of one warehouse's data. The learned
+rule cuts transport cost by 6.3\% against the warehouse's own ABC rule. It
+reacts to demand, not to measured traffic, so its storage follows \emph{what}
+is ordered and not \emph{how crowded} it is to fetch it.
+
+The third group is the robotic mobile fulfilment systems, known from Kiva, in
+which robots carry whole shelves to pickers. \citet{weidinger2018kiva} decide
+where to park a rack while orders are processed. They solve it as a
+scheduling problem and find that the rules of picker-to-parts warehouses, such
+as random and dedicated storage, leave large gaps, while rules adapted to Kiva
+warehouses come close to the best result. \citet{merschformann2019rmfs}
+compare simple decision rules for assigning orders, choosing shelves and
+storing them, in a simulation with realistic robot movement. Rules for
+assigning orders matter a lot for throughput, and the storage rules matter
+little. In both, storage follows how racks are used, but the robots' traffic
+and the crowding it causes are not read back into the storage decision, and
+routing is not a learned controller.
+
+\section{Lifelong MAPD solvers}
+\label{sec:rw:mapf}
+Token Passing, told in Section~\ref{sec:bg:tp}, is one planned solver. Two later
+methods scale further. LNS-PBS~\citep{xu2022lnspbs} gives each agent
+a sequence of tasks. Large Neighbourhood Search keeps improving the sequences
+and Priority-Based Search plans the paths. It finishes every task on
+well-formed instances and does better than the centralised method of
+\citet{ma2017lifelong_mapf}, and a faster version drops that promise and
+scales to thousands of agents and tasks in a large warehouse.
+Rolling-Horizon Collision Resolution (RHCR)~\citep{li2021lifelong} scales to
+warehouse size in another way. It plans only the next few steps and plans
+again often.
+
+In all of these, tasks come from outside the planner, so where a pickup
+happens is fixed before planning starts. LNS-PBS
+and RHCR scale further than the Token Passing that the thesis uses
+(Section~\ref{sec:bg:tp}), so a stronger classic planner exists.
+Section~\ref{sec:exp:setup} says what that means for the comparison. % [A249] the reasons for choosing Token Passing are in the Background (Earlier systems the thesis builds on)
+
+\section{Learning-based multi-agent routing}
+\label{sec:rw:learning-routing}
+Learned routing replaces the planner with a policy trained by reinforcement
+learning, often with help from a planner to copy. PRIMAL, told in
+Section~\ref{sec:bg:earlier}, is one example.
+
+SePar~\citep{zhao2025separ} solves MAPD in warehouses. Its agents decide one
+after another with a Transformer, so each knows what the agents before it
+chose without sending messages. It beats earlier learned methods, although its
+authors find that in warehouse maps it also needs to learn by copying a
+planner.
+
+In the warehouse of \citet{krnjaic2022warehouse_marl}, told in
+Section~\ref{sec:bg:earlier}, a manager gives each worker a zone. The section-based controller of this thesis
+(Section~\ref{sec:method:sectionbased}, The section-based controller) keeps the zones but fixes them in
+advance. It has no learned manager.
+
+\citet{lau2022mapd_mapf_marl} survey MAPF, MARL and their warehouse uses.
+Storage is not part of their survey. In their own warehouse experiments each
+new pickup place is drawn at random, so no part of the system decides where
+it is.
+
+\section{Graph policies and messages between agents}
+\label{sec:rw:comm-decentral}
+% [A179] cut: opening that names the two kinds of graph again
+\paragraph{A GNN over places.}
+The pickup places of \citet{vanKnippenberg2021}, told in Section~\ref{sec:bg:earlier}, are fixed by the problem instance. % [A249] the clause was in their description
+
+\paragraph{The network against van Knippenberg et al.} % [A246] moved from the Method (Score the moves), the wording kept, the opening sentence and the words that said here are changed so that it stands in this chapter, [A249] moved here from the Discussion (Relation to earlier work)
+The network of the learned controllers differs from that of \citet{vanKnippenberg2021} in several ways. Their agents
+learn a value for each action with a deep Q-network, and the policy of the thesis is
+trained with PPO. They turn an invalid move into a penalised wait, and in the thesis
+the mask removes it. The mask follows PRIMAL % [A143]
+\citep{sartoretti2019primal}, which samples only valid moves in training
+because that trained more stably than a penalty. Their output layer gives
+all move values at once, and in the thesis each move is scored by the vertex it leads
+to, by \nref{eq:edgescore}. A collision ends their episode with a penalty, and % [A108]
+in the thesis conflict resolution turns it into a wait. The step costs are theirs. % [A221] moved here from Appendix C, wording kept (author, 2026-12-08)
+Their graph convolution \citep{kipf2017gcn} weighs each neighbour by the degrees of the two vertices. In the thesis $\mathrm{NBR}_r$ and $\mathrm{UPD}_r$ are learned instead, so a neighbour can be weighed by its features, for example by whether an agent stands on it. % [A246] moved from the Method (Update from neighbours), the wording kept except for the words that said here
+
+\paragraph{A GNN over agents.}
+Four methods let agents send each other messages. % [A14]
+\citet{li2020gnn_mrpp} pair an image network, which reads each robot's local
+view, with a GNN that passes what it found between nearby robots. They train it
+by copying an expert planner, and it comes close to that planner while running
+on larger maps and teams than it was trained on. MAGAT~\citep{li2021magat}
+extends this network with attention, so each robot weighs the messages it
+receives, and it also does well on problems 100 times larger than those it was
+trained on. DHC~\citep{ma2021dhc} trains an agent network with Deep Q-learning
+instead of copying a planner. Agents share what they see through graph
+convolution, and each is guided by several possible shortest paths to its goal.
+PICO~\citep{li2022pico} learns what agents send each other. Each agent's
+network has a separate message output, computed from its own observation and
+trained together with the policy. PICO adds a second learned part, a priority
+for each agent, copied from a classic planner. The priorities decide who talks
+to whom, and agents with high priority become the centres of groups that
+collect their members' messages and send them back out.
+
+\citet{pham2024optimizingcrowdawaremultiagentpath}, told in Section~\ref{sec:bg:earlier}, are the closest to this % [A101] [A249] the claim was in their description
+thesis, because they use messages and reward agents for avoiding crowds.
+
+\paragraph{The messages against Pham and Bera.} % [A246] moved from the Method (Messages between agents), the wording kept except for the words that said here, [A249] moved here from the Discussion (Relation to earlier work)
+In the thesis each agent's message is its own final vertex embedding, as in the crowd-aware planner of \citet{pham2024optimizingcrowdawaremultiagentpath}, where the final states of the agents in view are averaged and joined with the agent's own state. The communication graph is unweighted and directed, where theirs weighs agents by distance.
+
+% [APP] Transformer based approaches moved to Future work (sec:future)
+
+\end{document}

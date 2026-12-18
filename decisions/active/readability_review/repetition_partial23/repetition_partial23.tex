@@ -1,0 +1,295 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[normalem]{ulem}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\definecolor{newc}{HTML}{1B7F3B}
+\definecolor{cutc}{HTML}{B3261E}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\cut}[1]{{\color{cutc}\sout{#1}}}
+\newcommand{\where}[1]{\par\smallskip\noindent{\footnotesize\color{gray}#1}\par\nopagebreak\noindent}
+\newcommand{\ellip}{\textcolor{gray}{\dots}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\begin{document}
+
+{\Large\bfseries Repetition check, partials 2 and 3: the cuts}\\[0.2em]
+Review of 2026-12-16. Findings F28 to F52 of check 02. Nothing in the thesis is changed. \new{Green is the new text.} \cut{Red struck is the text that goes.} Grey dots mean the sentence goes on unchanged.
+
+\section*{What I need from you: four questions}
+
+\subsection*{Q1. The same-values sentence (F41)}
+\textbf{In simple words.} Four places say ``every controller trains with the same values''. They are the Setup and Appendices B, G and H. Only Appendix H says \emph{why} it matters, and the Setup does not.
+
+\textbf{What I propose.} The thesis holds the reason, so I move it into the Setup, word for word. Each appendix then keeps one short clause and points to the Setup. It follows your rule that the thesis holds the decision and the appendix holds the detail.
+
+\textbf{The cost.} An appendix paper no longer explains this on its own. A reader of the separate appendix PDF must follow the pointer.
+
+\textbf{Your answer.} Yes, or keep the reason in each appendix. The diff is under F41.
+
+\subsection*{Q2. The chapter opening is told again (F35)}
+\textbf{In simple words.} The Problem Formulation opening names the three decisions. The ``Who decides'' section names them again. The Method opening names them a third time. Three sentences can go.
+
+\textbf{What I propose.} Cut these three, and keep the table of the three deciders. The table is the one place that says what each decider sees.
+\begin{itemize}
+\item Problem Formulation, opening: \cut{The storage rule and the controller are what is decided. What is measured is the time a customer order takes, from its release until it leaves at a dock.} The last section of the chapter says it.
+\item Problem Formulation, Who decides: \cut{The chapter opening named three decisions, and each has its own decider.} \new{Each decision has its own decider.}
+\item Method, opening: \cut{The Problem Formulation describes the warehouse as a simulated environment. It names three decisions, where the stock goes, which agent takes a task and how the agents move, and says what each may see and how a run is measured. It does not say how they are made. This chapter designs them.} \new{The Problem Formulation names three decisions. This chapter designs them.}
+\end{itemize}
+\textbf{Your answer.} Yes to the three cuts. And do you want the table kept (my advice) or cut?
+
+\subsection*{Q3. The reasons for the reorder counter (F40)}
+\textbf{In simple words.} The Problem Formulation should say what the model is. In ``How many pallets arrive'' it also argues why the warehouse reorders by a counter. That argument is a design reason, not a definition.
+
+\textbf{What I propose.} Keep the counter, the formula, the tea example and the citation in the Problem Formulation. Move the two reason passages to the Setup, under the orders, with the wording unchanged. The other reasons in the Problem Formulation are one clause each and stay.
+\begin{itemize}
+\item Moves: ``This keeps the shelves stocked over a long run. A SKU that is ordered more gets more pallets. A fixed amount per period would not follow the orders. It would overflow the shelves of the SKUs that sell less and leave the others short.''
+\item Moves: ``This keeps the stock of a SKU about level on average.''
+\end{itemize}
+\textbf{Your answer.} Move them, or leave all of it in the Problem Formulation. (The Setup place is my guess. Tell me if the reasons belong elsewhere.)
+
+\subsection*{Q4. The Method opening (F52)}
+\textbf{In simple words.} The Method opens with four short paragraphs before any design. The last one lists the sections that follow, and the reader sees the headings anyway.
+
+\textbf{What I propose.} Keep the aim paragraph. Shorten the route paragraph but keep the one thing the headings do not say, that the policy and network come first and are shared, and the three controllers come after.
+
+\noindent\cut{The chapter follows the three decisions in the order a task meets them. It starts with the storage rule, which decides where new stock goes. It then turns to the task assignment, which gives each waiting task to a free agent. Last comes the learned controller, which decides how the agents move. It is built from the policy, what an agent sees and the network that scores its moves, then how the agents of one decision choose and the three controllers. The chapter ends with the reward and the training.}
+\new{The chapter follows the three decisions in the order a task meets them. For the controller it first builds the policy and the network that all three controllers share, then the three controllers themselves. It ends with the reward and the training.}
+
+\textbf{Your answer.} Yes or no.
+
+\section*{The rule I used}
+The thesis holds the decisions and the reasons for them. The appendices hold the detail and point back. When a sentence is said in the thesis and again in an appendix, the thesis copy stays and the appendix copy becomes a pointer or goes. Where the report named an appendix as the home, I checked that it is only detail (the machine, the padding, the exact seed counts).
+
+Not shown: F50 and F51 (nits, the merge note says to drop them first). F47 is shown only where it changes a sentence. The Implementation line on the validation episode length (F45) stays, because the Setup does not say it. The 0.25 against 0.26 difference in the Discussion is a correctness item for check 01.
+
+\newpage
+\section*{The cuts, finding by finding}
+
+% ------------------------------------------------------------------
+\subsection*{F28. What the thesis takes from each earlier system}
+\emph{Why.} The Background already says it once. The Method and Related Work say it again, in the same words.
+
+\where{Method, The crowding (line 382)}
+The agent reads it as an input, so that it can avoid a crowded area before it is stuck in one. \cut{It adapts the crowd density of Pham and Bera, without its threshold.} Figure shows it on a small graph \new{(Background, Showing congestion to an agent)}.
+
+\where{Method, Messages between agents (line 788)}
+It is the sender's own embedding, the one the network already builds for that agent\cut{, as in the crowd-aware planner of Pham and Bera}\new{\ (Background, Messages between agents)}.
+
+\where{Method, What is learned (line 1031)}
+\ellip{} the sample is credited with the mean reward of a group of agents \new{(Background, A decentralised policy)}. \cut{This is the joint reward of PRIMAL, which lets an agent gain from helping the others (Section, Multi-agent learning).}
+
+\where{Background, Messages between agents (lines 319 to 321)}
+\ellip{} and their agents also have a memory. \cut{The decentralised controller sends messages in the same way. A message is the sender's own final embedding, and messages are learned together with the rest of the network, so that the error at the receiver reaches the sender.} The thesis takes no memory from them\new{, and its messages are told in the Method (Messages between agents)}.
+
+\where{Problem Formulation (lines 70 and 71), see F39}
+
+% ------------------------------------------------------------------
+\subsection*{F29. The reason for the crowd density}
+\where{Method, The agent vector (lines 545 and 546)}
+The crowding is one number for the agent and belongs to no vertex, so it joins here and is not a vertex feature. \cut{With it the network can route around a crowd before an agent gets stuck in it. Pham and Bera give this reason for their crowd-density feature.}
+
+% ------------------------------------------------------------------
+\subsection*{F30. The receptive field}
+\emph{Why.} The Background defines it. The Method defines it again with the same sentence.
+
+\where{Method, Update from neighbours (line 452)}
+\cut{Each layer lets information travel one edge, so after $L$ layers a vertex has heard from vertices up to $L$ edges away. This distance is the receptive field of the network. It depends only on $L$.} \new{The receptive field of the network (Background, Graph neural networks) is $L$ edges.} The controller decides something different, the window. \ellip{}
+
+% ------------------------------------------------------------------
+\subsection*{F31. Related Work copies two sentences}
+\where{Related Work (lines 105 to 107)}
+The mask follows PRIMAL \new{(Background, A decentralised policy)}\cut{, which samples only valid moves in training because that trained more stably than a penalty}.
+
+\where{Related Work (line 111)}
+Their graph convolution weighs each neighbour by the degrees of the two vertices. In the thesis $\mathrm{NBR}_r$ and $\mathrm{UPD}_r$ are learned instead\cut{, so a neighbour can be weighed by its features, for example by whether an agent stands on it}\new{\ (Method, Update from neighbours)}.
+
+% ------------------------------------------------------------------
+\subsection*{F32. Task assignment is one fixed rule}
+\emph{Why.} The Problem Formulation says it three times. The Method gives the rule and the reason.
+
+\where{Problem Formulation, Who decides (lines 513 and 514)}
+Task assignment gives each waiting task to a free agent, by one fixed rule\cut{, the same in every run. It is not compared.}\new{\ (Method, Task assignment).}
+
+\where{Problem Formulation, table of the three decisions (line 529)}
+Which free agent takes each waiting task. Fixed\cut{, the same in every run}.
+
+\where{Problem Formulation, The controllers (lines 618 to 621)}
+\cut{Which agent takes which task is not its decision.} Task assignment pairs free agents with the waiting tasks $\mathcal{Q}_t$ \ellip{}
+
+% ------------------------------------------------------------------
+\subsection*{F33. The priority order}
+\emph{Why.} The ranking is one ranking in the code. The Method tie rule retells it and has lost the link to it.
+
+\where{Method, Task assignment (lines 273 to 275)}
+Between two free agents at the same distance, \cut{a fixed ranking of the agents decides. It is drawn at random once at the start of each run, so that no agent is always favoured and a run can be repeated exactly.} \new{the agent first in the priority order (Problem Formulation, Conflict resolution) gets the task.}
+
+% ------------------------------------------------------------------
+\subsection*{F34. The three windows}
+\where{Problem Formulation, The controllers (lines 646 to 650)}
+The three windows fit inside each other. \ellip{} \cut{In Figure the window shrinks from the whole graph in (a), to one zone and the strip past its edge in (b), to the vertices around one agent in (c).} \new{The figure shows the three windows on one small graph.}
+
+\where{Method, The policy (line 314)}
+The window is the part of the warehouse the controller lets the agent read\cut{: the whole graph, one zone with a strip past its edge, or the field of view around the agent (the three cases of the Figure)}\new{\ (Problem Formulation, The controllers)}.
+
+\where{Method, What an agent sees (line 343)}
+The smallest window is the \emph{field of view}\cut{, and the other windows are larger and contain it}.
+
+\where{Method, The decentralised controller (line 755)}
+\cut{A decentralised controller decides for one agent, from what that agent sees around it, its observation $o_i(t)$.} \new{The decentralised controller acts on the observation $o_i(t)$ of each agent.} Its window is its field of view \ellip{}
+
+% ------------------------------------------------------------------
+\subsection*{F36. The standing-still indicator}
+\where{Method, The reward (line 933)}
+The standing-still indicator $\omega_i(t)$ is 1 when it serves a task and stands still\cut{, whether it chose to wait or was overridden}.
+
+% ------------------------------------------------------------------
+\subsection*{F37. Prioritised planning, told twice in one section}
+\where{Method, The centralised controller (lines 623 to 625)}
+\ellip{} so the controller is still central, though an agent late in the order only gets what the earlier agents left. \cut{This is prioritised planning one timestep ahead, with a learned policy choosing each move instead of a path search (Silver et al.).} Write $u_{\prec i}(t)$ for \ellip{}
+
+\emph{Kept:} lines 631 to 633, which say the same analogy with the one difference, right of way.
+
+% ------------------------------------------------------------------
+\subsection*{F38. The order measure in the reward text}
+\where{Method, The reward (lines 853 to 855)}
+\ellip{} not the result, so its terms need not add up to \cut{the time a customer order takes, from its release until it leaves at a dock}\new{the order service time of the Problem Formulation}. \ellip{}
+
+\emph{The Problem Formulation cut of the same clause is part of Q2.}
+
+% ------------------------------------------------------------------
+\subsection*{F39. Every move costs one}
+\where{Problem Formulation (lines 69 to 71)}
+Every move takes one step\cut{, because the model has no physical motion. Edges with their own costs, as in the work of van Knippenberg et al. in the Background, are not needed.}\new{\ and costs one (Background, Multi-Agent Path Finding).} The travel cost between two vertices is \ellip{}
+
+% ------------------------------------------------------------------
+\subsection*{F42. How far the network reaches, against the window}
+\where{Method, The pooled mean (lines 656 and 657)}
+\cut{A larger window alone adds little, because the receptive field of the network is only $L$ edges. The network therefore adds the pooled mean,} \new{The window is larger than the receptive field, so the network adds the pooled mean,} the mean of the embeddings over the vertices the controller owns \ellip{}
+
+\where{Appendix H, Setting (lines 47 to 49)}
+\cut{Each layer of message passing lets a vertex take in one more hop, so after $L$ layers an embedding reflects the vertices within $L$ edges.} \new{The receptive field is told in the Method (Update from neighbours).} The hidden width is the size of the vertex embeddings \ellip{}
+
+\where{Appendix H, Method (lines 97 to 101)}
+Every trained run uses $L = 2$ layers of message passing, at every fleet and under every storage rule. The hidden width and the head width are both 32. No sweep of $L$ and no run at another width was made. \cut{With $L = 2$ the agent's vector takes in the vertices within 2 edges, while its field of view reaches 5 steps.}
+
+\emph{Kept:} H lines 201 to 204 (the calibration, which gives the same reach with the move score's third step) and the Discussion, line 274.
+
+% ------------------------------------------------------------------
+\subsection*{F43. The four charges of a step}
+\where{Method, The reward (lines 849 to 852)}
+\ellip{} A step closer to done pays and a step away costs. Finishing a task pays a bonus. \cut{A move costs a little, and so does standing still with a task. Being overridden costs extra, and so does a crowded neighbourhood.} The reward is a training signal and not the result \ellip{}
+
+\where{Method, What a step costs (line 896)}
+Four charges apply at a step. \cut{A move costs. Standing still with a task costs. A move that conflict resolution refuses costs extra. A crowded field of view costs.} Table says when each is charged, who can pay it and what it teaches. \ellip{}
+
+\where{Method, What a step costs (line 922)}
+\ellip{} so no collision ever happens. Without the override term a refused move would cost exactly what a chosen wait costs \ellip{} \cut{A centralised agent never pays it, because the claim mask keeps its moves apart.}
+
+\emph{Kept:} the table row, which says who pays, and the controller section, which gives the reason.
+
+% ------------------------------------------------------------------
+\subsection*{F44. One policy shared by all agents of a controller}
+\where{Method, What is learned (lines 1011 and 1012)}
+Every learned controller is trained with PPO. \cut{All agents of a controller share one policy, the common recipe of Section.} \new{(Background, A decentralised policy.)} Its weights $\theta$ are \ellip{}
+
+\where{Implementation, Training (line 130)}
+The network is registered as an RLlib module\cut{, and one policy is shared by every agent}.
+
+\where{Appendix H, Setting (lines 40 to 42 and 52 to 53)}
+Training uses PPO \cut{with one policy shared by every agent, and the seeds are split between training and evaluation} \new{and the seeds are split between training and evaluation} before any run starts. \ellip{} \cut{Each storage rule has its own policy, trained and tested under that rule.}
+
+% ------------------------------------------------------------------
+\subsection*{F45. The checkpoint rule}
+\emph{Why.} The rule is in the Setup. Appendix H tells it again and keeps only what is new, why every third iteration.
+
+\where{Appendix H, Checkpoint selection (lines 159 to 169)}
+\cut{Every saved checkpoint plays the validation seeds, which are kept apart from the training and test seeds. Among the checkpoints that pass the keep-up check on every validation seed, the one with the shortest mean service time of picks is evaluated on the test seeds. If none passes, the one with the highest throughput is taken, and the controller is reported by its served share. The training return is not used. The shaping term of the reward dominates it, so a higher return does not mean that customers wait less.}
+\new{The rule is in the Setup (The checkpoint).}
+There are 5 validation seeds, and a checkpoint is saved every 3 iterations. \ellip{}
+
+\where{Appendix H, Training budget (lines 233 to 235)}
+\ellip{} validation seeds (Figure). \cut{The checkpoint rule reads only the second. The training return is not drawn, because the shaping term dominates it.}
+
+\where{Appendix H, the table of chosen checkpoints (lines 265 and 266)}
+\cut{On every policy the test seeds are served less than the validation seeds, by 0.06 to 0.25.}
+\emph{The Discussion keeps the drop. It says 0.06 to 0.26, so check 01 must settle which number is right.}
+
+% ------------------------------------------------------------------
+\subsection*{F46. Padding and the machine, in the Implementation and Appendix H}
+\where{Implementation, The network (line 85)}
+\textbf{Padding and batching.} The network works on blocks of one fixed size, but the windows of different agents differ in size. \cut{Every window is therefore filled up with blank vertices to the size of the largest window in use, so no window is cut. A mask tells the network which vertices are real, so the blanks count for nothing.} \new{Windows of different size are padded to one block (Appendix, Training).} The decentralised window has the same size at every fleet size. \ellip{}
+
+\where{Implementation, Training (line 148)}
+Training and evaluation ran mainly on one PC\cut{, with an Intel i7-9700K of 8 cores, 32 GB of memory and an NVIDIA RTX 2070 Super with 8 GB}\new{\ (Table, Machines)}. Decision time was timed there. \ellip{}
+
+\where{Appendix H, PPO values (lines 220 to 222)}
+\ellip{} an entropy coefficient of 0.02. \cut{Each update gathers one whole episode from each runner.} \new{(An iteration is one episode from each runner, Implementation, Training.)}
+
+% ------------------------------------------------------------------
+\subsection*{F47. The text beside a figure says what the figure shows}
+\where{Method, The controllers (lines 303 to 306)}
+\cut{The graph environment gives the controller the observation of each agent (Section). The controller chooses a move $u_i$ for every agent. Conflict resolution, as the Problem Formulation sets it out, then removes the moves that would clash, and the graph environment carries out the rest.}
+\new{The graph environment gives each agent its observation (Section, What an agent reads), and conflict resolution removes the moves that would clash.}
+
+\where{Implementation, The network (line 80)}
+NBR and UPD run at every vertex in view, once in each of the two layers, and the vertices share their weights. \cut{The move head runs once for each move. The wait and value heads run once for each agent.} All embeddings are 32 numbers wide. \ellip{}
+\emph{The caption of the heads figure says it.}
+
+% ------------------------------------------------------------------
+\subsection*{F48. The congestion weight is 1}
+\emph{Why.} The reason is in the Method, the value is in Appendix B. The Setup, Appendix E and the Discussion tell it again, and the Discussion gives a different reason.
+
+\where{Setup, Values (lines 45 to 47)}
+The weight $\beta$ in the shelf score of congestion-aware storage is 1 \new{(Method, Congestion-aware storage)}\cut{, so that a step stood still counts as a step of travel. It is not tuned.}\new{\ and is not tuned.}
+
+\where{Appendix E, Congestion weight (lines 189 to 191)}
+The congestion weight is $\beta = 1$\new{\ (Method, Congestion-aware storage)}. \cut{Both terms of the shelf score count steps, travel and standing still, so a step standing still counts the same as a step of travel.}
+
+\where{Discussion, The congestion weight is not tuned (line 263)}
+The weight $\beta$ of congestion-aware storage is set to 1 \cut{to keep it simple}\new{so that a step stood still counts as a step of travel (Method, Congestion-aware storage)}, and $\beta=0$ would not use the steps stood still when it places stock. \ellip{}
+
+% ------------------------------------------------------------------
+\subsection*{F49. The two training stages in Appendix H}
+\emph{Why.} The Setup tells the stages. Appendix H tells them again and then adds the new facts.
+
+\where{Appendix H, Training budget (lines 128 to 131)}
+The first stage trains every learned controller for 500\,000 environment steps on episodes of 2000, at every fleet. \cut{That is about one episode on each of the 250 training warehouses.} The budget was not read off learning curves.
+\emph{Appendix H says it already in the Setting (line 43).}
+
+\where{Appendix H, Training budget (lines 146 to 151)}
+\cut{So every 16-agent controller and storage rule gets the same second stage. It starts from the checkpoint its first run was tested with and plays 2\,000\,000 steps on episodes of 16\,000, 125 episodes over the 250 training warehouses. The second stage starts from the first rather than from random weights to save time. One second-stage run is about 42 iterations of 48\,000 steps.}
+\new{One second-stage run is about 42 iterations of 48\,000 steps, 125 episodes over the 250 training warehouses. The stages are told in the Setup (Two stages).}
+
+% ------------------------------------------------------------------
+\subsection*{F41. Same values for every controller (Q1)}
+\where{Setup, Values (lines 252 to 257)}
+No value is tuned for one controller. Every value in the tables was set once, before any learned controller was trained, and every controller trains with the same values. \new{A controller that has not finished learning makes its way of deciding look worse than it is. Holding every value the same for every controller keeps a difference between them from being a difference in training.} The storage values come from sweeps of Token Passing \ellip{}
+\emph{The new sentences are moved from Appendix H, lines 55 to 58, word for word.}
+
+\where{Appendix H, Summary (lines 23 and 24)}
+The message passing layers, the hidden widths and the other PPO values were not tuned\cut{, and every trained run uses the same ones}\new{, and every controller trains with the same values (Setup, Values)}.
+
+\where{Appendix H, Setting (lines 50 to 58)}
+The budget counts environment steps, one per timestep however many agents choose in it\cut{, and it is the same for every learned controller (Section)}. \ellip{} \cut{These values decide how well each controller learns within the budget. A controller that has not finished learning makes its way of deciding look worse than it is. Holding every value the same for every controller keeps a difference between them from being a difference in training.}
+
+\where{Appendix H, Conclusion (lines 356 and 357)}
+\ellip{} The layers of message passing ($L = 2$) and the widths (32) were not tuned\cut{ either}. \ellip{}
+
+\where{Appendix G, Summary (lines 28 to 30)}
+A depth of 5 covers about 27 vertices at every fleet size. \cut{The delivery reward, the override penalty and the crowding weight keep their values without a test, the same for every controller.}
+
+\where{Appendix G, Setting (lines 54 and 55)}
+\ellip{} Too small a weight next to the step costs does nothing, and too large a weight rewards avoiding crowds over delivering. \cut{The weight is the same for every controller (Section).} The field of view sets \ellip{}
+
+\where{Appendix G, Results (lines 135 to 137)}
+The delivery reward, the override penalty and the crowding weight were not swept. They keep the values of the table, 10, 0.5 and 0.1\cut{, and every controller trains with the same values}.
+
+\emph{Kept:} G, Summary (lines 22 and 23) and the G Conclusion (lines 153 and 154), one statement each, and the Setup line 219.
+
+\end{document}

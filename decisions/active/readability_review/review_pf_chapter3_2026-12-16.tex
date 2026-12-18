@@ -1,0 +1,304 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,array,calc}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f7a3d}
+\definecolor{oldc}{HTML}{a03030}
+\definecolor{samec}{HTML}{808080}
+\newlength{\mwid}
+\newcommand{\old}[1]{\textcolor{oldc}{\sout{#1}}}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\same}[1]{\textcolor{samec}{#1}}
+% struck-out maths for old text
+\newcommand{\om}[1]{\textcolor{oldc}{\ensuremath{#1}}}
+% a label or a citation, shown as a note
+\newcommand{\R}[1]{\textcolor{newc}{\textsf{\small[ref: \detokenize{#1}]}}}
+\newcommand{\C}[1]{\textcolor{newc}{\textsf{\small[cite: \detokenize{#1}]}}}
+\newcommand{\citet}[1]{[\detokenize{#1}]}
+\newcommand{\citep}[1]{[\detokenize{#1}]}
+\newcommand{\where}[1]{\par\noindent{\small\textcolor{samec}{\textsf{#1}}}\par}
+\title{Chapter 3, Problem Formulation: proposed edits, for review}
+\date{16 December 2026, version 1}
+\begin{document}\sloppy
+\maketitle
+
+\section*{How to read this}
+\new{Green} is new text. \old{Red and struck out} is old text that goes. \same{Grey} is text that stays, shown only where it helps. Nothing has been applied to the thesis. The Background is now referred to in words (for example ``the Background, Storage assignment''), as in the Problem Formulation today, and no section numbers are written. The text of the edits writes \R{label} where the real text uses a \texttt{\textbackslash ref}, and \C{key} for a citation. The tags \texttt{[Axx]} are added when applied, with one entry in \texttt{GAPS.md}.
+
+\section*{Part A. Chapter 3}
+
+\subsection*{E0. The chapter opening, repair and layer names}
+\where{3.ProblemFormulation.tex, lines 13 to 28. The comment on line 25 swallowed ``The stock must fit on the shelves, no two agents may''.}
+
+\same{This chapter states the problem, apart from any way of solving it. It describes the warehouse, the orders and the stock, the tasks, who decides and what each decision may see, and how a run is measured.}
+
+\same{Robots carry goods between shelves and workstations while customer orders keep arriving. Three decisions run the warehouse.} \old{Storage assignment chooses the shelf for each incoming unit. Task assignment chooses which robot fetches each ordered unit. Path finding chooses every robot's next move so that no two collide.} \new{Decision 1, storage assignment, chooses the shelf for each incoming unit. Decision 2, task assignment, chooses which robot fetches each ordered unit. Decision 3, path finding, chooses every robot's next move so that no two collide.} \same{From here on a robot is called an agent.} \new{The storage layer is decision 1. The transport layer is decisions 2 and 3.}
+
+\old{The first is the dynamic storage location assignment problem and the other two together are multi-agent pickup and delivery (see the Background). Here they form one problem.}
+
+\new{Decision 1 is the Dynamic Storage Location Assignment Problem (DSLAP). Decisions 2 and 3 together are Multi-Agent Pickup and Delivery (MAPD). Here they form one problem.}
+
+\same{Storage runs on a much slower clock than the other two. A storage rule updates now and then, and between updates tasks are assigned and a controller moves the agents.} \old{assignment is fixed and not part of the controller (A202)} \new{The stock must fit on the shelves, no two agents may collide, and a pick may only take stock that is on its shelf.} \same{The storage rule and the controller are what is decided. What is measured is the time a customer order takes, from its release until it leaves at a dock.} \new{A run is one simulated episode of $T$ steps (Section \R{sec:pf:measures}).}
+
+\where{The note ``assignment is fixed and not part of the controller (A202)'' was a comment that ran into the text. It moves onto a comment line of its own. The acronym list row for DSLAP is capitalised to match.}
+
+\subsection*{E1. 3.1 The warehouse}
+\where{Lines 36 to 77. Only the changed paragraphs are shown.}
+
+\same{The warehouse is a network of positions joined by moves. [\ldots] Formally, the warehouse is a directed graph $G=(V,E)$. Its \emph{vertices} $V$ are the positions, and an edge $(v,w)\in E$ is a move from vertex $v$ to vertex $w$.}
+
+\same{The model uses a general graph and not a lattice, a regular grid of aisles, because real warehouses have one-way aisles and blocks of odd shape.} \old{Appendix [ref: app:instances] shows complete warehouses.} \same{The} \old{positions} \new{vertices} \same{are numbered once,} \om{V=\{v_1,\dots,v_{|V|}\}}\same{.} \same{The numbers are only used to break ties, for example between two shelves that are equally near.}
+
+\same{Some} \old{positions} \new{vertices} \same{have a special role. Shelves $V_{\mathrm{str}}$ hold the stock. [\ldots] All four are subsets of $V$.}
+
+\old{Every move takes one timestep. An edge may carry a cost \om{c(v,w)}, as in \citet{vanKnippenberg2021}. Every generated warehouse sets it to 1, so a distance counts moves and is also a number of timesteps.}
+
+\old{The travel cost between two positions is the cost of the shortest route between them, following the one-way aisles. It is written \om{d_G(v,w)}.}
+
+\new{Every move takes one step, because the model has no physical motion (Section \R{sec:pf:scope}). Edges with their own costs are not needed. The \emph{travel cost} between two vertices is the number of moves on the shortest route between them, following the one-way aisles. It is written $d_G(v,w)$.}
+
+\old{Some methods for MAPD can promise to finish every task only if the warehouse is well-formed in the sense of \citet{ma2017lifelong_mapf}. Every generated warehouse is well-formed (Appendix [ref: app:wellformed]). A well-formed warehouse also lets every position reach every other, the condition \citet{vanKnippenberg2021} ask for.}
+
+\new{The model assumes the warehouse is well-formed (the Background, Earlier systems, Token Passing). The model also requires that every vertex can reach every other, as in \C{vanKnippenberg2021}.}
+
+\where{Reasons. The edge cost is dropped because every generated warehouse sets it to 1, so a symbol that is always 1 only costs the reader. The Background says well-formedness does not imply that every place reaches every other, so the old sentence ``a well-formed warehouse also lets every position reach every other'' was wrong. The sentence ``every generated warehouse is well-formed'' moves to the Implementation (the warehouse generator), where it already stands. The notation table loses the row $c(e), c(v,w)$, and the row for $d_{\mathrm{obs}}$ says ``in moves'' and not ``in the unit of edge cost''.}
+
+\subsection*{E2. 3.2 Agents and collisions}
+\where{Line 95.}
+
+\same{An agent at vertex $v$} \new{of the warehouse graph} \same{may choose from} [Eq.~\R{eq:actions}]\same{.}
+
+\where{The joint action stays here, because the two rules that follow constrain it.}
+
+\subsection*{E3. 3.2.1 Conflict resolution}
+\where{Line 133 and lines 135 to 210. The sentence at the end of 3.2 joins the first paragraph of 3.2.1, and the rest of the subsection becomes one paragraph. Every part that leaves has a place in the table at the end of this edit.}
+
+\old{The two rules are hard limits, and no run may break either one.}
+
+\same{\textbf{3.2.1 Conflict resolution}}
+
+\old{The two rules above hold in every run. The environment enforces them after the agents have chosen, in the same way for every controller. When two chosen moves would break a rule, one of the agents waits instead. This is \emph{conflict resolution}. It is a mechanism of the environment and not a decision of a controller.}
+
+\new{Both rules are hard limits. The environment enforces them at every step, after the agents have chosen and in the same way for every controller. When two chosen moves would break a rule, one of the agents waits instead. This mechanism is called \emph{conflict resolution}. It belongs to the environment, not to a controller.}
+
+\old{Agents that choose separately can still pick the same vertex or try to swap. This happens when every agent decides its own move at the same time. It also happens when two parts of the warehouse are controlled separately and their agents meet at a border. A penalty in the reward would not be enough on its own, because a learned policy draws its actions at random and can still draw a forbidden move. A fixed rule removes these clashes. An agent that wants the vertex of another agent is handled after that agent, so it can follow an agent that leaves, as in \citet{vanKnippenberg2021}. Take three agents in a row, each moving into the vertex of the one ahead. If the front agent moves on, the second follows into the vertex it left and the third after it, so all three move. If the front agent waits, the second is refused and waits, and so is the third.}
+
+\old{Sometimes two agents ask for the same vertex, and only one can have it, so the other waits. The agents are ranked once, at the start of each run, and the one that comes first in the ranking goes first. This ranking is the \emph{priority order}. It is drawn at random so that no agent is always favoured, and it stays the same for the whole run, so that a run can be repeated exactly. Formally, given the proposed joint action, agent \om{a_i} \emph{waits on} \om{a_j} when \om{u_i(t)} moves onto \om{\ell_j(t)}, and (1) an agent is ready when it waits on no agent, or on an agent already handled. Of the ready agents, the first in the priority order is handled next. (2) the vertex it asks for is accepted if it breaks neither the vertex rule nor the swap rule against the moves already accepted. (3) otherwise its action becomes wait and its override flag for \om{t} is set.}
+
+\old{An agent is never ready when the agents it waits on form a circle, each wanting the next one's vertex, or when its chain of waiting runs into such a circle. A swap is the shortest such circle. These agents wait, with their override flag set, since none of them can move first.}
+
+\old{Agents can still lock each other at a workstation. The clearest case is a workstation on an aisle one lane wide. [\ldots] Either way nobody moves, and the lock ends only when an agent chooses to back out.}
+
+\old{No rule is added to break the lock. A cap on the open tasks of a workstation was rejected, because it would change the assignment rule that every controller shares and works against orders whose lines all go to the same workstation. Conflict resolution gets no rule for it either, such as making the agent at the workstation back out, so that whether the learned controllers learn to back out is part of what is measured.}
+
+\old{The rule always ends with no collision. An agent is only accepted onto a vertex whose agent was handled first and left, or onto an empty one. So no agent moves onto the vertex of an agent that waits, and a wait is always accepted.}
+
+\old{The rule is a fixed function of the state, which includes the priority order, with no added randomness. So the warehouse is random only through the arrival of orders, the dock drawn at random for each shipment and put-away, and at the start where the stock sits. So two runs with the same seed and the same moves make the same decisions, which is what a comparison on the same seeds needs.}
+
+\old{The override flag is used in two places. It gives the override term in the reward of a learned agent, and together with a chosen wait it counts towards the mean blocked time.}
+
+\new{An agent may move into a vertex that another agent leaves in the same step, so agents can follow each other. In a row of three agents, all three move if the front one moves on, and all three wait if it waits. When two agents ask for the same vertex, one waits. The agents are ranked once per run, at random, and the ranking stays fixed for the whole run. The agent that comes first in this \emph{priority order} goes first. Agents that would rotate around a cycle of vertices all wait. No collision remains.}
+
+\textbf{Where each removed part goes.}
+\begin{center}\small
+\begin{tabular}{@{}p{0.43\linewidth}p{0.5\linewidth}@{}}
+\toprule
+Removed from 3.2.1 & Goes to \\ \midrule
+the ready, accepted, override steps, why no collision remains & Implementation, The simulator, Parts and order of a step (see Part B) \\
+seeds, a fixed function of the state, random only through orders, docks and starting stock & Implementation, The simulator, Correctness and reproducibility \\
+the override flag, the reward term & Method, The reward, What a step costs \\
+the override flag in blocked time & Experiments, What is measured \\
+the reward-penalty argument, the border and simultaneous choice & Method, The reward, What a step costs, with both alternatives named \\
+the workstation lock & one sentence in Limits of the model, the choice in Method, Learning, What each controller gains from backing out \\
+the rejected cap on open tasks & Discussion, Choices that shape the results \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{E4. The mismatch between the two rules and conflict resolution}
+\where{After the figure of 3.2, before the subsection. The code (\texttt{resolution/conflict\_resolution.py}) refuses every cycle of agents, of any length. A swap is the shortest cycle. Eq.~\R{eq:vertexconflict} and Eq.~\R{eq:swapconflict} forbid only swaps, so a rotation of three or more agents passes both rules and is still refused.}
+
+\new{Conflict resolution is stricter than these two rules. Agents that would rotate around a cycle of vertices all wait, because no agent in the cycle can move first.}
+
+\where{Option A would be a third rule, ``no cycle of agents may all move''. I recommend option B (stricter, with the reason) because a third rule changes the model and the claim mask, and the classic action model allows rotations. The reason follows the code docstring. Please confirm it is the one you want to give.}
+
+\subsection*{E5. 3.4 Tasks and 3.5 A task's life}
+\where{Lines 379 to 383, and line 562.}
+
+\same{Orders and stock meet in tasks. A task moves goods, meaning units of stock, between two places, and one agent carries it. The warehouse creates every task.} \old{Orders and stock are the warehouse layer. The tasks they create are the input of the multi-agent pickup and delivery layer, which decides how agents move.} \new{Orders and stock create the tasks. The tasks are the input of the transport layer, which decides how agents move.}
+
+\same{A task stands still when its agent waits by choice or when its move was} \old{blocked} \new{refused}\same{.}
+
+\subsection*{E6. 3.6.1 The storage rule}
+\where{Lines 599 to 612 and 614 to 632. This is the part the author changed on 16 December (the Background now names pick frequency, travel distance and capacity). The three sentences of that change are kept, and moved after the restated definition.}
+
+\old{A storage rule decides where arriving stock goes. This is the dynamic storage location assignment problem \citep{WaubertdePuiseau2022DynamicSL}, described under Storage assignment in the Background. It works with the three things a placement is judged on there.} \new{Storage assignment is choosing, for each arriving pallet, the shelf it is put on \C{WaubertdePuiseau2022DynamicSL}. A storage rule, written $F$, makes this choice. It also ranks the shelves an order line may take its stock from, and the pickup rule follows this ranking.} \same{Pick frequency is how often each SKU is ordered, travel distance is the shortest route $d_G$, and capacity is the limit of each shelf. The model keeps them because the classic problem is judged on them. It adds one input of its own, the time picks stand still, because agents in the same aisles slow each other down.}
+
+\old{A storage rule, written \om{F}, has two jobs. One is to place arriving stock, and the other is to rank the shelves an order line takes its stock from, and the pickup rule follows this ranking.}
+
+\where{The A250 sentence ``Pick frequency is\ldots'' kept the words ``the three things a placement is judged on there''. With the restated definition in front, it needs its own lead-in, so I propose to put \new{``The Background, Storage assignment, judges a placement on three things.''} before it. Question 2 asks whether the three sentences are wanted at all.}
+
+\same{Storage rules matter because the most ordered SKUs change over time.} \same{A fast seller should sit where a trip is short, so a rule that follows the orders can cut the travel.} \new{The thesis compares three storage rules.} \same{Fixed storage gives every SKU a home shelf. Demand storage puts the SKUs ordered most often on the shelves with the shortest trip. Congestion-aware storage does the same and also avoids shelves where agents stand still.}
+
+\where{The first two paragraphs are joined, so the short paragraph ``Storage rules matter\ldots'' is no longer alone.}
+
+\textbf{Inputs of a storage rule.}
+
+\old{A rule reads two estimates, both taken from the past. The order estimate \om{\hat\rho^{\mathrm{pick}}_t(k)} says how often each SKU is ordered. The standing-still estimate \om{\hat\omega_t(v_{\mathrm{str}})} says how long picks from a shelf stood still. Fixed storage reads the order estimate only to choose the shelf for pallets that do not fit on the home shelf. Demand storage reads it for every pallet, and congestion-aware storage reads both estimates. A rule only sees orders that have already come in, as a real warehouse does.}
+
+\new{A storage rule sees only the past. It sees how often each SKU has been ordered, $\hat\rho^{\mathrm{pick}}_t$, and how long picks from each shelf have stood still, $\hat\omega_t$ (both defined in Section \R{sec:method:storage}, and the rules in Table \R{tab:rulerank}). Fixed storage uses the first only for pallets that do not fit on their home shelf, demand storage uses it for every pallet, and congestion-aware storage uses both.}
+
+\old{The order estimate is the average number of order lines of SKU \om{k} per step over the last storage period. Order lines are counted and not units, because an order line is one pick, so the count says how often a shelf is visited.}
+
+\old{The standing-still estimate is the average number of steps that picks from shelf \om{v_{\mathrm{str}}} stood still, from their assignment to their delivery, over the picks that finished in the last few storage periods. Standing still is counted by the blocked indicator \om{\omega_j(t)} of Eq.~[ref: eq:blocked], and \om{\hat\omega_t(v_{\mathrm{str}})} is the average of its sum over the steps of the picks from \om{v_{\mathrm{str}}}.}
+
+\where{Both definitions move to the Method, Storage rules (Part B), with their wording kept. The symbols keep their hats and subscripts because the storage update equation uses them. I replaced the colon in your text (``the past: how often\ldots'') with a full stop, as the style rule asks. The Problem Formulation now points forward to Section Storage rules. Question 1 at the end asks whether that is wanted.}
+
+\subsection*{E7. 3.6.2 The controllers}
+\where{Lines 703 to 706. The three windows and the figure stay here, and this is the one place for what each decider may see.}
+
+\same{The three windows fit inside each other. The centralised controller sees everything the section-based one sees, and that one sees everything a decentralised agent sees.} \old{Figure [ref: fig:controllers-example] shows the three windows on the same small graph.} \new{In Figure \R{fig:controllers-example} the window shrinks from the whole graph in (a), to one zone and the strip past its edge in (b), to the vertices around one agent in (c).}
+
+\subsection*{E8. 3.6.3 How the layers interact}
+\where{Lines 713 to 731.}
+
+\same{The two layers interact in both directions. Storage determines which shelves picks can use, and therefore where agents must travel.} \old{Routing} \new{The transport layer} \same{determines how long picks wait at shelves.} \where{The first two paragraphs (lines 713 to 722) are joined.}
+
+\same{With fixed storage only the forward path exists, from} \old{storage to routing} \new{the storage layer to the transport layer}\same{. Demand storage places stock by the orders, and the orders come from customers, not from how the agents move.} \old{So under demand storage the controller reaches the rule only through the orders it reads. Traffic reaches the stock under every rule, because slow put-aways delay stock and a shelf that is not emptied has no capacity left for a pallet. These two effects do not pass through the rule's choice of shelf.} \new{Traffic still reaches the stock under every rule, because slow put-aways delay stock and a shelf that is not emptied has no capacity left for a pallet. Neither effect passes through the rule's choice of shelf.}
+
+\old{Thus, only congestion-aware storage closes the feedback loop through the storage rule's choice of shelf, the case of RQ2.}
+
+\new{So only congestion-aware storage closes the feedback loop through the storage rule's choice of shelf.}
+
+\where{The clause ``the controller reaches the rule only through the orders it reads'' is cut. It said the opposite of the sentence before it, since the orders do not depend on the agents. This cut goes beyond your brief, see Question 4.}
+
+\subsection*{E9. 3.7 Objective and evaluation measure}
+\where{Lines 757 to 759.}
+
+\old{A run starts with no tasks in the warehouse. Its first \om{T_{\mathrm{warm}}} steps are a warm-up, which lets the warehouse fill up before anything is measured. The rest of the \om{T} steps is the measured window, and every count and mean is taken over it.}
+
+\new{The first steps of a run are a warm-up, in which the warehouse fills up, and they are not measured. The rest of the $T$ steps is the measured window, and every count and mean is taken over it.}
+
+\where{The symbol $T_{\mathrm{warm}}$ and its value move to the Implementation (Evaluation) and the Experiments (Warm-up and pairs). Its row in the notation table stays, because the symbol is still used there. The Terminology table gets the row Warm-up.}
+
+\subsection*{E10. 3.8 Limits of the model}
+\where{One new item, and one capital.}
+
+\new{\textbf{Locks at a workstation} On an aisle one lane wide, two agents can stand in each other's way at a workstation. Nothing in the environment breaks the lock, and it ends only when an agent chooses to back out (Section \R{sec:reward}).}
+
+\same{\textbf{Homogeneous agents} Agents are alike and carry one task at a time. [\ldots] It keeps every task one trip, as in} \old{MAPD} \new{Multi-Agent Pickup and Delivery}\same{.}
+
+\subsection*{E11. Short paragraphs and blank lines}
+\where{Chapter 3 is printed pages 11 to 25 in the current \texttt{main.pdf}, so page 10 is not in it. I scanned the source instead. Current line numbers.}
+\begin{center}\small
+\begin{tabular}{@{}p{0.2\linewidth}p{0.7\linewidth}@{}}
+\toprule
+Lines & Change \\ \midrule
+36 to 38 & the definition of warehouse and environment joins the next paragraph \\
+235 to 236 & the sentence on popular SKUs joins the paragraph on orders before it \\
+265 & ``Every order line asks for stock.'' joins the next paragraph \\
+424 to 425 & the sentence on the random dock joins the paragraph before Table \R{tab:taskkinds} \\
+605 to 607 and 609 & ``Storage rules matter\ldots'' and ``The thesis compares three\ldots'' join \\
+713 to 722 & the two paragraphs of 3.6.3 join (E8) \\
+133, 730 to 731 & absorbed by E3 and E8 \\ \bottomrule
+\end{tabular}
+\end{center}
+Lines 220 and 326 open subsections, so they stay. Blank lines after a display equation or a figure that cut a sentence in two are all inside the passages that E3 and E6 replace.
+
+\section*{Part B. Text for the other chapters}
+
+\subsection*{B1. Method 4, Storage rules (4.1)}
+\where{The paragraph on the pick rate, and the standing-still sentence. The plain-word definitions move here from the Problem Formulation, with their wording kept.}
+
+\same{The pick rate $\hat\rho^{\mathrm{pick}}_t(k)$ is} \old{the order estimate of the Problem Formulation, the number of order lines of \om{k} per step over the same period. Formally,} \new{the average number of order lines of SKU $k$ per step over the last storage period. Order lines are counted and not units, because an order line is one pick, so the count says how often a shelf is visited. Formally,}
+
+\same{Formally, the standing-still estimate $\hat\omega_t(v_{\mathrm{str}})$ is the average number of steps that picks from shelf $v_{\mathrm{str}}$ stood still} \new{, from their assignment to their delivery, over the picks that finished in the last few storage periods. Standing still is counted by the blocked indicator $\omega_j(t)$ of Eq.~\R{eq:blocked}, and $\hat\omega_t(v_{\mathrm{str}})$ is the average of its sum over the steps of the picks from $v_{\mathrm{str}}$}\same{.}
+
+\where{Implementation, How standing still is read, now says ``defined in Section The storage rule''. It changes to point to Storage rules in the Method.}
+
+\subsection*{B2. Method 4.4.2, What a step costs}
+\where{Two inserts in the paragraph that opens ``Being overridden costs more than a chosen wait''.}
+
+\new{An agent is overridden at step $t$ when conflict resolution replaces its chosen move with a wait. Conflict resolution then sets an override flag for that agent and step, and the flag gives the override term of the reward.}
+
+\same{There is no collision penalty, unlike \citet{vanKnippenberg2021}. There a collision happens and ends the episode, so the penalty is what keeps agents apart. Here conflict resolution turns every clashing move into a wait, so no collision ever happens.} \new{Two other ways of keeping agents apart were considered. One is a penalty in the reward for a clashing move. It is not enough on its own, because a learned policy draws its actions at random and can still draw a forbidden move. The other is to mask every agent's choice so that a clash cannot be chosen. This works when agents choose one after another, as with the claim mask, but not for the decentralised controller, because those agents choose at the same time and cannot see each other's choice. The same holds at the border between two zones of the section-based controller. So a fixed rule in the environment removes the clashes that remain.}
+
+\subsection*{B3. Method 4.5.3, What each controller gains from backing out}
+\where{The first sentence, and one added sentence.}
+
+\same{A lock can form at a workstation (Section} \old{[ref: sec:conflict-resolution]} \new{\R{sec:pf:scope}}\same{). The agent at the workstation can leave only onto the vertex in front of it, where the agent that wants the workstation stands. Nobody moves, and the lock ends only when one of them chooses to back out. No rule makes it do so, so what each controller gains from backing out decides whether it learns to.}
+
+\new{No rule is added to break the lock, neither in conflict resolution, such as making the agent at the workstation back out, nor in the assignment rule. So whether the learned controllers learn to back out is part of what is measured.}
+
+\subsection*{B4. Implementation 5.2.1, Parts and order of a step}
+\where{A new paragraph after the sentence on the stages of a step.}
+
+\new{Conflict resolution runs after the controllers have chosen and before anyone moves. Agent $a_i$ waits on agent $a_j$ when $u_i(t)$ moves onto $\ell_j(t)$. An agent is ready when it waits on no agent, or only on agents already handled. The agents are handled one at a time, and of the ready agents the first in the priority order goes next. Its chosen vertex is accepted if it breaks neither the vertex rule nor the swap rule against the moves already accepted. Otherwise its action becomes wait, which is always legal, and its override flag for that step is set. An agent whose chain of waiting runs into a cycle of agents never becomes ready. These agents all wait, with the flag set. A swap is the shortest such cycle. An agent is only accepted onto an empty vertex or onto the vertex of an agent that was handled first and left, and a wait is always accepted. So no collision remains.}
+
+\subsection*{B5. Implementation 5.2.2, Correctness and reproducibility}
+\where{After ``so a change in one place never moves the draws of another''.}
+
+\new{Conflict resolution adds no randomness. It is a fixed function of the state, which includes the priority order, and the priority order is drawn once per run from the episode seed. So the warehouse is random only through the arrival of orders, the dock drawn at random for each shipment and put-away, and where the stock starts. Two runs with the same seed and the same moves make the same decisions, which is what a comparison on the same seeds needs.}
+
+\subsection*{B6. Implementation 5.1 and 5.5}
+\where{5.1, The warehouse generator. The sentence ``every generated warehouse is well-formed'' is already there (lines 71 to 75), so nothing moves. I would add one sentence that the aisles are kept strongly connected, after I have re-read the generator code (\texttt{instances/generator.py}, lines 1100 to 1120). The code's own reachability check is weaker than strong connectivity.}
+
+\where{5.5, Evaluation. A sentence after the first paragraph.}
+
+\new{Each test seed plays $T$ steps. The first $T_{\mathrm{warm}}$ steps are left out of every measure (Experiments, Warm-up and pairs).}
+
+\subsection*{B7. Experiments 6.1.5 and 6.1.6}
+\where{6.1.5, What is measured. After ``overridden waits \ldots{} chosen waits''.}
+
+\new{Conflict resolution sets an override flag on every move it replaces with a wait (Section \R{sec:impl:steps}), and the flag tells an overridden wait from a chosen one.}
+
+\where{6.1.6, Warm-up and pairs. The value stays where it is and gets its symbol.}
+
+\same{The first} \old{5000 of the 10\,000 steps} \new{$T_{\mathrm{warm}}=5000$ of the $T=10\,000$ steps} \same{are therefore left out.}
+
+\subsection*{B8. Discussion 8.6, Choices that shape the results}
+\where{A new paragraph after ``The assignment rule is fixed''. The wording is moved unchanged from the Problem Formulation. (Your brief says 7.6. Related Work is now Chapter 7, so the Discussion is Chapter 8.)}
+
+\new{\textbf{No cap on the open tasks of a workstation.} A cap on the open tasks of a workstation was rejected, because it would change the assignment rule that every controller shares and works against orders whose lines all go to the same workstation. Agents can therefore lock at a workstation (Section \R{sec:pf:scope}).}
+
+\subsection*{B9. References to repoint}
+\begin{itemize}[nosep]
+  \item Discussion, Threats to validity (the lock bullet), and Implementation, The reference planner (two places): \R{sec:conflict-resolution} becomes \R{sec:reward} or \R{sec:pf:scope}, where the lock is now described.
+  \item Appendix I, Checks: ``Section \R{sec:conflict-resolution}'s determinism'' becomes Implementation, Correctness and reproducibility.
+  \item Implementation, How standing still is read: the pointer to \R{sec:pf:storagerule} becomes \R{sec:method:storage}.
+\end{itemize}
+
+\subsection*{B10. Method 4.3.5, How agents choose}
+\where{The same fault as the chapter opening. A comment runs into the text and the PDF reads ``in one go. exponentially with the number of agents''.}
+
+\same{The centralised and section-based controllers do not pick the joint action in one go.} \new{The number of joint actions grows} \same{exponentially with the number of agents, so scoring every joint action at once is out of reach for a fleet of any real size.}
+
+\where{The tag \texttt{[A224]} moves onto its own comment line.}
+
+\subsection*{B11. Terminology table (\texttt{Frontmatter/03terms.tex})}
+\begin{center}\small
+\begin{tabular}{@{}p{0.2\linewidth}p{0.72\linewidth}@{}}
+\toprule
+Term & Meaning \\ \midrule
+\new{Run} & \new{One simulated episode of $T$ steps.} \\
+\new{Storage layer} & \new{The first decision, which shelf each arriving pallet goes to.} \\
+\new{Transport layer} & \new{The second and third decisions, which agent takes each task and how the agents move.} \\
+\new{Warm-up} & \new{The first steps of a run, which are not measured.} \\
+\new{Measured window} & \new{The steps of a run after the warm-up, over which every count and mean is taken.} \\
+\new{Well-formed} & \new{The condition under which Token Passing can promise to finish every task, from the Background.} \\ \bottomrule
+\end{tabular}
+\end{center}
+\where{Also the acronym list: the DSLAP row is capitalised (Dynamic Storage Location Assignment Problem).}
+
+\section*{Questions}
+\begin{enumerate}
+  \item \textbf{A forward pointer.} E6 sends the reader from the Problem Formulation to the Method for the two estimates, as your brief says. My notes say the Problem Formulation should point back only. I followed the brief. Keep it, or say where the estimates are defined in a Problem Formulation sentence with a pointer back to the Background, Storage assignment?
+  \item \textbf{The three things.} Today's change of the Background (placement, pick frequency, travel distance, capacity) gave the Problem Formulation three sentences that name the three things a placement is judged on. I kept them after the restated definition. Do you want them kept, or cut so the opening is only the sentence of your brief?
+  \item \textbf{Cycles.} Option B (the environment is stricter, with the reason of E4) or option A (a third rule)?
+  \item \textbf{One cut beyond the brief.} In E8 I cut ``the controller reaches the rule only through the orders it reads'', because it contradicts the sentence before it. Agree?
+  \item \textbf{Vertex.} Your text says ``every position can reach every other''. I wrote ``vertex'', as the one-term rule says. Fine?
+  \item \textbf{The remaining ``blocked'' words.} The chapter still says ``blocked indicator'' and the Method and Experiments say ``blocked time'', while the one-term rule says ``standing still''. I changed only ``its move was blocked'' to ``refused''. A full rename touches the Method, the Experiments and the notation table. Do it now or later?
+  \item \textbf{Method 4.3.5.} May I also repair it (B10)?
+\end{enumerate}
+\end{document}

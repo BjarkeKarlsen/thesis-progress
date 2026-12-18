@@ -1,0 +1,152 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[normalem]{ulem}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\definecolor{newc}{HTML}{1B7F3B}
+\definecolor{cutc}{HTML}{B3261E}
+\newcommand{\new}[1]{{\color{newc}#1}}
+\newcommand{\cut}[1]{{\color{cutc}\sout{#1}}}
+\newcommand{\where}[1]{\par\smallskip\noindent{\footnotesize\color{gray}#1}\par\nopagebreak\noindent}
+\newcommand{\ellip}{\textcolor{gray}{\dots}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\begin{document}
+
+{\Large\bfseries Repetition check, partial 1: F01 to F06 and the well-formed figure}\\[0.2em]
+Review of 2026-12-16. Nothing in the thesis is changed. \new{Green is the new text.} \cut{Red struck is the text that goes.} Grey dots mean the sentence goes on unchanged.
+
+\section*{What I need from you: two questions}
+
+\subsection*{Q1. The directed-graph sentence of the well-formed definition (F10)}
+\textbf{Where to look.} Background, paragraph \emph{Well-formed instances} and its figure (three small graphs). Appendix D, subsection \emph{Well-formed instances}, which has the same three properties and the same figure.
+
+\textbf{What I did.} You said the thesis must be good and the appendix is extra, so the definition and the figure stay in the Background and go from Appendix D. Appendix D keeps what the Background does not say (how the generator makes sure of it, and what the guarantee does not promise).
+
+\textbf{The question.} Appendix D also says that the warehouse graph here is directed, so the generator checks the third property in both directions. The Background only says Ma et al. state it for an undirected graph. Only the appendix says what the thesis does about it. Should that one sentence move up into the Background? My advice is yes, one sentence. It is a fact about the model.
+
+\subsection*{Q2. Two cuts the report asked for that I did not make}
+The report asked for these, and I kept them, because the reader would lose the point without them.
+\begin{itemize}
+\item \textbf{Results, Closing the loop (F05).} The first sentence says that for Token Passing there is no detectable difference. The report wanted it replaced by a pointer to the table. The section answers the question, so I kept the sentence.
+\item \textbf{Discussion, No cap on the open tasks of a workstation (F04).} The sentence ``Agents can therefore lock at a workstation'' is the reason the cap matters. Without it the paragraph does not say why a cap was considered.
+\end{itemize}
+\textbf{Your answer.} Keep both as they are (my advice), or cut as the report said.
+
+\section*{Already done by earlier sessions today}
+So the review does not touch them again.
+\begin{itemize}
+\item F01, Setup, \emph{Twelve policies}: already says only the count of training runs.
+\item F04, Method, locks: the paragraph already opens with ``A lock can form at a workstation''. Only the repeated last clause is left to cut.
+\item F04, Discussion, \emph{Locks at a workstation}: [A274] rewrote it with ``At 16 agents'' and the 32-agent result. I leave it alone.
+\item The 0.25 against 0.26 drop from validation to test: [A274] changed the Discussion to 0.25, which the table of Appendix H gives (the largest drop is 0.25, under demand storage with messages).
+\end{itemize}
+
+\newpage
+\section*{The cuts, finding by finding}
+
+% ------------------------------------------------------------------
+\subsection*{F01. One training run per rule}
+\emph{Why.} The caveat is told in nine places. The Setup (Warm-up and pairs) and the Discussion (One training run per rule) are its homes. The Abstract, the Results, the RQ2 answer and Appendix J keep one clause each.
+
+\where{Conclusion, Limitations}
+\cut{Each controller was trained once under each storage rule, so a difference between two learned policies also holds the luck of their training runs.} \new{Each controller was trained once under each storage rule, and what that means for a difference between two policies is a limit set out in the Discussion (One training run per rule).} The warehouses and the load were set from Token Passing \ellip{}
+
+\emph{Kept:} Abstract (line 33), Setup (Warm-up and pairs), Results (line 161), Discussion (Why the rise is not proof, which gives the reason in one clause, and One training run per rule), Conclusion RQ2, Appendix J.
+
+% ------------------------------------------------------------------
+\subsection*{F02. ``None keeps up, so read on served share''}
+\emph{Why.} Said at the top of three Results sections in a row. The Setup (How a condition is judged) is the home.
+
+\where{Results, Demand storage and the controller (line 138)}
+\ellip{} The result for Token Passing is in the table. \cut{For the learned controllers the gain cannot be formed, because none keeps up on all seeds. How much each policy serves under the two rules is read on the same seeds (Table).} \new{For the learned controllers the same seeds give only served shares, so how much each policy serves under the two rules is read there (Table).} \ellip{}
+
+\where{Setup, The gain test (line 523)}
+RQ3, the effect of scale, is read on the served share\cut{, because no gain is formed for the learned controllers at the other sizes (Factors)}.
+
+\where{Conclusion, RQ1}
+The learned controllers fall behind at 16 agents\cut{, so the gain cannot be measured for them in the same way}. They were compared on how much of the work they serve.
+
+\emph{Kept:} Abstract, Introduction (line 83), Setup (line 498), Results (lines 15 and 57), Appendix J (line 136).
+
+% ------------------------------------------------------------------
+\subsection*{F03. Why standing still is the signal}
+\emph{Why.} The reason is given in the Problem Formulation, the Method and the Discussion. The Problem Formulation should define. The Method is the home.
+
+\where{Problem Formulation, Storage rule (line 542)}
+It adds one input of its own, the time picks stand still\cut{, because agents in the same aisles slow each other down}.
+
+\where{Problem Formulation, The storage rule (line 656)}
+It reads how long picks stand still\cut{, not how many agents are near, because a crowd that keeps moving costs no time}. Fixed and demand storage do not read this traffic signal.
+
+\where{Method, Congestion-aware storage (line 232)}
+Standing still is the simplest sign of crowding. It is counted at the agent, and it needs no knowledge of the route. \cut{A pick that goes round a crowded aisle does not stand still, so the time its detour takes is not counted.} \new{A crowd that keeps moving costs no time, so the rule reads how long picks stand still and not how many agents are near.} The cost the rule wants to avoid is the time picks lose on the way \ellip{}
+\emph{The reason moves into the Method from the Problem Formulation, so it is told once. The limit that a detour is not counted stays in the Discussion (What the congestion measure misses).}
+
+\where{Discussion, Closing the loop for Token Passing (lines 92 to 94)}
+\cut{The intuition behind congestion-aware storage is that demand storage crowds a few aisles, and that a rule which reads where agents stand still could place stock away from them.} \new{Congestion-aware storage was built for the crowding that demand storage can cause in a few aisles (the example of the Introduction).}
+
+\emph{Kept:} Abstract, Introduction, Setup (the reading rule for two measures), Discussion (What the congestion measure misses).
+
+% ------------------------------------------------------------------
+\subsection*{F04. Locks at a workstation}
+\where{Method, Learning, locks (line 1059)}
+\ellip{} where the agent that wants the workstation stands. Nobody moves\cut{, and the lock ends only when one of them chooses to back out}. No rule is added to break the lock \ellip{}
+\emph{The Problem Formulation says it already.}
+
+\where{Discussion, One drop point per workstation (lines 218 and 219)}
+The learned controllers do not have the wait\cut{, but they can lock at a workstation instead}.
+
+\where{Appendix J, Results (lines 143 to 145)}
+A run stalls when no agent finishes a task for longer than the stall length \ellip{} \cut{A stall stops the whole fleet. It is not a lock, which holds two neighbouring agents (Table).} \new{A stall is not a lock (Chapter Setup, Locks).}
+
+\emph{Kept:} Problem Formulation (the definition), Setup (the measure), Method (why a controller backs out), Discussion lines 18 to 20 (the finding) and the A274 paragraph, the Conclusion line on a shared reward.
+
+% ------------------------------------------------------------------
+\subsection*{F05. Closing the loop made no difference for Token Passing}
+\where{Discussion, One load (lines 359 to 361)}
+RQ2 is tested at one load only\cut{. There Token Passing's agents rarely stand still, so}\new{, so} whether the rule pays for a planner in fuller aisles stays open.
+
+\where{Conclusion, What the thesis contributes (line 25)}
+Here it did not beat demand storage for \cut{a planner whose agents rarely stand still}\new{Token Passing}, and the learned controllers served more under it without the rise being traceable to the rule.
+
+\emph{Kept:} Results, Congestion-aware storage (home, with the numbers), Results RQ2 opening (Q2), Discussion Closing the loop (the explanation), Conclusion RQ2, Abstract.
+
+% ------------------------------------------------------------------
+\subsection*{F06. The Discussion limits restate the Problem Formulation}
+\emph{Why.} The Problem Formulation lists each limit in one or two lines. Five Discussion paragraphs tell the definition again before they say what it does to the results. Only the consequence stays.
+
+\where{Discussion, Permanent assignment (lines 223 to 227)}
+\cut{An agent keeps its task until it has finished it, also when it is held up in a queue.} \new{An agent held up in a queue keeps its task.} A planner that allows re-tasking until the agent reaches the pickup place, as Ma et al. do, could hand the task to another agent. Whether that would shorten the waits of the learned controllers was not tested.
+
+\where{Discussion, Stored stock never moves (lines 229 to 232)}
+\cut{Stock that is on a shelf stays there until it is picked.} A SKU that turns cold keeps its shelf near the workstations until it is picked empty, so demand storage gains less than a rule that also moves stock would.
+
+\where{Discussion, SKUs ordered independently (lines 235 to 238)}
+\cut{Apart from sharing a category, the SKUs of an order are drawn independently. A rule that keeps SKUs ordered together close to each other has nothing to find, so it is not studied, and the gain of demand storage here comes only from how often each SKU is ordered.}
+\new{Because the SKUs of an order are independent, a rule that keeps SKUs ordered together close has nothing to find, and the gain of demand storage here comes only from how often each SKU is ordered.}
+
+\where{Discussion, Handling, packing, docks and failed moves (lines 240 to 244)}
+\cut{Loading, unloading and packing take no time, a workstation has room for every order and a dock takes any number of orders and pallets. A move that is allowed always succeeds. So the service times count travel and waiting only, and} \new{The service times therefore count travel and waiting only, and} neither a limit at the docks and workstations nor a move that fails is part of what the controllers face.
+
+\emph{Kept:} One drop point per workstation (it does not restate the definition, it gives the Token Passing cause) and Locks at a workstation.
+
+% ------------------------------------------------------------------
+\subsection*{F10. The well-formed definition and figure in Appendix D}
+\where{Appendix D, Well-formed instances (lines 93 to 99)}
+\cut{A MAPD instance is well-formed when it has the following three properties: it contains finitely many tasks, it has at least $m=|\mathcal{A}|$ non-task endpoints, between every pair of endpoints there is a path that passes through no other endpoint.}
+\new{A MAPD instance is well-formed when it has the three properties of the Background (Well-formed instances).}
+
+\where{Appendix D, Well-formed instances (line 135)}
+\cut{The figure of three small instances, Only (a) is well-formed. (b) has too few non-task endpoints, and in (c) endpoint $e_2$ blocks every path between $e_1$ and $e_3$.}
+\emph{The Background has the same figure and the same caption (Figure of Well-formed instances).}
+
+\where{Appendix D, Well-formed instances (lines 101 to 133)}
+\emph{Kept, no change:} the directed-graph check, the parking vertices and leaves of the generator, the finite task set, the Token Passing dependence, and what the guarantee does not promise (Q1 asks whether the first moves up).
+
+\end{document}

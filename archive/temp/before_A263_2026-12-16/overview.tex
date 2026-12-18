@@ -1,0 +1,38 @@
+% The overview of the appendices, input by main.tex after the
+% bibliography. Each appendix is its own document in this folder, built on
+% its own (see LATEX.md). Their labels reach the thesis through
+% styles/xref/main.tex.
+
+\chapter*{Overview of the appendices}
+\addcontentsline{toc}{chapter}{Overview of the appendices}
+\markboth{Overview of the appendices}{}
+
+Each appendix is a separate document. Appendices~\ref{app:notation}
+and~\ref{app:params} are reference material. The others are
+short papers that can be read on their own, each on one experiment that sets
+values the thesis uses. A number such as (C.1) or Table~B.2 points into the
+appendix with that letter.
+
+\noindent
+  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+    \toprule
+    Appendix & Contents & Referred from \\
+    \midrule
+    \ref{app:notation}    & every symbol and where it is defined & throughout \\
+    \ref{app:params}      & the values of the storage rules, the reward, the network and the training, and where each comes from & Chapters~\ref{sec:method} and \ref{sec:implementation} \\
+    \ref{app:details}     & empty, its content moved into the Method and the Experiments & % [A143] [A221]
+      \\
+    \ref{app:instances}   & how the warehouses are generated and why every one is well-formed, the load sweep that sets the capacity and load of each fleet, the pilot behind the demand drift and the sweep of the demand settings, and the values of the warehouse and the evaluation & Sections~\ref{sec:pf:agents}, \ref{sec:impl:instances}, \ref{sec:impl:logging} \\ % [A184] E and F merged here
+    \ref{app:storagecal}  & shelf capacity, the storage period, the congestion weight, and the pilot behind placing arriving stock & Section~\ref{sec:method:storage} \\
+    \ref{app:horizon}     & the evaluation horizon and the stall length & Section~\ref{sec:impl:logging} \\
+    \ref{app:reward}      & the observation depth and the reward weights & Section~\ref{sec:method:rl} \\
+    \ref{app:training}    & the model and training values, and how a checkpoint is chosen & Sections~\ref{sec:method:model}, \ref{sec:method:training} \\
+    \ref{app:repro}       & what is logged, and the correctness checks & Sections~\ref{sec:impl:logging}, \ref{sec:impl:validation} \\
+    \ref{app:results}     & every measure of the test runs & Chapter~\ref{sec:experiments} \\
+    \bottomrule
+  \end{tabularx}
+
+\medskip
+The Source column of Appendices~\ref{app:params} and~\ref{app:instances} says where every value comes
+from. A subsection titled ``Calibration'' reports a pilot run that set a
+value. It is not evidence for a research question.

@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,xcolor,enumitem,booktabs,array}
+\usepackage[normalem]{ulem}
+\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+\definecolor{newc}{HTML}{1f7a3d}
+\definecolor{oldc}{HTML}{a03030}
+\definecolor{samec}{HTML}{808080}
+\newcommand{\old}[1]{\textcolor{oldc}{\sout{#1}}}
+\newcommand{\new}[1]{\textcolor{newc}{#1}}
+\newcommand{\same}[1]{\textcolor{samec}{#1}}
+\newcommand{\om}[1]{\textcolor{oldc}{\ensuremath{#1}}}
+\newcommand{\R}[1]{\textcolor{newc}{\textsf{\small[ref: \detokenize{#1}]}}}
+\newcommand{\C}[1]{\textcolor{newc}{\textsf{\small[cite: \detokenize{#1}]}}}
+\newcommand{\citet}[1]{[\detokenize{#1}]}
+\newcommand{\citep}[1]{[\detokenize{#1}]}
+\newcommand{\where}[1]{\par\noindent{\small\textcolor{samec}{\textsf{#1}}}\par}
+\title{Introduction and Related Work: the claim of what is new, in light of Silva et al.\ (2020)}
+\date{16 December 2026}
+\begin{document}\sloppy
+\maketitle
+
+\section*{Why this paper exists}
+The paper \texttt{papers/a.pdf} is Silva, Coelho, Darvish and Renaud, \emph{Integrating storage location and order picking problems in warehouse planning}, Transportation Research Part E 140 (2020). I read the whole paper (the only paper I read for this check). It joins storage location with picking routes as one problem, so the Introduction sentence ``The link between the layers is what is new here'' is too broad. The narrower claim, that no earlier work lets the traffic of robots that react to each other change where stock is kept, still holds, because Silva et al.\ assume congestion away.
+
+\new{Green} is new text, \old{red and struck out} is old text that goes, \same{grey} stays. Nothing is applied except the one fix at the end.
+
+\section*{What the paper says, in its own words}
+\begin{itemize}[nosep]
+  \item Joined problem: ``we integrate the SLAP and OPP and solve them as a single problem'', and ``The SLAP solution is an input of the OPP \ldots{} a SLAP solution can only be evaluated when the strategy to solve the OPP is known''.
+  \item Congestion: ``The effects of congestion is negligible \ldots{} aisles allow picker passing each other, avoiding in-the-aisle blocking.''
+  \item Orders: ``we assume that all orders are known a priori''.
+  \item Result: savings of ``about 27\% to 62\%'' of the route length against common storage policies.
+  \item Later work: ``constraints (safety, blocking)'' is named as a direction.
+  \item Setting: picker-to-parts, route length for pickers. No robots, no multi-agent pickup and delivery, no learned controller.
+\end{itemize}
+
+\section*{E1. Introduction, the paragraph on earlier work}
+\where{2.Introduction.tex, lines 37 to 46.}
+
+\old{Earlier work has mostly treated the two layers apart. Storage work adapts where stock goes to demand, or to the picking tour of one picker. Routing work takes the pickup places as given. To our knowledge, no earlier work lets the traffic of robots that react to each other change where stock is kept (Chapter [ref: sec:related]). The link between the layers is what is new here. Each layer's output is the other's input, so a rule that is good for one layer alone can hurt the other.}
+
+\same{Earlier work has mostly treated the two layers apart. Storage work adapts where stock goes to demand.} \new{Routing work takes the pickup places as given. Where the two are joined, as in} \C{silva2020integrating}\new{, storage is chosen together with the tours of pickers who never get in each other's way.} \same{To our knowledge, no earlier work lets the traffic of robots that react to each other change where stock is kept (Chapter [ref: sec:related]).} \new{That feedback is what is new here.} \same{Each layer's output is the other's input,} \new{as Silva et al.\ also note,} \same{so a rule that is good for one layer alone can hurt the other. That is why the joint problem is harder than either part, and why its result cannot be read from the two parts separately.}
+
+\where{Reasons. ``The link between the layers'' is not new, Silva et al.\ link them. What is new is the feedback from the traffic of many robots, so the sentence says that. ``The picking tour of one picker'' leaves the storage sentence, because the Silva sentence now says it more exactly (their pickers are several and never block each other). The citation for ``each layer's output is the other's input'' is theirs. The claim ``to our knowledge, no earlier work'' is as strong as my reading, which is one paper. The Related Work chapter is the place that has to carry it.}
+
+\section*{E2. Related Work, the group list}
+\where{5.RelatedWork.tex, line 23.}
+
+\same{The work falls in three groups. The first solves storage together with the} \old{route of one picker} \new{routes of pickers}\same{. The second learns the storage rule from demand. The last studies robotic warehouses in which robots carry shelves to pickers.}
+
+\section*{E3. Related Work, the paragraph on Silva et al.}
+\where{5.RelatedWork.tex, lines 26 to 31. Every new fact is from the paper (checked above). The percentages are the paper's own.}
+
+\old{\citet{silva2020integrating} solve storage locations and picking routes as one problem. Even small instances are hard to solve exactly, so they use a variable neighbourhood search, which improves on common storage policies. Their routes, though, are tours for a single picker, planned once per batch of orders. They are not robots that react to each other, and no robot's route changes the cost another one faces.}
+
+\new{\citet{silva2020integrating} solve storage locations and picking routes as one problem, in a warehouse where pickers walk to the goods. Even small instances are hard to solve exactly, so they use a variable neighbourhood search, which cuts the route length by 27 to 62 per cent against common storage policies. They know every order in advance, and they assume that congestion costs nothing, because pickers can pass each other in the aisles. Their pickers are not robots that react to each other, and no picker's route changes the cost another one faces. They name blocking as a direction for later work.}
+
+\where{Reasons. The old text said ``a single picker'', which is not what the paper models (it has several pickers who pass each other freely), and ``planned once per batch of orders'', which is looser than ``all orders known a priori, one tour per order''. The new text says the thing that matters for the claim, that congestion is assumed away.}
+
+\section*{Applied already}
+The Abstract said ``robots stand blocked'', a leftover of the rename blocked to standing still. It now says ``robots stand still''. Nothing else is applied.
+
+\section*{Not changed}
+The quadratic assignment source in the Background is already given (the other session, [A254]). I did not add Silva et al.\ there, because they say only that the problem is ``related to'' the quadratic assignment problem.
+
+\section*{Questions}
+\begin{enumerate}
+  \item E1 keeps ``to our knowledge, no earlier work''. I have read one paper for it. Do you want me to read the other papers in \texttt{papers/} for the same check before the sentence stays?
+  \item The new sentence in E1 names Silva et al.\ in the Introduction. Related Work already does. Do you want the Introduction to name them, or to say ``earlier work joins them for pickers'' with no name?
+\end{enumerate}
+\end{document}

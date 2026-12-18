@@ -1,0 +1,388 @@
+\documentclass[../main.tex]{subfiles}
+\graphicspath{{\subfix{../Images/}}}
+
+\begin{document}
+
+
+\chapter{Discussion}
+\label{sec:exp:discussion}
+% [A268] the Discussion is restructured as a draft. Sections: why the learned controllers fall behind, demand storage and closing the loop, scale and messages, why decision time grows, limitations (the three old limitation sections as one), the relation to earlier work moved to Related Work. The hypotheses framing is cut (author). Wording is kept except where a comment says so
+
+This chapter says what the findings mean and how far they reach. It explains why the learned controllers fall behind and why demand storage helps, what scale and messages show and why decision time grows, and then it sets out what limits the results.
+
+\section{What is known about why the learned controllers fall behind}
+% [A268] the paragraph of the same name was one of 241 words with three ideas, it is now three paragraphs
+% [A272] retitled (F08 of check 03), the section did not give causes. The opening sorts the paragraphs below into tested, found and not traced, and not tested.
+At 16 agents the learned controllers serve less of the work than Token Passing does. Two causes were tested. Locks do not explain it, and short training runs explain part of it. The long waits of single agents were found, and their cause was not traced. The other reasons follow from the design and were not tested.
+
+\paragraph{Locks and long waits.} The learned % [A91] [A99]
+controllers do not fall behind through locks. Locks are rare, and the seeds % [A136]
+that lock serve no less than the others. 
+
+\paragraph{Waits of one agent.} What sets the decentralised % [A136]
+controllers apart is that a single agent stands still for a long time while % [A136]
+it holds a task, with no stuck agent beside it. The longest stand-still of one agent is % [A136]
+80 to 321 steps on a typical seed for them, against 9 to 16 for the centralised % [A136]
+controller. These waits add to the standing-still time, which is 10 to 24 steps % [A136]
+per pick for the learned controllers and about 2 for Token Passing
+(Table~\ref{tab:app:result:16}, Appendix~\ref{app:results}). Why the % [A136] [A270] the pointer to the table of Appendix J is added, the other numbers of this chapter without a table are listed in GAPS.md [A268]
+agents wait this long was not traced. A trace of where they stand and what % [A160]
+their goal is would show whether they wait before goals that cost them, or % [A160]
+for another reason. 
+
+\paragraph{Training length.} The first % [A110] [A136]
+policies also trained and were chosen on runs of 2000 steps, while a test
+lasts 10000. A policy that fell behind slowly looked fine in training. The
+16-agent policies were then trained again on runs of 16\,000 steps and
+chosen on runs of the same length. That raised the served share of every
+run. Under congestion-aware storage the decentralised controller went from
+0.66 to 0.80, and under fixed storage the section-based one from 0.63 to
+0.76. They still fall behind, so short runs were part of the cause, not all
+of it.
+
+\paragraph{Orders are not seen.} No controller knows which tasks belong to % [A113]
+the same order. The assignment rule hands out the oldest task first, to the
+nearest free agent, and the network then chooses only the moves. Token
+Passing takes the task nearest to its agent. The reward pays the same for
+every finished task. So an order with four of its five lines at the
+workstation waits for its last line like any other task, although the
+customer waits for the whole order. The oldest-first rule helps a little,
+because the lines of an order mostly share their release time. A first step, which
+needs no deadline, would be an assignment rule that finishes the orders already
+started before it starts new ones.
+
+\paragraph{The controllers.} The centralised controller sees where every agent is going and can keep agents out of each other's way. The agents it decides for also share one reward, so each decision is judged by an average, and that makes learning noisier. The two effects pull in opposite directions.
+% [A268] the reasons for the two controllers are from the hypotheses of the setup, which are cut
+
+\paragraph{Choosing one at a time.} The centralised controller chooses one agent % [A182]
+at a time, so its choice is not a joint optimum. An agent late in the order sees
+the choices of all before it and can only step aside. The order is drawn again
+each episode, so no agent is always last, but within one episode it matters.
+
+\paragraph{Changes that could bring them closer.} Three changes could bring the learned controllers closer to Token Passing.
+% [A268] was the section What could have been done differently, its bullets are paragraphs now
+
+\paragraph{Starting from Token Passing.} Training the policies first to
+copy Token Passing's moves, as PRIMAL does with a planner
+\citep{sartoretti2019primal}, would start them from a fleet that
+already keeps up.
+
+\paragraph{Priority for put-aways.} A put-away waits in the same queue
+as the picks, oldest first. While it waits its units cannot be picked,
+so lines that need them wait too. At the load this costs little,
+but a fleet that falls behind delays its put-aways most, just when the
+shelves run short. Handing out put-aways first would test whether that
+adds to the gap.
+
+\paragraph{A critic over the whole warehouse.} It was not used
+(Section~\ref{sec:method:training}). It would not teach the decentralised
+agent the delay it causes others, because that follows from its own
+reward as its credit, not from what its critic sees.
+
+\paragraph{Longer test runs.} Longer test runs would not have helped. A learned run that falls behind
+falls further behind the longer it runs, so a longer test would only lower
+its served share.
+
+\section{Demand storage and closing the loop}
+\paragraph{Why demand storage helps.} Demand storage helps because it puts
+the most ordered stock near the workstations. A pick travels less and its agent is
+free sooner. An order also waits for its last order line and its shipment, and demand storage acts on the picks, so an order gains more than a single pick does. % [A179] [A245]
+
+\paragraph{Closing the loop for Token Passing.} The intuition behind congestion-aware storage % [A42] [A99] [A148] [A174] [A179]
+is that demand storage crowds a few aisles, and that a rule which reads where
+agents stand still could place stock away from them. % [A179]
+
+The test did not show that crowding for Token Passing. Under demand storage its
+standing-still time hardly moved, so the crowding the rule is built against did not
+appear. Congestion-aware storage can pay only where agents stand still, and
+Token Passing's agents rarely do. Token Passing plans each path ahead, and an agent waits its turn as part of the plan.
+% [A264] [A268] the sentence on planning ahead explains the same result % [A179]
+
+For the learned controllers the answer is open, because the rise they show (Chapter~\ref{sec:exp:results}) cannot be put down to the rule alone. % [A179]
+
+\paragraph{Why the rise is not proof.} That rise does not show that the rule % [A148] [A174]
+cleared the aisles, for three reasons. First, each rule has its own training
+run, so a better run looks the same as a better rule. Second, the rule changes
+two things at once, where new stock goes and which shelf a pick takes, so the
+gain cannot be put down to one of them. Third, its signal, the time picks stand
+still, holds both waits an agent chose and moves the conflict resolution
+overrode, so a policy that waits less also looks less crowded to the rule.
+% [A179]
+
+\paragraph{What the congestion measure misses.} Counting the steps a trip takes beyond its shortest path would catch the detours that the rule misses (Section~\ref{sec:method:storage}). That measure needs the shortest trip of every pick, and it was not tested. The rule also reads the picks of the past few storage % [A105] [A174] [A179]
+periods. It does not know the state of the aisles after those picks, so the
+crowding it reads may be gone when the new stock arrives. The standing-still estimate is
+only a rough sign of how much agents get in each other's way at the shelf itself,
+because the whole trip counts, so a queue at a workstation counts for the shelf
+too. % [A198] moved from the Problem Formulation, wording kept
+
+\paragraph{How the rule could be tested better.} Four changes would make the % [A174]
+answer clearer. Congestion could be used in the placement only and in the
+ranking only, which would show which part does the work. Several training runs
+for each rule would show how much of a gain is luck. A learned controller that
+keeps up would show whether the rule pays where the fleet is not already behind.
+And a measure that counts the agents standing on the vertices around each shelf
+at every step, averaged over a storage period, would read the crowding at the
+shelf itself, whoever passes, and needs no trip to be charged to a shelf. None of
+these was tested.
+
+\paragraph{Why the rule matters.} The rule is the one that closes the loop between % [A174]
+storage and the agents, which is what the main question of this study asks about. The rule is % [A179]
+therefore reported as a design that was tested and not as a gain that was shown.
+Its policies are also the ones the test of scale carries to the other warehouse
+sizes.
+
+\section{Scale and messages}
+% [A268] new section, the Results answers RQ3 and RQ4 and the chapter had no place that explains them. Every sentence is from a paragraph or list item elsewhere in the old chapter, the pieces are listed in MOVES_A268.md
+\paragraph{Scale.} The policies were trained at 16 agents only. A policy trained at 32
+or 64 agents might keep up there, so the test of scale says how far a
+policy carries over, not how well a controller can do at that size.
+
+The decentralised controller reads a
+window of the same size at every fleet size, so its input looks the same in a
+larger warehouse. Even so it serves less than the centralised controller at 32 and 64 agents (Chapter~\ref{sec:exp:results}).
+
+Every vertex in view carries the distance to the goal in two forms
+(Section~\ref{sec:method:features}). The relative distance says which
+neighbour is closer, and it is limited to five steps either way. The distance
+label says how far the goal is, and it is divided by one fixed number, 50. In
+training no goal was more than 39 steps away, so the distance label stayed
+below 0.8. In the 64-agent warehouse a trip reaches about 86 steps, so the
+label can pass 1, a range the policies never met. % [A271] replaces the one sentence on the label, the cap probe is told from Appendix I and the scale pilot (SESSION_CONTEXT 2026-11-30)
+
+The large warehouse of \citet{ma2017lifelong_mapf} shows what that can do
+(Appendix~\ref{app:repro:large:cap}). There the decentralised controller chose
+to wait on 28 to 35 per cent of its turns, against 6 per cent in the warehouse
+it was trained in. Capping the label at the largest value of training brought
+the waiting back to the trained level. The relative distance was never changed,
+so the agent still knew which neighbour was closer. The policy therefore leans
+on the distance label and not on the relative distance.
+
+The same cap does not lift the policies at 32 and 64 agents. With it, the two
+decentralised controllers serve on average between 0.02 less and 0.06 more of
+the work, and none keeps up (Table~\ref{tab:app:scalecap}). So the distance label does not explain the fall at
+these sizes. The cap was tried on five seeds and on the two decentralised
+controllers only.
+
+\paragraph{Messages.} Messages help a lot where the policy without them serves little, and not at all where it serves about 0.8 (Chapter~\ref{sec:exp:results}). Under fixed storage the policy with messages serves 0.34 more and locks on 2 seeds against 9 without messages. Under congestion-aware storage the two cannot be told apart. % [A272] (F06 of check 03) the paragraph opened as if messages help little everywhere, the Results show a large effect under fixed storage
+
+Why this happens was not tested. A message is what the sender has read from its own window, so an agent may learn of agents and shelves beyond its own. That could help most where the policy without messages serves least. Under fixed and demand storage the policy without messages stays below 0.1 tasks per step in training. Under congestion-aware storage the rule has already placed stock away from shelves where agents stand still, so there may be less for a message to tell. A network that is too simple may also be why messages add nothing there. The message part may be too small a part of the network to learn from.
+
+\section{Why decision time grows with the fleet}
+The times are in Chapter~\ref{sec:exp:results} (Figure~\ref{fig:exp:time}). They follow from how often a % [A157]
+controller runs its network in a step and how much of the warehouse each run
+reads.
+
+The decentralised controller runs its network once per step for all agents % [A157] moved from sec:exp:costs
+together, and each agent reads only its own window. The window has the same
+size at every fleet size, so the work grows only with the number of agents.
+
+The centralised controller runs its network once for each agent, one after % [A157] moved from sec:exp:costs
+another, and each run reads the whole warehouse
+(Section~\ref{sec:method:choosing}). The warehouse grows with the fleet, so
+doubling the fleet adds both runs and work in each run. % [A179]
+
+The section-based controller runs the same chain inside each zone, with the % [A157] moved from sec:exp:costs
+zones side by side. Its number of zones grows with the fleet, so up to 64
+agents a zone keeps about five agents on average and each run reads only its
+zone. Its time follows the busiest zone, not the average one. In each round
+every zone chooses for one of its agents, so a step takes as many rounds as
+the busiest zone has agents. A seed whose agents crowd into one zone
+therefore takes longer.
+
+In Token Passing an agent that takes a task plans its path around the paths % [A157] moved from sec:exp:costs
+of all the others. So each assignment costs more as the fleet grows, and
+there are more of them.
+
+Most of a step goes into building the input, not into the network. Building % [A157] copied from app:results:scaling
+it means looking up, for every vertex, the distance to the agent's goal, once
+per agent. This work grows with the number of agents times the size of the
+warehouse, the same as the runs of the network. A faster implementation of
+the input would lower every time in Figure~\ref{fig:exp:time} but leave the
+growth unchanged.
+
+\section{Limitations}
+% [A268] the three old sections What the model leaves out, Choices that shape the results and Threats to validity are one section in three parts. A limit that was said in more than one of them is said once, the merges are listed in MOVES_A268.md
+Some limits come from the model, some from the method and the training, and some from what the experiments cover.
+
+\subsection{The model}
+\label{sec:disc:model}
+The limits of the model (Section~\ref{sec:pf:scope}) decide how far the results
+reach. The ones below bear on what was found.
+
+\paragraph{One drop point per workstation.} Token Passing sends one agent at a
+time to a workstation, because its path ends there and no other task may then
+deliver to it (Section~\ref{sec:impl:reference}). So the orders of Token Passing
+wait for their turn at the workstation, and its gain from demand storage is read
+with that wait in mind. The learned controllers do not have the wait, but they
+can lock at a workstation instead. Several drop points per workstation would
+remove most of the wait, and they would change the warehouse for the sake of
+one planner.
+
+\paragraph{Permanent assignment.} An agent keeps its task until it has
+finished it, also when it is held up in a queue. A planner that allows
+re-tasking until the agent reaches the pickup place, as
+\citet{ma2017lifelong_mapf} do, could hand the task to another agent. Whether that
+would shorten the waits of the learned controllers was not tested.
+
+\paragraph{Stored stock never moves.} Stock that is on a shelf stays there until
+it is picked. A SKU that turns cold keeps its shelf near the workstations until it is picked
+empty, so demand storage gains less than a rule that also moves stock
+would.
+% [A268] merged from the paragraph of the same name and the Threats item Stored stock never moves
+
+\paragraph{SKUs ordered independently.} Apart from sharing a category, the SKUs
+of an order are drawn independently. A rule that keeps SKUs ordered together
+close to each other has nothing to find, so it is not studied, and the gain of
+demand storage here comes only from how often each SKU is ordered.
+
+\paragraph{Handling, packing, docks and failed moves.} Loading, unloading and
+packing take no time, a workstation has room for every order and a dock takes
+any number of orders and pallets. A move that is allowed always succeeds. So the
+service times count travel and waiting only, and neither a limit at the docks
+and workstations nor a move that fails is part of what the controllers face.
+
+\paragraph{Locks at a workstation.} Agents can lock at a workstation on an aisle one lane wide
+(Section~\ref{sec:pf:scope}). A category with all its
+workstations on such aisles occurs in 5 of the 20 test warehouses at 8
+agents and in 8 at 32 agents (Table~\ref{tab:app:lockslayout}). % [A274] was 14 and 27 per cent of the warehouses, from the count of [A91] over 258 seeds before the layout changed, not redone. The test seed counts are from locks_layout.py of 2026-11-25
+Locks are rare, and under congestion-aware storage up to 32
+agents those of the section-based and decentralised controllers sit on
+such warehouses. At 16 agents, locked seeds serve no less than the rest, so the layout
+explains little of the gap to Token Passing. % [A274] "At 16 agents" added, at 32 agents the layout seeds serve less (locks_README.md step 2)
+% [A268] was a Threats item
+
+\subsection{The method and the training}
+\label{sec:disc:design}
+Some choices of the method and the setup decide what a result can say.
+
+\paragraph{The storage rules are made by hand.} The three rules of
+Section~\ref{sec:method:storage} are made by hand and not learned. A learned
+storage rule would need far more training. It would also learn while the learned
+controllers learn, and then it would be hard to tell where a difference in the
+results comes from. So whether a learned rule would do better than
+congestion-aware storage is not studied. % [A191] the Method paragraph moved here (author, 2026-12-07), wording of the old Method kept
+
+\paragraph{Placement and ranking change together.} Fixed and demand storage rank the shelves a pick takes from by distance alone. Congestion-aware storage differs from demand storage in two ways at once, where it places stock and how it ranks the shelves. A difference between their results therefore cannot be traced to one of the two. % [A194] moved from the Method (Storage rules), wording of the old Method kept
+
+\paragraph{The congestion weight is not tuned.} The weight $\beta$ of congestion-aware storage is set to 1 so that a step stood still counts as a step of travel (Section~\ref{sec:method:storage}), and $\beta=0$ would not use the steps stood still when it places stock. A pick adds them in any case. % [A197] the code adds them to a pick without the weight $\beta$ Whether another value would shorten service time is not studied, so the weight is a parameter that others could tune. % [A194] from the author, 2026-12-07 [A273] F48
+
+\paragraph{The assignment rule is fixed.} Every learned controller takes its tasks
+from one rule, the oldest waiting task to the nearest free agent
+(Section~\ref{sec:method:assignment}). This keeps the comparison to storage and
+moves. It also leaves out the choice of which task to take, which is where
+learning can pay (Section~\ref{sec:rw:compare}). Token Passing chooses its own
+tasks, so a gap between it and the learned controllers mixes routing with task
+choice. An optimal matching of free agents to waiting tasks, found for example by the
+Hungarian method, could replace the assignment rule without changing the rest of the method. % [A201] moved from the Method (Task assignment), wording kept
+
+\paragraph{No cap on the open tasks of a workstation.} A cap on the open tasks of a workstation was % [A252] moved from the Problem Formulation (Conflict resolution), wording kept
+rejected, because it would change the assignment rule that every controller shares and works
+against orders whose lines all go to the same workstation. Agents can therefore lock at a
+workstation (Section~\ref{sec:pf:scope}).
+
+\paragraph{What the controllers know of each other's moves.} % [A218] put here for now, to be redone with the Discussion
+The centralised and section-based controllers choose one agent after another. A later agent sees which
+vertices the earlier agents have chosen, and a claim mask keeps it off them. A decentralised agent sees none
+of this, because all agents choose at the same time, and its messages do not carry the move it has chosen.
+The comparison of the controllers therefore mixes three things. These are how much of the warehouse a
+controller sees, whether its agents know each other's moves, and whether they share the credit of a group.
+The thesis does not separate them. A centralised agent is also never overridden, because the claim mask keeps
+its moves apart. So part of its gain over a decentralised controller can come from this and not from seeing
+more. A controller that chooses in turn without the claim mask, or a decentralised controller that also
+chooses in turn, would show how much.
+
+\paragraph{What the network can use of what it sees.} % [A246] draft from notes/network_readout_decisions_2026-12-15.md section 8, without the sentence on the pilot with four layers
+The first of these three things is how much of the warehouse a controller may read, but the network does not use all of it. Two layers of message passing give the network a receptive field of two steps, and a move score reaches one step further (Appendix~\ref{app:cal:rounds}). The window of a decentralised agent is five steps. What lies beyond three steps reaches it only through the crowding, and through the messages where it has them. The centralised and the section-based controllers add the pooled mean over the vertices they own. The pooled mean says that a part of the warehouse is busy and not where, so these controllers use their larger window only as an average. If the decentralised and the centralised controller come out close, the thesis cannot tell whether the extra information does not help or the network cannot use it. A way of pooling that keeps the place of a vertex, for example by weighing the vertices by their distance from the agent, was not tried.
+
+\paragraph{The zones are fixed in advance.} The section-based controller cuts the
+floor into blocks of neighbouring aisles, three zones in the trained runs, and
+that number was not tuned (Appendix~\ref{app:params}). It has no learned manager
+that gives out the zones. Its result holds for this cut of the floor.
+
+\paragraph{The network was set once.} % [A237] the author, 2026-12-14
+The network of the learned controllers was set once and not searched. Its width, its two rounds
+and its mean over the neighbours are one choice among many, and the choices that fix a graph
+network are laid out by \citet{you2020designspace}. Its parts come from earlier work, so it is
+not a copy of one published network. A wider network or a different way of combining the
+neighbours could change how far the learned controllers fall behind, and the thesis does not
+test it.
+% [A268] the sentences on messages moved up to Scale and messages
+
+\paragraph{Conflict resolution is a fixed rule.} Conflict resolution is a fixed rule of the environment (Section~\ref{sec:conflict-resolution}), and two other ways of keeping agents apart were
+considered. One is a penalty in the reward for a clashing move. It is not enough on its own, because a
+learned policy draws its actions at random and can still draw a forbidden move. The other is to mask every
+agent's choice so that a clash cannot be chosen. This works when agents choose one after another, as with
+the claim mask, but not for the decentralised controller, because those agents choose at the same time and
+cannot see each other's choice. The same holds at the border between two zones of the section-based
+controller. % [A259] moved here from the Method (What a step costs), wording kept
+
+\paragraph{One training run per rule.} Each storage rule has its own trained
+policy (Section~\ref{sec:method:training}). The gain of a rule therefore compares
+two whole systems, the rule with its policy, and part of it can come from
+training. Each controller and rule has one training run, started from the
+policy of its first run, and several runs were still improving when
+training stopped (Figure~\ref{fig:exp:learning}). So a rule whose policy
+does better may only have had a better run, and several runs per rule,
+some from random weights, would be needed to tell the two apart.
+% [A268] merged from the paragraph One policy per storage rule and the Threats item on the training runs
+
+\paragraph{No memory.} An agent sees little of the past and of where it stands
+(Section~\ref{sec:method:model}). No controller remembers earlier steps.
+The decentralised agent sees least, so it loses most from this, since an
+agent that leaves its view is forgotten. Leaving memory out may therefore
+favour the controllers that see more. An agent also knows its neighbours
+only by their features, not by which vertex they are. Two places that look
+the same are treated the same, which lets one policy play every warehouse
+but hides where in the warehouse an agent stands.
+% [A268] was a Threats item
+
+\paragraph{Work left open at the end of a training episode.} No cost is put on work left open when a training episode is cut.
+The policy only sees it through the critic, so a policy whose
+critic is poor may care too little about work it leaves late in an
+episode. Training episodes of 16\,000 steps, longer than a test run,
+make this smaller. In the test, work left open counts as not served.
+% [A268] was a Threats item
+
+\subsection{The experiments}
+\label{sec:disc:threats}
+\paragraph{The warehouses and the load are set from Token Passing.} The
+warehouses are generated to be well-formed, the condition under which Token
+Passing finishes every task, and the load of each fleet is 0.6 of the highest
+rate at which Token Passing keeps up under fixed storage
+(Chapter~\ref{sec:exp:setup}). So Token Passing keeps up by design. The results
+say how the learned controllers compare with a planner the setting was made for,
+not how they would do in a setting made for them. The load assumed that every controller could keep up, and at 16 agents the learned controllers do not. The storage values were set by sweeps of Token Passing too, and they may suit a planner better than a learned controller.
+% [A268] the load sentence is from the cut paragraph The load, the storage values sentence from a Threats item
+
+\paragraph{One load.} RQ2 is tested at one load only. There Token Passing's agents rarely
+stand still, so whether the rule pays for a planner in fuller aisles stays
+open.
+
+\paragraph{One family of layouts.} Every warehouse comes from one generator, and gives each agent 16
+walkable vertices and each dock two agents. The results hold for that
+family of layouts, not for warehouses of another shape. Neither ratio is
+varied, so whether the result depends on them is open.
+
+\paragraph{Shipments owed at the end of a run.} A shipment is created only once the last unit of its order reaches
+the workstation. A fleet that falls behind therefore owes shipments that
+are not counted yet, so its served share reads high. A replay of the
+order stream of each test seed counts these owed shipments. At 16 agents
+they lower the pick share of the learned controllers by 0.04 to 0.08,
+and a run keeps up on at most two fewer of its 20 test seeds. The order
+of the controllers stays the same, except that centralised and section
+control become equal under fixed storage. Token Passing loses less than
+0.01 and keeps up on every test seed, so the main result is not affected.
+% TODO [A112] add centralised demand once it is evaluated (SESSION_CONTEXT.md)
+
+\paragraph{The checkpoint.} The checkpoint is chosen on 5 validation seeds, each played for
+16\,000 steps with no warm-up left out. The test plays 20 other seeds
+for 10\,000 steps and leaves the first 5000 out. Every chosen policy
+served more of the work in validation than in the test, by 0.06 to
+0.25 (Table~\ref{tab:app:checkpoint}). % [A274] was 0.26, the rounded table of Appendix H gives 0.25 at most, and the table is now cited
+The seeds and the scored window both differ, so the drop cannot be
+put down to the choice of checkpoint alone. The checkpoint that did best
+on 5 seeds may have been lucky on them, and validation also counts the
+first steps, before a queue has built up.
+
+\end{document}
