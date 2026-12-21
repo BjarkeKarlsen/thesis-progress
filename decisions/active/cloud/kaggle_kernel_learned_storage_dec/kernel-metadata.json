@@ -1,0 +1,17 @@
+{
+  "id": "bjarkekarlsen/slap-learned-storage-dec",
+  "title": "slap-learned-storage-dec",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "bjarkekarlsen/slap-wh-fleet16-decentralised-a12d69cd80dd",
+    "bjarkekarlsen/slap-router-f16-dec-cng-long"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
