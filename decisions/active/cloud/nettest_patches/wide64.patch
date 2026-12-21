@@ -1,0 +1,15 @@
+diff --git a/configs/fleet_16/decentralised.yaml b/configs/fleet_16/decentralised.yaml
+index a711b24..c4380b3 100644
+--- a/configs/fleet_16/decentralised.yaml
++++ b/configs/fleet_16/decentralised.yaml
+@@ -93,8 +93,8 @@ arm:
+ 
+ model:
+   num_rounds: 2
+-  hidden_width: 32
+-  head_hidden_width: 32
++  hidden_width: 64
++  head_hidden_width: 64
+ 
+ ppo:
+   lr: 0.0003
